@@ -250,5 +250,22 @@
  "photos.previous": "الصورة السابقة",
  "photos.next": "الصورة التالية",
  "photos.close": "إغلاق",
- "photos.refused": "لا يستطيع التلفاز عرض هذه الصورة."
+ "photos.refused": "لا يستطيع التلفاز عرض هذه الصورة.",
+ "browser.title": "المتصفح",
+ "browser.address": "ابحث أو اكتب عنوانًا",
+ "browser.back": "رجوع",
+ "browser.forward": "تقدّم",
+ "browser.reload": "إعادة التحميل",
+ "browser.favAdd": "إضافة إلى المفضلة",
+ "browser.favRemove": "إزالة من المفضلة",
+ "browser.favorites": "المواقع المفضلة",
+ "browser.playTV": "تشغيل على التلفاز",
+ "browser.playHere": "تشغيل هنا",
+ "browser.none": "شغّل الفيديو في الصفحة وسيظهر هنا",
+ "browser.more": "مقاطع الفيديو: {0}",
+ "browser.player": "فتح المشغّل",
+ "browser.sending": "جارٍ الإرسال…",
+ "browser.onTV": "يُعرض على {0}",
+ "browser.onPC": "يُعرض في {0}",
+ "browser.failed": "تعذّر تشغيل هذا الفيديو. جرّب فيديو آخر من الصفحة."
 }

@@ -233,5 +233,22 @@
  "photos.previous": "上一张",
  "photos.next": "下一张",
  "photos.close": "关闭",
- "photos.refused": "电视无法显示这张照片。"
+ "photos.refused": "电视无法显示这张照片。",
+ "browser.title": "浏览器",
+ "browser.address": "搜索或输入网址",
+ "browser.back": "后退",
+ "browser.forward": "前进",
+ "browser.reload": "重新加载",
+ "browser.favAdd": "添加到收藏",
+ "browser.favRemove": "从收藏中移除",
+ "browser.favorites": "收藏的网站",
+ "browser.playTV": "在电视上播放",
+ "browser.playHere": "在此播放",
+ "browser.none": "在网页中播放视频，它就会显示在这里",
+ "browser.more": "{0} 个视频",
+ "browser.player": "打开播放器",
+ "browser.sending": "正在发送…",
+ "browser.onTV": "正在 {0} 上播放",
+ "browser.onPC": "正在 {0} 中播放",
+ "browser.failed": "无法播放此视频。请试试网页中的其他视频。"
 }

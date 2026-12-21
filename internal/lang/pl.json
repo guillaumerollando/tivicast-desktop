@@ -245,5 +245,22 @@
  "photos.previous": "Poprzednie zdjęcie",
  "photos.next": "Następne zdjęcie",
  "photos.close": "Zamknij",
- "photos.refused": "Telewizor nie może wyświetlić tego zdjęcia."
+ "photos.refused": "Telewizor nie może wyświetlić tego zdjęcia.",
+ "browser.title": "Przeglądarka",
+ "browser.address": "Wyszukaj lub wpisz adres",
+ "browser.back": "Wstecz",
+ "browser.forward": "Dalej",
+ "browser.reload": "Odśwież",
+ "browser.favAdd": "Dodaj do ulubionych",
+ "browser.favRemove": "Usuń z ulubionych",
+ "browser.favorites": "Ulubione strony",
+ "browser.playTV": "Odtwórz na telewizorze",
+ "browser.playHere": "Odtwórz tutaj",
+ "browser.none": "Uruchom film na stronie: pojawi się tutaj",
+ "browser.more": "Filmy: {0}",
+ "browser.player": "Otwórz odtwarzacz",
+ "browser.sending": "Wysyłanie…",
+ "browser.onTV": "Odtwarzanie na: {0}",
+ "browser.onPC": "Odtwarzanie w: {0}",
+ "browser.failed": "Nie udało się odtworzyć tego filmu. Spróbuj innego filmu ze strony."
 }

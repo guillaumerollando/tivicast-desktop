@@ -237,5 +237,22 @@
  "photos.previous": "पिछली फ़ोटो",
  "photos.next": "अगली फ़ोटो",
  "photos.close": "बंद करें",
- "photos.refused": "टीवी यह फ़ोटो नहीं दिखा पा रहा है।"
+ "photos.refused": "टीवी यह फ़ोटो नहीं दिखा पा रहा है।",
+ "browser.title": "ब्राउज़र",
+ "browser.address": "खोजें या पता लिखें",
+ "browser.back": "पीछे",
+ "browser.forward": "आगे",
+ "browser.reload": "फिर से लोड करें",
+ "browser.favAdd": "पसंदीदा में जोड़ें",
+ "browser.favRemove": "पसंदीदा से हटाएँ",
+ "browser.favorites": "पसंदीदा साइटें",
+ "browser.playTV": "टीवी पर चलाएँ",
+ "browser.playHere": "यहीं चलाएँ",
+ "browser.none": "पेज में वीडियो शुरू करें: वह यहाँ दिखेगा",
+ "browser.more": "{0} वीडियो",
+ "browser.player": "प्लेयर खोलें",
+ "browser.sending": "भेजा जा रहा है…",
+ "browser.onTV": "{0} पर चल रहा है",
+ "browser.onPC": "{0} में चल रहा है",
+ "browser.failed": "यह वीडियो नहीं चल सका। पेज का कोई दूसरा वीडियो आज़माएँ।"
 }

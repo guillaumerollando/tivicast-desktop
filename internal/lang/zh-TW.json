@@ -233,5 +233,22 @@
  "photos.previous": "上一張",
  "photos.next": "下一張",
  "photos.close": "關閉",
- "photos.refused": "電視無法顯示這張相片。"
+ "photos.refused": "電視無法顯示這張相片。",
+ "browser.title": "瀏覽器",
+ "browser.address": "搜尋或輸入網址",
+ "browser.back": "上一頁",
+ "browser.forward": "下一頁",
+ "browser.reload": "重新載入",
+ "browser.favAdd": "加入收藏",
+ "browser.favRemove": "從收藏中移除",
+ "browser.favorites": "收藏的網站",
+ "browser.playTV": "在電視上播放",
+ "browser.playHere": "在這裡播放",
+ "browser.none": "在網頁中播放影片，它就會顯示在這裡",
+ "browser.more": "{0} 部影片",
+ "browser.player": "開啟播放器",
+ "browser.sending": "傳送中…",
+ "browser.onTV": "正在 {0} 上播放",
+ "browser.onPC": "正在 {0} 中播放",
+ "browser.failed": "無法播放這部影片。請試試網頁中的其他影片。"
 }

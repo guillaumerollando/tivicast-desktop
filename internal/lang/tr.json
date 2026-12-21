@@ -237,5 +237,22 @@
  "photos.previous": "Önceki fotoğraf",
  "photos.next": "Sonraki fotoğraf",
  "photos.close": "Kapat",
- "photos.refused": "Televizyon bu fotoğrafı gösteremiyor."
+ "photos.refused": "Televizyon bu fotoğrafı gösteremiyor.",
+ "browser.title": "Tarayıcı",
+ "browser.address": "Ara veya adres yaz",
+ "browser.back": "Geri",
+ "browser.forward": "İleri",
+ "browser.reload": "Yenile",
+ "browser.favAdd": "Favorilere ekle",
+ "browser.favRemove": "Favorilerden çıkar",
+ "browser.favorites": "Favori siteler",
+ "browser.playTV": "TV’de oynat",
+ "browser.playHere": "Burada oynat",
+ "browser.none": "Sayfadaki videoyu başlatın: burada görünecek",
+ "browser.more": "{0} video",
+ "browser.player": "Oynatıcıyı aç",
+ "browser.sending": "Gönderiliyor…",
+ "browser.onTV": "{0} üzerinde oynatılıyor",
+ "browser.onPC": "{0} ile oynatılıyor",
+ "browser.failed": "Bu video oynatılamadı. Sayfadaki başka bir videoyu deneyin."
 }

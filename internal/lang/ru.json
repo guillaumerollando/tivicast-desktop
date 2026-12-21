@@ -243,5 +243,22 @@
  "photos.previous": "Предыдущее фото",
  "photos.next": "Следующее фото",
  "photos.close": "Закрыть",
- "photos.refused": "Телевизор не может показать это фото."
+ "photos.refused": "Телевизор не может показать это фото.",
+ "browser.title": "Браузер",
+ "browser.address": "Поиск или адрес сайта",
+ "browser.back": "Назад",
+ "browser.forward": "Вперёд",
+ "browser.reload": "Обновить",
+ "browser.favAdd": "Добавить в избранное",
+ "browser.favRemove": "Убрать из избранного",
+ "browser.favorites": "Избранные сайты",
+ "browser.playTV": "Смотреть на телевизоре",
+ "browser.playHere": "Смотреть здесь",
+ "browser.none": "Запустите видео на странице — оно появится здесь",
+ "browser.more": "Видео: {0}",
+ "browser.player": "Открыть плеер",
+ "browser.sending": "Отправка…",
+ "browser.onTV": "Воспроизводится на {0}",
+ "browser.onPC": "Воспроизводится в {0}",
+ "browser.failed": "Не удалось воспроизвести это видео. Попробуйте другое видео со страницы."
 }

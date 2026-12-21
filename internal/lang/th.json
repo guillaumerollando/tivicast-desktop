@@ -233,5 +233,22 @@
  "photos.previous": "รูปก่อนหน้า",
  "photos.next": "รูปถัดไป",
  "photos.close": "ปิด",
- "photos.refused": "ทีวีแสดงรูปนี้ไม่ได้"
+ "photos.refused": "ทีวีแสดงรูปนี้ไม่ได้",
+ "browser.title": "เบราว์เซอร์",
+ "browser.address": "ค้นหาหรือพิมพ์ที่อยู่",
+ "browser.back": "ย้อนกลับ",
+ "browser.forward": "ไปข้างหน้า",
+ "browser.reload": "โหลดใหม่",
+ "browser.favAdd": "เพิ่มในรายการโปรด",
+ "browser.favRemove": "นำออกจากรายการโปรด",
+ "browser.favorites": "เว็บไซต์โปรด",
+ "browser.playTV": "เล่นบนทีวี",
+ "browser.playHere": "เล่นที่นี่",
+ "browser.none": "เริ่มเล่นวิดีโอในหน้าเว็บ แล้ววิดีโอจะแสดงที่นี่",
+ "browser.more": "วิดีโอ {0} รายการ",
+ "browser.player": "เปิดตัวเล่น",
+ "browser.sending": "กำลังส่ง…",
+ "browser.onTV": "กำลังเล่นบน {0}",
+ "browser.onPC": "กำลังเล่นใน {0}",
+ "browser.failed": "เล่นวิดีโอนี้ไม่ได้ ลองวิดีโออื่นในหน้านี้"
 }

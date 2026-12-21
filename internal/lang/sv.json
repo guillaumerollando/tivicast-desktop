@@ -237,5 +237,22 @@
  "photos.previous": "Föregående foto",
  "photos.next": "Nästa foto",
  "photos.close": "Stäng",
- "photos.refused": "Tv:n kan inte visa det här fotot."
+ "photos.refused": "Tv:n kan inte visa det här fotot.",
+ "browser.title": "Webbläsare",
+ "browser.address": "Sök eller skriv en adress",
+ "browser.back": "Bakåt",
+ "browser.forward": "Framåt",
+ "browser.reload": "Läs in igen",
+ "browser.favAdd": "Lägg till i favoriter",
+ "browser.favRemove": "Ta bort från favoriter",
+ "browser.favorites": "Favoritsajter",
+ "browser.playTV": "Spela på tv:n",
+ "browser.playHere": "Spela här",
+ "browser.none": "Starta videon på sidan: den visas här",
+ "browser.more": "{0} videor",
+ "browser.player": "Öppna spelaren",
+ "browser.sending": "Skickar…",
+ "browser.onTV": "Spelas på {0}",
+ "browser.onPC": "Spelas i {0}",
+ "browser.failed": "Videon kunde inte spelas upp. Prova en annan video från sidan."
 }

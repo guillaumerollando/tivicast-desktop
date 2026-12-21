@@ -77,10 +77,19 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   l'adresse de la vidéo) et `POST /v1/cast/{toggle|seek|stop|volume}`. L'événement `cast_changed` ne part que si le téléphone ne
   peut pas le deviner (autre vidéo, état, volume, saut) : entre deux, il fait avancer la place lui-même. Marche aussi en pause du partage.
 - **Position dans le lecteur** : lue par MPRIS sous Linux, par la page locale de VLC sous Windows ; inconnue sous macOS.
+- **Navigateur** (`cmd/tivicast-window/browser.go`, `browser.js`) : chaque site s'ouvre dans une fenêtre à part, jamais
+  dans la page de l'appli. Tout ce que cette fenêtre demande au serveur interne (`wails://`, donc `/api/`) est refusé
+  d'après le numéro de la fenêtre, que Wails écrit lui-même : essayé, un site arrive bien à y envoyer une demande
+  `no-cors` (un `POST /api/quit`, par exemple), que seul ce filtre arrête. Une barre ajoutée à chaque page (cadre principal) repère les vidéos comme le téléphone (adresses
+  .m3u8/.mpd/.mp4…, balises `video`, listes HLS reconnues à leur contenu, pubs écartées) et envoie la vidéo choisie,
+  avec Referer, Origin, User-Agent et les cookies du même site, à `/api/browser/play`. Le site peut écrire les mêmes
+  messages que la barre : rien n'en sort de plus qu'un clic sur la barre (lire une vidéo, un favori), et le programme
+  qui partage refuse les adresses de ce PC. Le lecteur d'un autre site dans un cadre : la barre propose de l'ouvrir en
+  grand. Favoris : `favoris-web.json`, jamais montrés aux sites.
 - **Longues listes** : `content-visibility` sur les vignettes, sans fondu d'image. À remesurer avant d'y toucher.
 
 ## Pas encore fait
-- Arte et Plex, déjà sur le téléphone ; liaison directe avec l'appli Tivicast de la télé ; ambiance et navigateur.
+- Arte et Plex, déjà sur le téléphone ; liaison directe avec l'appli Tivicast de la télé ; ambiance.
 - macOS : événement de mise en veille, FSEvents à la place de kqueue (gourmand au-delà de quelques milliers de fichiers).
 - Recherche d'une nouvelle version, bouton « Noter » : quand le dépôt et la page du projet existeront.
 - V2 : miniatures. V3 : tri depuis le téléphone.

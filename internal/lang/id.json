@@ -233,5 +233,22 @@
  "photos.previous": "Foto sebelumnya",
  "photos.next": "Foto berikutnya",
  "photos.close": "Tutup",
- "photos.refused": "TV tidak bisa menampilkan foto ini."
+ "photos.refused": "TV tidak bisa menampilkan foto ini.",
+ "browser.title": "Peramban",
+ "browser.address": "Cari atau ketik alamat",
+ "browser.back": "Kembali",
+ "browser.forward": "Maju",
+ "browser.reload": "Muat ulang",
+ "browser.favAdd": "Tambahkan ke favorit",
+ "browser.favRemove": "Hapus dari favorit",
+ "browser.favorites": "Situs favorit",
+ "browser.playTV": "Putar di TV",
+ "browser.playHere": "Putar di sini",
+ "browser.none": "Mulai video di halaman: video akan muncul di sini",
+ "browser.more": "{0} video",
+ "browser.player": "Buka pemutar",
+ "browser.sending": "Mengirim…",
+ "browser.onTV": "Diputar di {0}",
+ "browser.onPC": "Diputar di {0}",
+ "browser.failed": "Video ini tidak dapat diputar. Coba video lain dari halaman."
 }

@@ -237,5 +237,22 @@
  "photos.previous": "Photo précédente",
  "photos.next": "Photo suivante",
  "photos.close": "Fermer",
- "photos.refused": "La télé n’arrive pas à montrer cette photo."
+ "photos.refused": "La télé n’arrive pas à montrer cette photo.",
+ "browser.title": "Navigateur",
+ "browser.address": "Rechercher ou saisir une adresse",
+ "browser.back": "Page précédente",
+ "browser.forward": "Page suivante",
+ "browser.reload": "Recharger",
+ "browser.favAdd": "Ajouter aux favoris",
+ "browser.favRemove": "Retirer des favoris",
+ "browser.favorites": "Sites favoris",
+ "browser.playTV": "Lire sur la télé",
+ "browser.playHere": "Lire ici",
+ "browser.none": "Lance la vidéo dans la page : elle apparaîtra ici",
+ "browser.more": "{0} vidéos",
+ "browser.player": "Ouvrir le lecteur",
+ "browser.sending": "Envoi…",
+ "browser.onTV": "Lecture sur {0}",
+ "browser.onPC": "Lecture dans {0}",
+ "browser.failed": "Cette vidéo n’a pas pu être lue. Essaie une autre vidéo de la page."
 }

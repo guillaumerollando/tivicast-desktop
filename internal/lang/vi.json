@@ -233,5 +233,22 @@
  "photos.previous": "Ảnh trước",
  "photos.next": "Ảnh tiếp theo",
  "photos.close": "Đóng",
- "photos.refused": "TV không hiển thị được ảnh này."
+ "photos.refused": "TV không hiển thị được ảnh này.",
+ "browser.title": "Trình duyệt",
+ "browser.address": "Tìm kiếm hoặc nhập địa chỉ",
+ "browser.back": "Quay lại",
+ "browser.forward": "Tiến tới",
+ "browser.reload": "Tải lại",
+ "browser.favAdd": "Thêm vào yêu thích",
+ "browser.favRemove": "Xóa khỏi yêu thích",
+ "browser.favorites": "Trang yêu thích",
+ "browser.playTV": "Phát trên TV",
+ "browser.playHere": "Phát tại đây",
+ "browser.none": "Hãy bật video trong trang: video sẽ hiện ở đây",
+ "browser.more": "{0} video",
+ "browser.player": "Mở trình phát",
+ "browser.sending": "Đang gửi…",
+ "browser.onTV": "Đang phát trên {0}",
+ "browser.onPC": "Đang phát trong {0}",
+ "browser.failed": "Không phát được video này. Hãy thử video khác trên trang."
 }

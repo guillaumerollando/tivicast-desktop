@@ -237,5 +237,22 @@
  "photos.previous": "Vorige foto",
  "photos.next": "Volgende foto",
  "photos.close": "Sluiten",
- "photos.refused": "De tv kan deze foto niet tonen."
+ "photos.refused": "De tv kan deze foto niet tonen.",
+ "browser.title": "Browser",
+ "browser.address": "Zoek of typ een adres",
+ "browser.back": "Terug",
+ "browser.forward": "Vooruit",
+ "browser.reload": "Opnieuw laden",
+ "browser.favAdd": "Toevoegen aan favorieten",
+ "browser.favRemove": "Verwijderen uit favorieten",
+ "browser.favorites": "Favoriete sites",
+ "browser.playTV": "Afspelen op tv",
+ "browser.playHere": "Hier afspelen",
+ "browser.none": "Start de video op de pagina: hij verschijnt dan hier",
+ "browser.more": "{0} video’s",
+ "browser.player": "Speler openen",
+ "browser.sending": "Verzenden…",
+ "browser.onTV": "Speelt af op {0}",
+ "browser.onPC": "Speelt af in {0}",
+ "browser.failed": "Deze video kon niet worden afgespeeld. Probeer een andere video van de pagina."
 }

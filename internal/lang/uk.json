@@ -241,5 +241,22 @@
  "photos.previous": "Попереднє фото",
  "photos.next": "Наступне фото",
  "photos.close": "Закрити",
- "photos.refused": "Телевізор не може показати це фото."
+ "photos.refused": "Телевізор не може показати це фото.",
+ "browser.title": "Браузер",
+ "browser.address": "Пошук або адреса сайту",
+ "browser.back": "Назад",
+ "browser.forward": "Вперед",
+ "browser.reload": "Оновити",
+ "browser.favAdd": "Додати до обраного",
+ "browser.favRemove": "Прибрати з обраного",
+ "browser.favorites": "Обрані сайти",
+ "browser.playTV": "Дивитися на телевізорі",
+ "browser.playHere": "Дивитися тут",
+ "browser.none": "Запустіть відео на сторінці — воно з’явиться тут",
+ "browser.more": "Відео: {0}",
+ "browser.player": "Відкрити плеєр",
+ "browser.sending": "Надсилання…",
+ "browser.onTV": "Відтворюється на {0}",
+ "browser.onPC": "Відтворюється в {0}",
+ "browser.failed": "Не вдалося відтворити це відео. Спробуйте інше відео зі сторінки."
 }

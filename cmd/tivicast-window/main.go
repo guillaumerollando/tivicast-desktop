@@ -33,13 +33,16 @@ func main() {
 	flag.Parse()
 
 	var win *application.WebviewWindow
+	nav := &browser{dir: dir}
 	id := sha256.Sum256([]byte(dir))
 	app := application.New(application.Options{
 		Name:   "Tivicast",
 		Icon:   assets.Icon,
-		Assets: application.AssetOptions{Handler: handler(dir, func() application.Window { return win }), DisableLogging: true},
-		Linux:  application.LinuxOptions{ApplicationID: system.AppID, ProgramName: system.AppID},
-		Mac:    application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		Assets: application.AssetOptions{Handler: handler(dir, func() application.Window { return win }, nav), Middleware: nav.guard, DisableLogging: true},
+		// Seule la barre du navigateur envoie des messages (voir browser.go).
+		RawMessageHandler: nav.message,
+		Linux:             application.LinuxOptions{ApplicationID: system.AppID, ProgramName: system.AppID},
+		Mac:               application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: system.AppID + ".w" + hex.EncodeToString(id[:4]),
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
@@ -78,7 +81,7 @@ func main() {
 	}
 }
 
-func handler(dir string, win func() application.Window) http.Handler {
+func handler(dir string, win func() application.Window, nav *browser) http.Handler {
 	mux := http.NewServeMux()
 	files := http.FileServerFS(frontend.Files)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -99,6 +102,13 @@ func handler(dir string, win func() application.Window) http.Handler {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"path": p})
+	})
+	// Le navigateur, dans sa propre fenêtre : {"url": "…"}, vide pour la page de recherche.
+	mux.HandleFunc("POST /window/browser", func(w http.ResponseWriter, r *http.Request) {
+		var q struct{ URL string }
+		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&q)
+		nav.open(q.URL)
+		w.WriteHeader(http.StatusNoContent)
 	})
 	return mux
 }

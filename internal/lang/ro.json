@@ -241,5 +241,22 @@
  "photos.previous": "Fotografia anterioară",
  "photos.next": "Fotografia următoare",
  "photos.close": "Închide",
- "photos.refused": "Televizorul nu poate afișa această fotografie."
+ "photos.refused": "Televizorul nu poate afișa această fotografie.",
+ "browser.title": "Browser",
+ "browser.address": "Caută sau scrie o adresă",
+ "browser.back": "Înapoi",
+ "browser.forward": "Înainte",
+ "browser.reload": "Reîncarcă",
+ "browser.favAdd": "Adaugă la favorite",
+ "browser.favRemove": "Elimină din favorite",
+ "browser.favorites": "Site-uri favorite",
+ "browser.playTV": "Redă pe televizor",
+ "browser.playHere": "Redă aici",
+ "browser.none": "Pornește videoclipul în pagină: va apărea aici",
+ "browser.more": "{0} videoclipuri",
+ "browser.player": "Deschide playerul",
+ "browser.sending": "Se trimite…",
+ "browser.onTV": "Se redă pe {0}",
+ "browser.onPC": "Se redă în {0}",
+ "browser.failed": "Acest videoclip nu a putut fi redat. Încearcă alt videoclip din pagină."
 }

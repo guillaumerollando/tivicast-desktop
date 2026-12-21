@@ -237,5 +237,22 @@
  "photos.previous": "Previous photo",
  "photos.next": "Next photo",
  "photos.close": "Close",
- "photos.refused": "The TV can’t show this photo."
+ "photos.refused": "The TV can’t show this photo.",
+ "browser.title": "Browser",
+ "browser.address": "Search or type an address",
+ "browser.back": "Back",
+ "browser.forward": "Forward",
+ "browser.reload": "Reload",
+ "browser.favAdd": "Add to favorites",
+ "browser.favRemove": "Remove from favorites",
+ "browser.favorites": "Favorite sites",
+ "browser.playTV": "Play on TV",
+ "browser.playHere": "Play here",
+ "browser.none": "Start the video in the page: it will show up here",
+ "browser.more": "{0} videos",
+ "browser.player": "Open the player",
+ "browser.sending": "Sending…",
+ "browser.onTV": "Playing on {0}",
+ "browser.onPC": "Playing in {0}",
+ "browser.failed": "This video couldn’t be played. Try another video from the page."
 }

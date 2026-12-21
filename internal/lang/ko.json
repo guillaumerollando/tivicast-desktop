@@ -233,5 +233,22 @@
  "photos.previous": "이전 사진",
  "photos.next": "다음 사진",
  "photos.close": "닫기",
- "photos.refused": "TV에서 이 사진을 표시할 수 없습니다."
+ "photos.refused": "TV에서 이 사진을 표시할 수 없습니다.",
+ "browser.title": "브라우저",
+ "browser.address": "검색하거나 주소 입력",
+ "browser.back": "뒤로",
+ "browser.forward": "앞으로",
+ "browser.reload": "새로고침",
+ "browser.favAdd": "즐겨찾기에 추가",
+ "browser.favRemove": "즐겨찾기에서 삭제",
+ "browser.favorites": "즐겨찾는 사이트",
+ "browser.playTV": "TV에서 재생",
+ "browser.playHere": "여기서 재생",
+ "browser.none": "페이지에서 동영상을 재생하면 여기에 표시됩니다",
+ "browser.more": "동영상 {0}개",
+ "browser.player": "플레이어 열기",
+ "browser.sending": "보내는 중…",
+ "browser.onTV": "{0}에서 재생 중",
+ "browser.onPC": "{0}에서 재생 중",
+ "browser.failed": "이 동영상을 재생할 수 없습니다. 페이지의 다른 동영상을 시도해 보세요."
 }

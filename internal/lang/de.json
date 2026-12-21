@@ -237,5 +237,22 @@
  "photos.previous": "Vorheriges Foto",
  "photos.next": "Nächstes Foto",
  "photos.close": "Schließen",
- "photos.refused": "Der Fernseher kann dieses Foto nicht anzeigen."
+ "photos.refused": "Der Fernseher kann dieses Foto nicht anzeigen.",
+ "browser.title": "Browser",
+ "browser.address": "Suchen oder Adresse eingeben",
+ "browser.back": "Zurück",
+ "browser.forward": "Vor",
+ "browser.reload": "Neu laden",
+ "browser.favAdd": "Zu Favoriten hinzufügen",
+ "browser.favRemove": "Aus Favoriten entfernen",
+ "browser.favorites": "Lieblingsseiten",
+ "browser.playTV": "Auf dem Fernseher abspielen",
+ "browser.playHere": "Hier abspielen",
+ "browser.none": "Starte das Video auf der Seite: Es erscheint dann hier",
+ "browser.more": "{0} Videos",
+ "browser.player": "Player öffnen",
+ "browser.sending": "Wird gesendet…",
+ "browser.onTV": "Läuft auf {0}",
+ "browser.onPC": "Läuft in {0}",
+ "browser.failed": "Dieses Video konnte nicht abgespielt werden. Versuche ein anderes Video der Seite."
 }

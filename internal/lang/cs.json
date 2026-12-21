@@ -245,5 +245,22 @@
  "photos.previous": "Předchozí fotka",
  "photos.next": "Další fotka",
  "photos.close": "Zavřít",
- "photos.refused": "Televize tuto fotku nedokáže zobrazit."
+ "photos.refused": "Televize tuto fotku nedokáže zobrazit.",
+ "browser.title": "Prohlížeč",
+ "browser.address": "Hledejte nebo zadejte adresu",
+ "browser.back": "Zpět",
+ "browser.forward": "Vpřed",
+ "browser.reload": "Načíst znovu",
+ "browser.favAdd": "Přidat do oblíbených",
+ "browser.favRemove": "Odebrat z oblíbených",
+ "browser.favorites": "Oblíbené stránky",
+ "browser.playTV": "Přehrát na televizi",
+ "browser.playHere": "Přehrát zde",
+ "browser.none": "Spusťte video na stránce: objeví se zde",
+ "browser.more": "Videa: {0}",
+ "browser.player": "Otevřít přehrávač",
+ "browser.sending": "Odesílání…",
+ "browser.onTV": "Přehrává se na: {0}",
+ "browser.onPC": "Přehrává se v: {0}",
+ "browser.failed": "Toto video se nepodařilo přehrát. Zkuste jiné video ze stránky."
 }
