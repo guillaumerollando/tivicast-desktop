@@ -382,6 +382,12 @@ func (d *dlna) settle(ctx context.Context, most time.Duration) {
 func (d *dlna) replace(ctx context.Context, address, meta string) error {
 	if s := d.state(ctx); s == "PLAYING" || s == "TRANSITIONING" {
 		d.settle(ctx, 3*time.Second)
+		// Toujours en chargement : la télé est coincée sur un envoi qu'elle n'a jamais lu (vu sur une Philips) et ignore
+		// les suivants. Seul un arrêt la débloque, comme le fait le téléphone.
+		if d.state(ctx) == "TRANSITIONING" {
+			_, _ = d.do(ctx, "Stop")
+			pause(ctx, 1500*time.Millisecond)
+		}
 		_, _ = d.do(ctx, "Pause")
 		for end := time.Now().Add(2 * time.Second); time.Now().Before(end); {
 			if s = d.state(ctx); s != "PLAYING" && s != "TRANSITIONING" || !pause(ctx, 200*time.Millisecond) {
