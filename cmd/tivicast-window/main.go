@@ -52,7 +52,7 @@ func main() {
 		},
 	})
 	win = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "Tivicast", Width: 960, Height: 680, MinWidth: 720, MinHeight: 560, URL: "/",
+		Title: "Tivicast", Width: 1180, Height: 780, MinWidth: 720, MinHeight: 560, URL: "/",
 		BackgroundColour:           application.NewRGB(0x0f, 0x11, 0x15),
 		DefaultContextMenuDisabled: true,
 	})

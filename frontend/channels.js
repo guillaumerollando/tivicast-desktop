@@ -15,12 +15,13 @@ async function loadChannels() {
   if (C.busy) return;
   C.busy = true;
   try {
-    while (view === "channels" && C.key !== S.channelsKey) {
+    while ((view === "channels" || view === "home") && C.key !== S.channelsKey) {
       const key = S.channelsKey, r = await fetch("/api/channels");
       if (!r.ok) throw new Error(r.status);
       C.all = (await r.json()).map(c => ({ ...c, groups: channelGroups(c), search: fold(c.name) }));
       C.key = key;
       if (view === "channels") arrangeChannels(true);
+      else if (view === "home") arrange(true);
     }
   } catch {
     toast(T.error);
@@ -32,7 +33,7 @@ async function loadChannels() {
 async function watchChannel(c) {
   toast(T.opening(c.name)); // le serveur de la chaîne peut mettre quelques secondes à répondre
   const r = await send("POST", "/api/channels/" + c.id + "/watch", undefined, { lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc) });
-  if (r) toast(r.player ? T.openingIn(c.name, r.player) : T.opening(c.name));
+  opened(r, c.name);
 }
 
 // suit choisit le fond du logo, comme l'appli : sa propre couleur s'il est plein, un fond clair si son dessin est sombre.
@@ -77,7 +78,7 @@ function channelCard(c) {
 function arrangeChannels(keep) {
   if (!C.root) return;
   const top = $("main").scrollTop, had = keep ? C.shown : 0;
-  const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
+  const c = abc();
   const groups = [...new Set(C.all.flatMap(x => x.groups))].sort(c.compare);
   if (!groups.includes(C.group)) C.group = "";
   $("groups").replaceChildren(groups.length > 1 ? picker(T.channels, [["", T.allChannels], ...groups.map(g => [g, g])], C.group, v => { C.group = v; arrangeChannels(); }, "chip") : "");

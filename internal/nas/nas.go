@@ -42,13 +42,57 @@ var (
 
 // File est un fichier ouvert.
 type File struct {
-	*smb2.File
+	f    *smb2.File
 	done func()
+	size int64
+	pos  int64
+	buf  []byte // lu d'avance : le lecteur demande de petits morceaux, et chaque demande au NAS coûte un aller-retour
+	at   int64  // place de buf dans le fichier
+	mem  []byte
+}
+
+const ahead = 1 << 20
+
+func (f *File) Read(p []byte) (int, error) {
+	if f.pos >= f.size { // jamais au-delà de la fin : certains serveurs répondent n'importe quoi
+		return 0, io.EOF
+	}
+	if f.pos < f.at || f.pos >= f.at+int64(len(f.buf)) {
+		if f.mem == nil {
+			f.mem = make([]byte, ahead)
+		}
+		n, err := f.f.ReadAt(f.mem[:min(ahead, f.size-f.pos)], f.pos)
+		if n == 0 {
+			if err == nil || errors.Is(err, io.EOF) {
+				err = io.ErrUnexpectedEOF // fichier raccourci entre-temps
+			}
+			return 0, err
+		}
+		f.buf, f.at = f.mem[:n], f.pos
+	}
+	n := copy(p, f.buf[f.pos-f.at:])
+	f.pos += int64(n)
+	return n, nil
+}
+
+// Seek change de place, sans rien demander au NAS.
+func (f *File) Seek(offset int64, whence int) (int64, error) {
+	switch whence {
+	case io.SeekCurrent:
+		offset += f.pos
+	case io.SeekEnd:
+		offset += f.size
+	}
+	if offset < 0 {
+		return 0, errors.New("place refusée")
+	}
+	f.pos = offset
+	return offset, nil
 }
 
 // Close ferme le fichier ; la liaison reste un moment.
 func (f *File) Close() error {
-	err := f.File.Close()
+	err := f.f.Close()
 	f.done()
 	return err
 }
@@ -74,7 +118,16 @@ func Open(ctx context.Context, h Host, path string) (*File, error) {
 		}
 		var f *smb2.File
 		if f, err = l.open(share, strings.ReplaceAll(rel, "/", `\`)); err == nil {
-			return &File{f, sync.OnceFunc(func() { l.release(h) })}, nil
+			i, err := f.Stat()
+			if err == nil && i.IsDir() {
+				err = errors.New("c'est un dossier")
+			}
+			if err != nil {
+				f.Close()
+				l.release(h)
+				return nil, err
+			}
+			return &File{f: f, size: i.Size(), done: sync.OnceFunc(func() { l.release(h) })}, nil
 		}
 		drop(h, l)
 	}

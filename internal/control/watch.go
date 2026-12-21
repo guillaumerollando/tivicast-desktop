@@ -375,6 +375,15 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		image(w, r, file, err)
 	})
 	// La télé.
+	mux.HandleFunc("GET /api/cast/poster", func(w http.ResponseWriter, r *http.Request) {
+		now := s.tv.Now()
+		if now == nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		file, err := e.Online.Cover(r.Context(), now.Poster)
+		image(w, r, file, err)
+	})
 	do("POST /api/tv/search", func(*http.Request) error { s.tv.Search(true); return nil })
 	do("POST /api/tv", func(r *http.Request) error {
 		var q struct{ ID string }

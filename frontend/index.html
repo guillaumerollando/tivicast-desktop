@@ -11,23 +11,21 @@
   <div class="brand">
     <img src="icon.png" alt="" width="36" height="36">
     <h1 id="title">Tivi<span>cast</span></h1>
-    <span id="status" role="status"></span>
   </div>
-  <nav id="tabs" hidden>
-    <button id="tab-home" type="button"></button>
-    <button id="tab-library" type="button"></button>
-    <button id="tab-channels" type="button"></button>
-  </nav>
+  <nav id="tabs" hidden></nav>
   <div class="buttons">
-    <button id="pause" class="quiet" hidden></button>
-    <button id="settings" class="quiet" hidden></button>
+    <button id="tv" class="quiet tv" type="button" aria-haspopup="dialog" aria-expanded="false"></button>
+    <label id="sharing" class="switch"><span></span><input type="checkbox"></label>
+    <button id="settings" class="quiet round-quiet" type="button"></button>
   </div>
 </header>
 <p id="notice" role="alert" hidden></p>
 <main id="main"></main>
+<section id="cast" hidden></section>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="library.js"></script>
 <script src="channels.js"></script>
+<script src="tv.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

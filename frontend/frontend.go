@@ -3,5 +3,5 @@ package frontend
 
 import "embed"
 
-//go:embed index.html app.js channels.js library.js style.css icon.png rollando.svg fonts
+//go:embed index.html tv.js app.js channels.js library.js style.css icon.png rollando.svg fonts
 var Files embed.FS

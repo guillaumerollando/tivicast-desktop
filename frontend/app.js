@@ -20,11 +20,13 @@ function texts(json, lang) {
 let S = null;          // dernier état reçu
 let T = null;         // phrases de la langue choisie
 let spoken = "";
-let view = "home";     // home, library, channels, pair, paired, settings
+let view = "home";     // home, movies, shows, channels, folders, sharing, pair, paired, settings
 let known = null;      // appareils connus à l'ouverture de l'écran « Relier »
 let back = "home";     // écran à retrouver en quittant les réglages
 let newPhone = "";
 let drawn = "";
+const GEAR = "M19.100 12.900a7 7 0 0 0 0-1.900l2-1.600a.5.5 0 0 0 .1-.6l-1.900-3.300a.5.5 0 0 0-.6-.2l-2.400 1a7 7 0 0 0-1.600-1l-.4-2.500a.5.5 0 0 0-.5-.4h-3.800a.5.5 0 0 0-.5.4l-.4 2.500a7 7 0 0 0-1.600 1l-2.400-1a.5.5 0 0 0-.6.2L2.700 8.800a.5.5 0 0 0 .1.6l2 1.600a7 7 0 0 0 0 1.900l-2 1.600a.5.5 0 0 0-.1.6l1.900 3.300c.1.2.4.3.6.2l2.400-1a7 7 0 0 0 1.600 1l.4 2.500c0 .2.200.4.500.4h3.800c.2 0 .5-.2.500-.4l.4-2.500a7 7 0 0 0 1.600-1l2.400 1c.2.1.5 0 .6-.2l1.900-3.300a.5.5 0 0 0-.1-.6zM12 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z";
+const CLOSE = "M18.300 5.710 12 12l6.300 6.290-1.410 1.410L10.590 13.410 4.300 19.700 2.890 18.290 9.170 12 2.890 5.710 4.300 4.300l6.290 6.300 6.300-6.300z";
 const $ = id => document.getElementById(id);
 
 // el fabrique un élément ; les textes passent toujours par textContent, jamais interprétés comme du code.
@@ -187,6 +189,10 @@ function go(v) {
   if (view === "pair" && v !== "pair") send("DELETE", "/api/pairing");
   const moved = view !== v;
   if (picker.close) picker.close();
+  closeTVMenu();
+  L.query = C.query = "";
+  L.genre = "";
+  L.place = null;
   view = v;
   render(true);
   if (moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -201,15 +207,8 @@ function ago(ms) {
   return f.format(Math.round(min / 1440), "day");
 }
 
-function welcome() {
-  return el("section", { class: "hero" },
-    el("h2", {}, T.welcome),
-    el("p", { class: "soft" }, T.welcomeText),
-    S.os === "windows" ? el("p", { class: "soft" }, T.welcomeWindows) : null,
-    button(T.choose, pickFolder, "main big"));
-}
-
-function home() {
+// sharing : ce que ce PC partage, et avec quels téléphones.
+function sharing() {
   const folders = S.folders.map(f => el("div", { class: "row" },
     el("div", {},
       el("p", { class: "name", title: f.path }, f.name),
@@ -221,15 +220,18 @@ function home() {
       el("p", { class: "name" }, d.name),
       d.online ? el("p", { class: "small live" }, T.online) : el("p", { class: "small soft" }, T.seen(ago(d.lastSeen)))),
     button(T.remove, () => ask(T.confirmPhone(d.name), T.remove, () => send("DELETE", "/api/devices/" + encodeURIComponent(d.id))), "quiet danger")));
-  return el("div", {},
+  const back = el("button", { class: "round", type: "button", onclick: () => go("home") }, icon(ICONS.back));
+  back.setAttribute("aria-label", T.back);
+  return el("div", { class: "sharing" },
+    el("div", { class: "head" }, back, el("h2", {}, T.sharing)),
     ...S.playing.slice(0, 1).map(n => el("p", { class: "playing" }, T.playing(n))),
     el("div", { class: "columns" },
       el("section", { class: "card" },
-        el("div", { class: "head" }, el("h2", { class: "grow" }, T.folders), button(T.addFolder, pickFolder)),
-        el("div", {}, ...folders)),
+        el("div", { class: "head" }, el("h2", { class: "grow" }, T.folders), button(folders.length ? T.addFolder : T.choose, pickFolder, folders.length ? "" : "main")),
+        folders.length ? el("div", {}, ...folders) : el("p", { class: "soft" }, T.foldersHint)),
       el("section", { class: "card" },
         el("div", { class: "head" }, el("h2", { class: "grow" }, T.phones), button(T.addPhone, startPairing, phones.length ? "" : "main")),
-        phones.length ? el("div", {}, ...phones) : el("p", { class: "soft" }, T.noPhone))));
+        phones.length ? el("div", {}, ...phones) : el("p", { class: "soft" }, T.phoneHint))));
 }
 
 function qr(p) {
@@ -296,51 +298,68 @@ function settings() {
       button("themoviedb.org", () => send("POST", "/api/open/tmdb"), "quiet")));
 }
 
+const TABS = [["home", () => T.all], ["movies", () => T.movies], ["shows", () => T.shows], ["channels", () => T.channels], ["folders", () => T.byFolder]];
+const LISTS = ["home", "movies", "shows", "folders"]; // écrans de library.js
+
+// drawTabs ne montre que ce qui existe : pas d'onglet vide.
+function drawTabs() {
+  const any = { shows: L.shows.length, channels: S.channels, folders: S.folders.length + L.remoteFolders.length };
+  const shown = TABS.filter(([v]) => any[v] !== 0 || v === view);
+  const key = JSON.stringify([S.lang, shown.map(t => t[0])]), box = $("tabs");
+  if (box.key !== key) {
+    box.key = key;
+    box.replaceChildren(...shown.map(([v, text]) => Object.assign(button(text(), () => (view !== v || L.query) && go(v)), { view: v })));
+    box.style.setProperty("--count", shown.length);
+  }
+  const at = shown.findIndex(([v]) => v === view);
+  box.classList.toggle("none", at < 0);
+  if (at >= 0) box.style.setProperty("--at", at);
+  for (const b of box.children) b.setAttribute("aria-current", b.view === view ? "page" : "false");
+}
+
 function render(force) {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
-  const setup = S.status === "setup";
-  if (setup && view !== "settings" || view === "channels" && !S.channels) view = "home";
+  if (view === "channels" && !S.channels) view = "home";
   $("title").setAttribute("aria-label", T.title);
-  $("status").textContent = setup ? "" : T[S.status];
-  $("status").className = S.status;
-  // Les chaînes viennent du téléphone : sans elles, pas d'onglet vide.
-  const list = [["tab-home", "home", T.sharing], ["tab-library", "library", T.library], ["tab-channels", "channels", T.channels]];
-  const shown = list.filter(([, v]) => v !== "channels" || S.channels > 0);
-  const tabs = list.some(([, v]) => v === view);
-  $("tabs").hidden = setup || !tabs;
-  $("tab-channels").hidden = shown.length < list.length;
-  $("tabs").style.setProperty("--count", shown.length);
-  if (tabs) $("tabs").style.setProperty("--at", shown.findIndex(([, v]) => v === view));
-  for (const [id, v, text] of list) {
-    $(id).textContent = text;
-    $(id).setAttribute("aria-current", view === v ? "page" : "false");
+  const plain = view === "pair" || view === "paired" || view === "settings";
+  $("tabs").hidden = plain;
+  drawTabs();
+  $("tv").hidden = plain;
+  drawTVButton();
+  drawBar();
+  const share = $("sharing"), box = share.lastElementChild;
+  share.hidden = plain || !S.folders.length;
+  share.firstElementChild.textContent = T.sharing;
+  share.title = S.pausedShare ? T.paused : T.ready;
+  if (!share.busy) box.checked = !S.pausedShare;
+  const set = $("settings"), text = view === "settings" ? T.back : T.settings;
+  set.hidden = view === "pair" || view === "paired";
+  if (set.title !== text) {
+    set.title = text;
+    set.setAttribute("aria-label", text);
+    set.replaceChildren(icon(view === "settings" ? CLOSE : GEAR));
   }
-  $("pause").hidden = setup || !tabs;
-  $("pause").textContent = S.status === "paused" ? T.resume : T.pause;
-  $("settings").hidden = view === "pair" || view === "paired";
-  $("settings").textContent = view === "settings" ? T.back : T.settings;
   const note = S.status === "no_network" ? T.noticeNetwork : S.status === "blocked" ? T.noticeBlocked
-    : S.firewall === "maybe" && !setup && S.devices.length === 0 && S.os !== "windows" ? T.noticeMaybe : "";
+    : S.firewall === "maybe" && S.folders.length && S.devices.length === 0 && S.os !== "windows" ? T.noticeMaybe : "";
   $("notice").hidden = !note;
   $("notice").textContent = note;
 
   if (picker.close && !picker.owner.isConnected) picker.close();
   if (view !== "channels") C.root = null;
-  if (view === "library") return renderLibrary(force);
+  if (LISTS.includes(view)) return renderLibrary(force);
   L.root = null;
   closeSheet();
   if (view === "channels") return renderChannels(force);
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
-  const { version, catalog, titles, channels, channelsKey, ...rest } = S;
+  const { version, catalog, titles, channels, channelsKey, online, history, tvs, tv, tvSearching, cast, ...rest } = S;
   const key = view + JSON.stringify(rest);
   if (key === drawn && !force) return;
   if (!force && view === "settings" && document.activeElement && document.activeElement.type === "text") return;
   drawn = key;
   if (picker.close) picker.close();
-  $("main").replaceChildren(
-    view === "settings" ? settings() : setup ? welcome() : view === "pair" ? pairing() : view === "paired" ? paired() : home());
+  $("main").replaceChildren(view === "settings" ? settings() : view === "pair" ? pairing() : view === "paired" ? paired() : sharing());
 }
 
 function onState(s) {
@@ -391,21 +410,27 @@ async function listen() {
   }
 }
 
-$("pause").addEventListener("click", () => send("POST", S.status === "paused" ? "/api/resume" : "/api/pause"));
+$("sharing").lastElementChild.addEventListener("change", async e => {
+  const share = $("sharing");
+  share.busy = true;
+  const ok = await send("POST", e.target.checked ? "/api/resume" : "/api/pause");
+  share.busy = false;
+  if (!ok) e.target.checked = !e.target.checked;
+  else toast(e.target.checked ? T.shareOn : T.shareOff);
+});
+$("tv").addEventListener("click", tvMenu);
 $("settings").addEventListener("click", () => {
   if (view === "settings") return go(back);
   back = view;
   go("settings");
 });
-$("tab-home").addEventListener("click", () => view !== "home" && go("home"));
-$("tab-library").addEventListener("click", () => view !== "library" && go("library"));
-$("tab-channels").addEventListener("click", () => view !== "channels" && go("channels"));
 for (const f of [fill, fillChannels]) {
   $("main").addEventListener("scroll", f, { passive: true });
   addEventListener("resize", f);
 }
 addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === "f" && (view === "library" || view === "channels")) { e.preventDefault(); $("search").select(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "f" && $("search")) { e.preventDefault(); $("search").select(); }
+  if (e.key === "Escape" && TV.menu) closeTVMenu();
 });
 send("POST", "/api/verify");
 listen();

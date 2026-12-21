@@ -1,10 +1,11 @@
 "use strict";
-// « Ma collection » : comme l'accueil de l'appli. Des affiches, des films et des séries rangés, une fiche par titre.
-// Relue seulement quand elle est à l'écran, et seulement ce qui a changé.
+// Les films et les séries : ceux des dossiers de ce PC, des disques réseau, des abonnements, et les films libres. Des affiches
+// rangées, une fiche par titre, et partout où l'on en était. Relu seulement à l'écran, et seulement ce qui a changé.
 
 const L = {
   epoch: "", seq: 0, items: new Map(), metas: new Map(), titlesSeq: 0, titlesKey: "", pending: false, offline: false, lang: "",
-  tab: "home", query: "", sort: "added", genre: "", movies: [], shows: [], others: [],
+  query: "", sort: "added", genre: "", source: null, others: false, movies: [], shows: [], videos: [], byItem: new Map(), dirty: true,
+  online: "", titles: [], files: [], remoteFolders: [], loading: false, histKey: "", hist: new Map(), histList: [],
   list: [], place: null, shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
 };
 const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
@@ -57,20 +58,25 @@ function describe(it, guess) {
 
 // ---------------------------------------------------------------- lecture
 
+const stale = () => L.seq < S.catalog || !L.epoch || L.titlesKey !== S.titles || L.online !== S.online || L.histKey !== S.history;
+
 async function loadLibrary() {
   if (L.lang !== S.lang) { // autres titres, autres affiches
-    Object.assign(L, { lang: S.lang, epoch: "", titlesSeq: 0, titlesKey: "" });
+    Object.assign(L, { lang: S.lang, epoch: "", titlesSeq: 0, titlesKey: "", dirty: true });
     L.metas.clear();
   }
   if (L.busy) return;
   L.busy = true;
+  const get = async path => {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  };
   try {
-    while (view === "library" && (L.seq < S.catalog || !L.epoch || L.titlesKey !== S.titles)) {
+    while (LISTS.includes(view) && stale()) {
       let changed = false;
       if (L.seq < S.catalog || !L.epoch) {
-        const r = await fetch(`/api/catalog?epoch=${encodeURIComponent(L.epoch)}&since=${L.seq}`);
-        if (!r.ok) throw new Error(r.status);
-        const p = await r.json();
+        const p = await get(`/api/catalog?epoch=${encodeURIComponent(L.epoch)}&since=${L.seq}`);
         changed = p.full || p.items.length || p.removed.length;
         if (p.full) L.items.clear();
         for (const id of p.removed) L.items.delete(id);
@@ -78,17 +84,32 @@ async function loadLibrary() {
         L.epoch = p.epoch;
         L.seq = p.seq;
       }
+      if (L.histKey !== S.history) {
+        const key = S.history;
+        L.histList = await get("/api/history");
+        L.hist = new Map(L.histList.map(h => [h.id, h]));
+        L.histKey = key;
+        changed = true;
+      }
+      if (L.online !== S.online) {
+        const key = S.online, p = await get("/api/online");
+        L.titles = (p.titles || []).map(onlineTitle);
+        L.files = (p.files || []).map(f => ({ ...describe(f, f.guess), remote: true }));
+        L.remoteFolders = p.folders || [];
+        L.loading = p.loading;
+        L.online = key;
+        changed = true;
+      }
       L.titlesKey = S.titles;
-      const r = await fetch(`/api/titles?since=${L.titlesSeq}`);
-      if (!r.ok) throw new Error(r.status);
-      const p = await r.json();
+      const p = await get(`/api/titles?since=${L.titlesSeq}`);
       const found = Object.entries(p.titles);
       changed = changed || found.length || p.pending !== L.pending || p.offline !== L.offline;
       for (const [k, m] of found) L.metas.set(k, m);
       L.titlesSeq = p.seq;
       L.pending = p.pending;
       L.offline = p.offline;
-      if (changed && view === "library") arrange(true);
+      if (changed) L.dirty = true;
+      if (changed && LISTS.includes(view)) { arrange(true); if (L.sheet) L.sheet.again(); }
     }
   } catch {
     toast(T.error);
@@ -97,14 +118,26 @@ async function loadLibrary() {
   }
 }
 
+// onlineTitle : un film ou une série qui n'est pas un fichier de la maison.
+function onlineTitle(o) {
+  const free = o.free && Object.hasOwn(T.genres, o.cat) ? [o.cat] : [];
+  return { ...o, name: o.title, fold: fold(o.title), genres: free, cat: o.free ? "" : o.cat || "", online: true };
+}
+
 // ---------------------------------------------------------------- rangement
 
-// build regroupe les fichiers : un film et ses versions, une série et ses épisodes, le reste en « Autres vidéos ».
+const allFolders = () => [...S.folders, ...L.remoteFolders];
+const abc = () => abc.lang === S.lang ? abc.is : (abc.lang = S.lang, abc.is = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" }));
+
+// build regroupe les fichiers : un film et ses versions, une série et ses épisodes, le reste en « Autres vidéos ». Puis y
+// ajoute ce qui vient d'ailleurs ; un film qu'on a déjà devient une version de plus.
 function build() {
-  const on = new Map(S.folders.map((f, i) => [f.id, { ...f, rank: i }]));
+  if (!L.dirty) return;
+  L.dirty = false;
+  const on = new Map(allFolders().map(f => [f.id, f]));
   const groups = new Map();
   L.waiting = 0;
-  for (const it of L.items.values()) {
+  for (const it of [...L.items.values(), ...L.files]) {
     const f = on.get(it.folder), g = it.guess;
     if (!f) continue;
     it.off = !f.available;
@@ -116,7 +149,7 @@ function build() {
     let t = groups.get(key);
     if (!t) {
       const known = m && m.id ? m : null;
-      t = { key, type, meta: known, items: [], keys: new Set(), date: 0, search: "" };
+      t = { key, type, meta: known, items: [], keys: new Set(), date: 0, search: "", source: "mine", cats: [], genres: known && known.genres || [], rating: known && known.rating || 0 };
       t.title = known ? m.title : type === "show" ? g.title : it.name;
       t.year = known ? m.year : type === "show" ? g.year : 0;
       t.waiting = !m && L.pending;
@@ -127,51 +160,102 @@ function build() {
     t.date = Math.max(t.date, it.modified);
     t.search += " " + it.key;
   }
-  const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
-  L.movies = []; L.shows = []; L.others = [];
+  L.movies = []; L.shows = []; L.videos = []; L.byItem = new Map();
+  const same = new Map(); // « titre|année » d'un film, pour réunir ses versions
   for (const t of groups.values()) {
-    t.search += " " + fold(t.title);
+    const name = fold(t.title);
+    t.search += " " + name;
     t.off = t.items.every(i => i.off);
-    if (t.type === "show") t.items.sort((a, b) => a.guess.season - b.guess.season || a.guess.episode - b.guess.episode || c.compare(a.name, b.name));
+    if (t.type === "show") t.items.sort((a, b) => a.guess.season - b.guess.season || a.guess.episode - b.guess.episode || abc().compare(a.name, b.name));
     else t.items.sort((a, b) => a.off - b.off || b.size - a.size); // la meilleure version d'abord
-    (t.type === "movie" ? L.movies : t.type === "show" ? L.shows : L.others).push(t);
+    (t.type === "movie" ? L.movies : t.type === "show" ? L.shows : L.videos).push(t);
+    if (t.type === "movie") same.set(name + "|" + t.year, t);
+    for (const it of t.items) L.byItem.set(it.id, t);
+  }
+  for (const o of L.titles) {
+    const known = o.guess && L.metas.get(o.guess.key), m = known && known.id && !known.series ? known : null;
+    const name = m ? fold(m.title) : o.fold, year = m ? m.year : o.year || 0;
+    const twin = o.type === "movie" && same.get(name + "|" + year);
+    if (twin) {
+      twin.items.push(o);
+      if (o.cat && !twin.cats.includes(o.cat)) twin.cats.push(o.cat);
+      if (o.cat) twin.sub = true;
+      L.byItem.set(o.id, twin);
+      continue;
+    }
+    const t = { key: o.id, type: o.type, meta: m, online: o, items: o.type === "show" ? o.parts || [] : [o], keys: new Set(), date: o.added || 0, search: name + " " + o.fold,
+      source: o.free ? "free" : "sub", sub: !o.free, cats: o.cat ? [o.cat] : [], genres: m && m.genres && m.genres.length ? m.genres : o.genres, rating: o.rating || m && m.rating || 0,
+      title: m ? m.title : o.title, year, off: false };
+    (t.type === "show" ? L.shows : L.movies).push(t);
+    if (t.type === "movie") same.set(name + "|" + year, t);
+    L.byItem.set(o.id, t);
+  }
+  for (const list of [L.movies, L.shows, L.videos]) for (const t of list) progress(t);
+}
+
+// progress : où l'on en est d'un titre. next : ce que « Lire » lance ; pour une série, le premier épisode pas encore vu.
+function progress(t) {
+  t.seen = t.items.length > 0 && t.items.every(i => (L.hist.get(i.id) || {}).done) || t.type !== "show" && t.items.some(i => (L.hist.get(i.id) || {}).done);
+  t.last = null;
+  for (const it of t.items) {
+    const h = L.hist.get(it.id);
+    if (h && (!t.last || h.at > t.last.h.at)) t.last = { it, h };
+  }
+  if (t.type === "show" && !t.items.length && t.online) for (const h of L.histList) if (h.id.startsWith(t.key + ".")) { t.last = { it: { id: h.id, online: true, name: h.title }, h }; break; }
+  t.next = t.items[0] || null;
+  if (!t.last) return;
+  if (t.last.h.resume || t.type !== "show") t.next = t.last.h.done && t.type !== "show" ? t.items[0] : t.last.it;
+  else {
+    const i = t.items.indexOf(t.last.it);
+    t.next = t.last.h.done ? t.items.slice(i + 1).find(x => !(L.hist.get(x.id) || {}).done) || t.items[0] || null : t.last.it;
   }
 }
+const resumeOf = it => (it && L.hist.get(it.id) || {}).resume || 0;
+const part = it => { const h = it && L.hist.get(it.id); return h && h.resume && h.dur ? h.pos / h.dur : 0; };
 
 const SORTS = {
   added: (a, b) => b.date - a.date,
-  title: (a, b) => new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" }).compare(a.title, b.title),
-  rating: (a, b) => ((b.meta && b.meta.rating) || 0) - ((a.meta && a.meta.rating) || 0) || b.date - a.date,
+  title: (a, b) => abc().compare(a.title, b.title),
+  rating: (a, b) => b.rating - a.rating || b.date - a.date,
   year: (a, b) => (b.year || 0) - (a.year || 0) || b.date - a.date,
 };
+
+// Provenance : montrée seulement s'il y a un choix à faire.
+function sources() {
+  const all = view === "shows" ? L.shows : L.movies, own = all.some(t => t.source === "mine"), sub = all.some(t => t.sub), free = all.some(t => t.source === "free");
+  const list = [own && ["mine", T.mine], sub && ["sub", T.subscription], free && ["free", T.free]].filter(Boolean);
+  if (list.length > 1) list.push(["", T.allSources]);
+  let now = list.some(o => o[0] === L.source) ? L.source : own && sub ? "" : own ? "mine" : sub ? "sub" : "";
+  if (list.length === 1) now = "";
+  return { list, now };
+}
+const from = (t, s) => !s || (s === "sub" ? t.sub : t.source === s);
 
 // arrange range tout, puis redessine. keep : garder la place dans la page (un film ou une affiche vient d'arriver).
 function arrange(keep) {
   if (!L.root) return;
   build();
+  drawTabs();
   const top = $("main").scrollTop, had = keep ? L.shown : 0;
   L.shown = 0;
   L.grid = null;
   L.dir = null;
-  $("searching").textContent = L.waiting ? T.searching : L.offline ? T.titlesOffline : "";
+  $("searching").textContent = L.waiting ? T.searching : L.offline && S.posters ? T.titlesOffline : "";
   drawTools();
   const words = fold(L.query).split(/\s+/).filter(Boolean);
-  const all = [...L.movies, ...L.shows, ...L.others];
   const nodes = [];
-  if (!all.length) {
-    nodes.push(el("p", { class: "soft empty" }, !L.epoch || S.folders.some(f => f.scanning) ? T.scanning : T.empty));
-    L.list = [];
-  } else if (words.length) {
-    L.list = all.filter(t => words.every(w => t.search.includes(w))).sort(SORTS.title);
+  L.list = [];
+  if (words.length) {
+    L.list = [...L.movies, ...L.shows, ...L.videos].filter(t => words.every(w => t.search.includes(w))).sort((a, b) => (a.source === "free") - (b.source === "free") || SORTS.title(a, b));
     if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
-  } else if (L.tab === "home") {
-    L.list = [];
-    nodes.push(...homeRows());
-  } else if (L.tab === "folders") {
-    nodes.push(...browse(all));
+  } else if (view === "home") nodes.push(...homeRows());
+  else if (view === "folders") {
+    if (L.others) L.list = [...L.videos].sort(SORTS[L.sort] || SORTS.added);
+    else nodes.push(...browse([...L.movies, ...L.shows, ...L.videos].filter(t => t.source === "mine")));
+    if (!L.list.length && !nodes.length) nodes.push(el("p", { class: "soft empty" }, T.empty));
   } else {
-    const l = L.tab === "movies" ? L.movies : L.tab === "shows" ? L.shows : L.others;
-    L.list = l.filter(t => !L.genre || (t.meta && t.meta.genres || []).includes(L.genre)).sort(SORTS[L.sort] || SORTS.added);
+    const src = sources().now, [kind, name] = [L.genre.slice(0, 2), L.genre.slice(2)];
+    L.list = (view === "shows" ? L.shows : L.movies).filter(t => from(t, src) && (!kind || (kind === "g:" ? t.genres : t.cats).includes(name))).sort(SORTS[L.sort] || SORTS.added);
   }
   L.root.replaceChildren(...nodes);
   if (L.list.length) do more(); while (L.shown < Math.min(had, L.list.length));
@@ -180,37 +264,100 @@ function arrange(keep) {
 }
 
 function homeRows() {
-  const known = [...L.movies, ...L.shows].filter(t => t.meta);
-  const rows = [];
-  const add = (id, title, list, tab, genre) => list.length && rows.push(row(id, title, list, tab, genre));
+  const own = l => l.filter(t => t.source === "mine"), sub = l => l.filter(t => t.sub), rows = [];
+  const add = (id, title, list, tab, set) => list.length && rows.push(row(id, title, list, tab, set));
+  const mine = own(L.movies), series = own(L.shows), known = [...mine, ...series].filter(t => t.meta);
   add("recent", T.recent, [...known].sort(SORTS.added).slice(0, 30));
-  add("movies", T.movies, [...L.movies].sort(SORTS.rating), "movies");
-  add("shows", T.shows, [...L.shows].sort(SORTS.rating), "shows");
+  add("movies", T.movies, [...mine].sort(SORTS.rating), "movies", { source: "mine" });
+  add("shows", T.shows, [...series].sort(SORTS.rating), "shows", { source: "mine" });
+  add("sub", `${T.subscription} · ${T.movies}`, sub(L.movies).sort(SORTS.added).slice(0, 60), "movies", { source: "sub" });
+  add("sub-shows", `${T.subscription} · ${T.shows}`, sub(L.shows).sort(SORTS.added).slice(0, 60), "shows", { source: "sub" });
   const count = new Map();
-  for (const t of L.movies) for (const g of t.meta.genres || []) count.set(g, (count.get(g) || 0) + 1);
-  for (const [g] of [...count].filter(([, n]) => n >= 6).sort((a, b) => b[1] - a[1]).slice(0, 3))
-    add("g-" + g, T.genres[g], L.movies.filter(t => (t.meta.genres || []).includes(g)).sort(SORTS.added), "movies", g);
-  add("others", T.others, L.others.filter(t => !t.waiting).sort(SORTS.added), "others");
+  for (const t of mine) for (const g of t.genres) count.set(g, (count.get(g) || 0) + 1);
+  for (const [g] of [...count].filter(([g, n]) => n >= 6 && T.genres[g]).sort((a, b) => b[1] - a[1]).slice(0, 3))
+    add("g-" + g, T.genres[g], mine.filter(t => t.genres.includes(g)).sort(SORTS.added), "movies", { source: "mine", genre: "g:" + g });
+  const free = L.movies.filter(t => t.source === "free").sort(SORTS.added);
+  add("free", T.free, free, "movies", { source: "free" });
+  add("others", T.others, L.videos.filter(t => !t.waiting).sort(SORTS.added), "folders", { others: true });
   const day = Math.floor(Date.now() / 86400000);
-  const stars = known.filter(t => t.meta.backdrop && !t.off).sort((a, b) => a.key < b.key ? -1 : 1);
-  return stars.length ? [hero(stars[day % stars.length]), ...rows] : rows;
+  const good = l => l.filter(t => t.meta && t.meta.backdrop && !t.off).sort((a, b) => a.key < b.key ? -1 : 1);
+  const stars = good(known).length ? good(known) : good(free);
+  const favs = S.channels ? C.all.filter(c => c.fav) : [];
+  // Une fois tout en place, les deux cartes tiennent sur la ligne de la recherche.
+  const cards = shareCards(), small = S.folders.length && S.devices.length;
+  if (small) { $("filters").replaceChildren(cards); L.tools = ""; }
+  return [small ? "" : cards, going(), favs.length ? shelf("favs", T.channels, favs.slice(0, 40).map(channelCard), () => go("channels"), "channels") : "",
+    stars.length ? hero(stars[day % stars.length]) : "", ...rows];
 }
+
+// shareCards : ce que ce PC partage et avec qui, en un coup d'œil ; une invitation tant qu'il n'y a rien.
+function shareCards() {
+  const n = S.folders.reduce((a, f) => a + f.items, 0), bad = S.folders.find(f => !f.available), on = S.devices.filter(d => d.online);
+  const made = (d, title, text, cls = "") => el("button", { class: "mini", type: "button", onclick: () => go("sharing") }, icon(d, "icon mark"),
+    el("span", { class: "mini-text" }, el("span", { class: "name", dir: "auto" }, title), el("span", { class: "small " + (cls || "soft") }, text)), icon(ICONS.next));
+  const invite = (d, title, text, action, act) => el("section", { class: "mini invite" }, icon(d, "icon mark"),
+    el("div", { class: "mini-text" }, el("p", { class: "name" }, title), el("p", { class: "small soft" }, text)), button(action, act, "main"));
+  const names = l => new Intl.ListFormat(S.lang, { type: "unit", style: "short" }).format(l.map(x => x.name));
+  return el("div", { class: "minis" },
+    S.folders.length ? made(ICONS.folder, names(S.folders), S.playing.length ? T.playing(S.playing[0]) : bad ? T.errors[bad.code] || T.error : S.pausedShare ? T.paused : S.folders.some(f => f.scanning) && !n ? T.scanning : T.videos(n),
+      S.playing.length ? "live" : bad ? "warn" : "")
+      : invite(ICONS.folder, T.folders, S.os === "windows" ? T.foldersHint + " " + T.welcomeWindows : T.foldersHint, T.choose, pickFolder),
+    S.devices.length ? made(PHONE, names(on.length ? on : S.devices), on.length ? T.online : T.seen(ago(Math.max(...S.devices.map(d => d.lastSeen)))), on.length ? "live" : "")
+      : invite(PHONE, T.addPhone, T.phoneHint, T.link, startPairing));
+}
+const PHONE = "M16 1H8a3 3 0 0 0-3 3v16a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V4a3 3 0 0 0-3-3zm-2 20h-4v-1h4zm3-3H7V4h10z";
+
+// going : ce qui est commencé, et l'épisode suivant des séries en cours. Un clic reprend.
+function going() {
+  const seen = new Set(), cards = [];
+  for (const h of L.histList) {
+    if (cards.length >= 30) break;
+    const t = L.byItem.get(h.id) || h.id.includes(".") && L.byItem.get(h.id.split(".")[0]);
+    if (!t) {
+      if (h.orphan && h.resume) cards.push(goingCard({ key: h.id, type: "video", title: h.title, items: [], meta: null, online: h }, { id: h.id }));
+      continue;
+    }
+    if (seen.has(t.key)) continue;
+    seen.add(t.key);
+    if (t.off) continue;
+    if (h.resume) cards.push(goingCard(t, t.items.find(i => i.id === h.id) || { id: h.id, name: h.title }));
+    else if (h.done && t.type === "show" && t.next && !(L.hist.get(t.next.id) || {}).done) cards.push(goingCard(t, t.next));
+  }
+  return cards.length ? shelf("going", T.continue, cards) : "";
+}
+
+function goingCard(t, it) {
+  const box = el("span", { class: "art" }, el("span", { class: "blank" }, icon(t.type === "show" ? ICONS.series : ICONS.movie)));
+  const still = () => it.path && !it.remote ? box.append(picture(thumb(it))) : 0;
+  if (t.meta && t.meta.backdrop) box.append(picture(art("w300", t.meta.backdrop), "", still));
+  else if (it.path && !it.remote) still();
+  else if (t.meta && t.meta.poster) box.append(picture(art("w342", t.meta.poster)));
+  else if (t.online && t.online.poster) box.append(picture(`/api/online/${t.online.id}/poster`));
+  box.append(el("span", { class: "over" }, icon(ICONS.play)), bar(part(it)));
+  const sub = t.type === "show" ? it.guess ? T.ep(it.guess.season, it.guess.episode) : "" : "";
+  const node = el("button", { class: "tile wide", type: "button", title: t.title, onclick: () => watchFile(t, it) }, box,
+    el("span", { class: "tile-name one" }, t.title), sub ? el("span", { class: "small soft" }, sub) : null);
+  node.setAttribute("aria-label", `${T.continue} : ${t.title} ${sub}`);
+  return node;
+}
+const bar = p => p ? el("progress", { max: 1, value: Math.max(.03, p) }) : "";
 
 // ---------------------------------------------------------------- dossiers
 
+const DISK = "M4 3h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 11h16a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM6 6.500v2h2v-2zm0 10v2h2v-2z";
 // browse montre un dossier comme il est sur le disque : le chemin, ses sous-dossiers, puis ses vidéos.
 function browse(all) {
-  const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
-  const files = all.flatMap(t => t.items.map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
+  const c = abc();
+  const files = all.flatMap(t => t.items.filter(it => it.path).map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
   const inside = (f, p) => f.file.folder === p.folder && (!p.dir || f.file.dir === p.dir || f.file.dir.startsWith(p.dir + "/"));
   // Le dossier ouvert a pu disparaître : on remonte jusqu'à un dossier qui existe.
   while (L.place && !files.some(f => inside(f, L.place))) L.place = L.place.dir ? { ...L.place, dir: L.place.dir.split("/").slice(0, -1).join("/") } : null;
-  const only = S.folders.length === 1;
-  const at = L.place || (only ? { folder: S.folders[0].id, dir: "" } : null);
+  const tops = allFolders(), only = tops.length === 1;
+  const at = L.place || (only ? { folder: tops[0].id, dir: "" } : null);
   const open = p => { L.place = p; arrange(); };
   const subs = new Map();
   L.list = [];
-  if (!at) for (const f of S.folders) subs.set(f.id, { name: f.name, place: { folder: f.id, dir: "" }, files: files.filter(x => x.file.folder === f.id) });
+  if (!at) for (const f of tops) subs.set(f.id, { name: f.name, remote: f.remote, place: { folder: f.id, dir: "" }, files: files.filter(x => x.file.folder === f.id) });
   else for (const f of files) {
     if (!inside(f, at)) continue;
     const rest = at.dir ? f.file.dir.slice(at.dir.length + 1) : f.file.dir;
@@ -221,7 +368,7 @@ function browse(all) {
   }
   const steps = only ? [] : [[T.byFolder, null]];
   if (at) {
-    steps.push([S.folders.find(f => f.id === at.folder).name, { folder: at.folder, dir: "" }]);
+    steps.push([tops.find(f => f.id === at.folder).name, { folder: at.folder, dir: "" }]);
     const parts = at.dir.split("/").filter(Boolean);
     parts.forEach((p, i) => steps.push([p, { folder: at.folder, dir: parts.slice(0, i + 1).join("/") }]));
   }
@@ -229,12 +376,12 @@ function browse(all) {
     const last = i === steps.length - 1;
     return [i ? icon(ICONS.next) : "", last ? el("span", { class: "name" }, name) : button(name, () => open(p), "quiet")];
   }));
-  const out = [el("div", { class: "place" }, path, at ? button(T.openFolder, () => send("POST", "/api/reveal", at)) : "")];
+  const out = [el("div", { class: "place" }, path, at && !tops.find(f => f.id === at.folder).remote ? button(T.openFolder, () => send("POST", "/api/reveal", at)) : "")];
   if (subs.size) out.push(el("div", { class: "grid wide" }, ...[...subs.values()].filter(s => s.files.length).sort((a, b) => at ? c.compare(a.name, b.name) : 0).map(s => {
     const covers = [...new Map(s.files.filter(f => f.meta && f.meta.poster).map(f => [f.meta.poster, f])).values()].slice(0, 3);
     return el("button", { class: "tile wide folder" + (s.files.every(f => f.file.off) ? " off" : ""), type: "button", title: s.name, onclick: () => open(s.place) },
       el("span", { class: "art" }, covers.length ? el("span", { class: "covers" }, ...covers.map(f => el("span", {}, picture(art("w185", f.meta.poster))))) : el("span", { class: "blank" }, icon(ICONS.folder))),
-      el("span", { class: "folder-name" }, icon(ICONS.folder), el("span", {}, s.name)), el("span", { class: "small soft" }, T.videos(s.files.length)));
+      el("span", { class: "folder-name" }, icon(s.remote ? DISK : ICONS.folder), el("span", {}, s.name)), el("span", { class: "small soft" }, T.videos(s.files.length)));
   })));
   return out;
 }
@@ -243,17 +390,21 @@ function browse(all) {
 
 function card(t, place) {
   const wide = t.type === "video" || !!t.file;
-  const sig = [t.title, t.off, t.meta && t.meta.poster + t.meta.backdrop, t.items[0].modified, S.lang].join("|");
+  const one = t.file || (t.last ? t.last.it : t.items[0]), done = t.file ? (L.hist.get(t.file.id) || {}).done : t.seen, at = part(one);
+  const sig = [t.title, t.off, t.meta && t.meta.poster + t.meta.backdrop, t.items[0] && t.items[0].modified, done, at.toFixed(2), S.lang].join("|");
   const id = place + "|" + t.key + (t.file ? t.file.id : "");
   const old = L.cards.get(id);
   if (old && old.sig === sig) { old.tile.now = t; return old.node; }
   const tile = { now: t };
   const poster = !wide && t.meta && t.meta.poster;
   const box = el("span", { class: "art" }, el("span", { class: "blank" }, icon(t.type === "show" ? ICONS.series : ICONS.movie), wide ? "" : el("span", {}, t.title)));
-  const still = () => box.append(picture(thumb(t.file || t.items[0])));
+  const file = t.file || t.items[0], still = () => file && file.path && !file.remote && box.append(picture(thumb(file)));
   if (poster) box.append(picture(art("w342", poster)));
   else if (t.file && t.type === "movie" && t.meta.backdrop) box.append(picture(art("w300", t.meta.backdrop), "", still));
+  else if (t.online && t.online.poster) box.append(picture(`/api/online/${t.online.id}/poster`));
   else if (wide || !L.pending) still();
+  if (done) box.append(el("span", { class: "seen", title: T.seen1 }, icon(TICK)));
+  else if (at) box.append(bar(at));
   const node = el("button", { class: "tile" + (wide ? " wide" : "") + (t.off ? " off" : ""), type: "button", title: t.file ? t.file.path : t.title, onclick: () => openSheet(tile.now) }, box,
     wide ? el("span", { class: "tile-name" }, t.file ? t.file.name : t.title) : null);
   node.setAttribute("aria-label", t.file ? t.file.name : t.title);
@@ -261,9 +412,13 @@ function card(t, place) {
   return node;
 }
 
-function row(id, title, list, tab, genre) {
-  const all = () => { L.tab = tab; L.genre = genre || ""; arrange(); };
-  const strip = el("div", { class: "strip" }, ...list.slice(0, ROW).map(t => card(t, id)));
+function row(id, title, list, tab, set) {
+  return shelf(id, title, list.slice(0, ROW).map(t => card(t, id)), tab && (() => { go(tab); Object.assign(L, { others: false }, set); arrange(); }));
+}
+
+// shelf : une rangée qui défile de côté, avec « Tout voir » s'il y a plus à montrer.
+function shelf(id, title, cards, all, cls = "") {
+  const strip = el("div", { class: "strip " + cls }, ...cards);
   const move = dir => strip.scrollBy({ left: dir * strip.clientWidth * .85, behavior: "smooth" });
   const arrow = (dir, d) => {
     const b = el("button", { class: "arrow " + (dir < 0 ? "left" : "right"), type: "button", tabIndex: -1, onclick: () => move(dir) }, icon(d));
@@ -280,7 +435,7 @@ function row(id, title, list, tab, genre) {
   strip.addEventListener("scroll", edges, { passive: true });
   requestAnimationFrame(() => { strip.scrollLeft = row.at.get(id) || 0; edges(); strip.addEventListener("scroll", () => row.at.set(id, strip.scrollLeft), { passive: true }); });
   return el("section", { class: "shelf" },
-    el("div", { class: "head" }, el("h2", { class: "section" }, title), tab ? button(T.seeAll, all, "quiet") : null),
+    el("div", { class: "head" }, el("h2", { class: "section" }, title), all ? button(T.seeAll, all, "quiet") : null),
     el("div", { class: "strip-box" }, strip, left, right));
 }
 row.at = new Map(); // place de chaque rangée, gardée quand une affiche arrive
@@ -302,17 +457,23 @@ function more() {
 // fill ajoute des cartes tant que le bas de la page est proche.
 function fill() {
   const m = $("main");
-  while (view === "library" && L.root && L.shown < L.list.length && m.scrollHeight - m.scrollTop - m.clientHeight < 900) more();
+  while (LISTS.includes(view) && L.root && L.shown < L.list.length && m.scrollHeight - m.scrollTop - m.clientHeight < 900) more();
 }
 
 // ---------------------------------------------------------------- titre mis en avant et fiche
 
 const kindOf = t => t.type === "show" ? "tv" : "movie";
 async function detail(t) {
-  if (!t.meta) return null;
+  if (!t.meta && !t.online) return null;
   try {
-    const r = await fetch(`/api/titles/${kindOf(t)}/${t.meta.id}`);
-    return r.ok ? await r.json() : null;
+    const r = await fetch(t.online && (!t.meta || t.type === "show") ? `/api/online/${t.online.id}` : `/api/titles/${kindOf(t)}/${t.meta.id}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (d.parts) { // les épisodes d'une série d'abonnement ne sont demandés qu'à l'ouverture de sa fiche
+      t.items = t.online.parts = d.parts.map(p => ({ id: p.id, online: true, name: p.title || "", guess: { season: p.season, episode: p.number }, about: p.overview, runtime: p.runtime }));
+      progress(t);
+    }
+    return d;
   } catch { return null; }
 }
 
@@ -322,12 +483,13 @@ function facts(t, d) {
   if (t.year) list.push(String(t.year));
   if (t.type === "show") {
     const seasons = new Set(t.items.map(i => i.guess.season)).size, n = t.items.length;
-    list.push(T.seasons(d && d.seasons || seasons));
-    list.push(T.episodes(d && d.episodes > n ? d.episodes : n) + (d && d.episodes > n ? ` (${T.here(n)})` : ""));
+    if (n || d && d.seasons) list.push(T.seasons(d && d.seasons || seasons));
+    if (n) list.push(T.episodes(d && d.episodes > n ? d.episodes : n) + (d && d.episodes > n ? ` (${T.here(n)})` : ""));
   } else if (d && d.runtime) list.push(minutes(d.runtime));
-  const g = (m.genres || []).slice(0, 3).map(x => T.genres[x]).filter(Boolean).join(", ");
-  if (g) list.push(g);
-  return el("p", { class: "facts" }, m.rating ? rating(m.rating) : null, el("span", {}, list.join("  ·  ")), d && d.age ? el("span", { class: "age" }, d.age) : null);
+  const g = (m.genres && m.genres.length ? m.genres : t.genres).slice(0, 3).map(x => T.genres[x]).filter(Boolean).join(", ");
+  if (g || t.cats.length) list.push(g || t.cats[0]);
+  const stars = m.rating || t.rating;
+  return el("p", { class: "facts" }, stars ? rating(stars) : null, el("span", {}, list.join("  ·  ")), d && d.age ? el("span", { class: "age" }, d.age) : null);
 }
 
 function heading(t, d, tag) {
@@ -343,27 +505,31 @@ function heading(t, d, tag) {
 
 function hero(t) {
   const id = "hero" + t.key + S.lang, old = L.cards.get(id);
-  if (old) { old.tile.now = t; return old.node; }
-  const tile = { now: t };
+  if (old) { old.tile.now = t; old.tile.draw(); return old.node; }
+  const tile = { now: t, d: null, draw: () => draw(tile.d) };
   const text = el("div", { class: "hero-text" });
   const draw = d => text.replaceChildren(heading(t, d, "h2"), facts(t, d), d && d.overview ? el("p", { class: "plot", dir: "auto" }, d.overview) : "",
-    el("div", { class: "actions" }, playButton(t, t.items[0]), button(T.more, () => openSheet(tile.now), "glass")));
+    el("div", { class: "actions" }, playButton(tile.now, tile.now.next), button(T.more, () => openSheet(tile.now), "glass")));
   draw(null);
   const bg = picture(art("w1280", t.meta.backdrop), "backdrop");
   bg.loading = "eager";
   const node = el("section", { class: "star" }, bg, text);
   L.cards.set(id, { sig: "", node, tile });
-  detail(t).then(d => d && draw(d));
+  detail(t).then(d => { if (d) { tile.d = d; draw(d); } });
   return node;
 }
 
-async function watchFile(t, it) {
-  const title = t.type === "show" ? `${t.title} ${T.ep(it.guess.season, it.guess.episode)}` : t.title;
-  const r = await send("POST", "/api/watch/" + encodeURIComponent(it.id), undefined, {
+async function watchFile(t, it, restart) {
+  const title = t.type === "show" && it.guess ? `${t.title} ${T.ep(it.guess.season, it.guess.episode)}` : t.title;
+  toast(T.opening(title));
+  const r = await send("POST", "/api/watch/" + encodeURIComponent(it.id) + (restart ? "?restart" : ""), undefined, {
     lecteur_a_choisir: () => openWith(t, it, true),
     lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc),
   });
-  if (r) toast(r.player ? T.openingIn(title, r.player) : T.opening(title));
+  opened(r, title);
+}
+function opened(r, title) {
+  if (r) toast(r.tv ? T.sentTo(title, r.tv) : r.player ? T.openingIn(title, r.player) : T.opening(title));
 }
 
 // openWith : choisir un autre lecteur, gardé pour la suite. unsure : le programme par défaut n'est pas un lecteur reconnu.
@@ -385,12 +551,22 @@ async function openWith(t, it, unsure) {
 const getVlc = () => send("POST", "/api/open/vlc");
 
 function playButton(t, it) {
-  const b = el("button", { class: "main play", type: "button", disabled: t.off, onclick: () => watchFile(t, it) }, icon(ICONS.play),
-    t.type === "show" ? T.playEp(it.guess.season, it.guess.episode) : T.play);
+  const at = resumeOf(it), show = t.type === "show" && it && it.guess ? T.playEp(it.guess.season, it.guess.episode) : "";
+  return el("button", { class: "main play", type: "button", disabled: t.off || !it, onclick: () => watchFile(t, it) }, icon(S.tv ? CAST : ICONS.play),
+    show && at ? `${show} · ${clock(at)}` : at ? T.resumeAt(clock(at)) : show || T.play);
+}
+const restartButton = (t, it) => resumeOf(it) && !t.off ? button(T.restart, () => watchFile(t, it, true), "glass") : "";
+
+// seenButton marque un titre vu, ou à revoir.
+function seenButton(t) {
+  if (!t.items.length) return "";
+  const b = el("button", { class: "glass mark" + (t.seen ? " on" : ""), type: "button", onclick: () => send("POST", "/api/seen", { ids: t.items.map(i => i.id), done: !t.seen }) }, icon(TICK), t.seen ? T.seen1 : T.markSeen);
+  b.setAttribute("aria-pressed", t.seen);
   return b;
 }
 
 function openButton(t, it) {
+  if (S.tv || !it) return "";
   const b = button(T.openWith, () => openWith(t, it), "glass");
   b.disabled = t.off;
   return b;
@@ -419,17 +595,19 @@ function openSheet(t) {
   document.body.classList.add("sheet-open");
   back.focus();
   const bg = src => { const i = picture(src, "backdrop"); i.loading = "eager"; node.prepend(i); };
-  if (!t.meta) bg(thumb(t.items[0]));
-  else if (t.meta.backdrop) bg(art("w1280", t.meta.backdrop));
+  if (!t.meta && t.items[0] && t.items[0].path && !t.items[0].remote) bg(thumb(t.items[0]));
+  else if (t.meta && t.meta.backdrop) bg(art("w1280", t.meta.backdrop));
 
+  let got = null;
   const draw = d => {
-    const it = t.file || t.items[0];
+    t = mine.t;
+    const it = t.file || t.next;
     text.replaceChildren(heading(t, d, "h1"), facts(t, d),
       d && d.tagline ? el("p", { class: "tagline" }, d.tagline) : "",
       d && d.overview ? el("p", { class: "plot full select", dir: "auto" }, d.overview) : "",
       t.off ? el("p", { class: "warn" }, T.errors.disque_absent) : "",
-      el("div", { class: "actions" }, playButton(t, it), openButton(t, it),
-        S.posters ? button(t.meta ? T.wrong : T.identify, () => fixDialog(t), "glass") : ""));
+      el("div", { class: "actions" }, playButton(t, it), restartButton(t, it), seenButton(t), openButton(t, it),
+        S.posters && t.source === "mine" ? button(t.meta ? T.wrong : T.identify, () => fixDialog(t), "glass") : ""));
     const cast = (d && d.cast || []).map(p => el("div", { class: "person" },
       el("span", { class: "face" }, el("span", { class: "initial" }, p.name.slice(0, 1)), p.photo ? picture(art("w185", p.photo)) : ""),
       el("span", { class: "person-name" }, p.name), el("span", { class: "small soft" }, p.job ? T.jobs[p.job] : p.role || "")));
@@ -438,47 +616,63 @@ function openSheet(t) {
       t.type === "show" ? "" : files(t));
   };
   draw(null);
+  // Vu, repris ailleurs : la fiche ouverte suit.
+  mine.again = () => {
+    const now = [...L.movies, ...L.shows, ...L.videos].find(x => x.key === t.key);
+    if (!now) return;
+    mine.t = t.file ? { ...now, file: t.file } : now;
+    const top = node.scrollTop;
+    draw(got);
+    node.scrollTop = top;
+  };
   detail(t).then(d => {
     if (L.sheet !== mine || !d) return;
-    if (!t.meta.backdrop && d.backdrop) bg(art("w1280", d.backdrop));
+    got = d;
+    if (!(t.meta && t.meta.backdrop) && d.backdrop) bg(art("w1280", d.backdrop));
     draw(d);
   });
 }
 
 function files(t) {
-  const names = new Map(S.folders.map(f => [f.id, f.name]));
+  const names = new Map(allFolders().map(f => [f.id, f.name]));
+  if (t.online && t.items.length < 2) return "";
   return el("section", {}, el("h2", { class: "section" }, t.items.length > 1 ? T.versions : T.file),
     ...t.items.map(it => el("div", { class: "row" },
-      el("div", {}, el("p", { class: "name", title: it.path }, it.path.slice(it.path.lastIndexOf("/") + 1)),
-        el("p", { class: "small soft" }, [size(it.size), [names.get(it.folder), ...it.dir.split("/").filter(Boolean)].join(" › ")].join("  ·  "))),
-      el("span", { class: "row-buttons" }, button(T.showFile, () => send("POST", "/api/reveal", { id: it.id }), "quiet"),
+      it.path ? el("div", {}, el("p", { class: "name", title: it.path }, it.path.slice(it.path.lastIndexOf("/") + 1)),
+        el("p", { class: "small soft" }, [it.size && size(it.size), [names.get(it.folder), ...it.dir.split("/").filter(Boolean)].join(" › ")].filter(Boolean).join("  ·  ")))
+        : el("div", {}, el("p", { class: "name", dir: "auto" }, it.title), el("p", { class: "small soft" }, it.free ? T.free : [T.subscription, it.cat].filter(Boolean).join("  ·  "))),
+      el("span", { class: "row-buttons" }, it.path && !it.remote ? button(T.showFile, () => send("POST", "/api/reveal", { id: it.id }), "quiet") : "",
         t.items.length > 1 ? button(T.play, () => watchFile(t, it)) : ""))));
 }
 
 function seasons(t, d) {
-  const list = [...new Set(t.items.map(i => i.guess.season))];
+  const list = [...new Set(t.items.map(i => i.guess.season))], tmdb = t.meta ? t.meta.id : d && d.id;
+  if (!list.length) return "";
   const box = el("div", { class: "episodes" });
   const tabs = list.map(n => button(n ? T.season(n) : T.specials, () => show(n), "chip"));
   let current = -1;
   function show(n) {
     current = n;
+    if (L.sheet) L.sheet.season = n;
     list.forEach((x, i) => tabs[i].setAttribute("aria-pressed", x === n));
     const draw = eps => box.replaceChildren(...t.items.filter(i => i.guess.season === n).map(it => {
       const e = eps.find(e => e.number === it.guess.episode) || {};
       const frame = el("span", { class: "art" }, el("span", { class: "blank" }, icon(ICONS.series)));
-      const own = () => frame.append(picture(thumb(it)));
-      if (e.still) frame.append(picture(art("w300", e.still), "", own)); else if (!t.meta || eps.asked) own();
-      const b = el("button", { class: "episode" + (it.off ? " off" : ""), type: "button", title: it.path, onclick: () => watchFile(t, it) }, frame,
+      const own = () => it.path && !it.remote && frame.append(picture(thumb(it)));
+      if (e.still) frame.append(picture(art("w300", e.still), "", own)); else if (!tmdb || eps.asked) own();
+      const seen = (L.hist.get(it.id) || {}).done;
+      frame.append(el("span", { class: "over" }, icon(ICONS.play)), seen ? el("span", { class: "seen", title: T.seen1 }, icon(TICK)) : bar(part(it)));
+      const b = el("button", { class: "episode" + (it.off ? " off" : ""), type: "button", title: it.path || "", onclick: () => watchFile(t, it) }, frame,
         el("span", { class: "episode-text" },
-          el("span", { class: "episode-head" }, el("span", { class: "name" }, `${it.guess.episode}. ${e.name || T.episode(it.guess.episode)}`), el("span", { class: "small soft" }, e.runtime ? minutes(e.runtime) : size(it.size))),
-          e.overview ? el("span", { class: "small soft clip" }, e.overview) : null));
+          el("span", { class: "episode-head" }, el("span", { class: "name" }, `${it.guess.episode}. ${e.name || it.online && it.name || T.episode(it.guess.episode)}`), el("span", { class: "small soft" }, e.runtime || it.runtime ? minutes(e.runtime || it.runtime) : it.size ? size(it.size) : "")),
+          e.overview || it.about ? el("span", { class: "small soft clip" }, e.overview || it.about) : null));
       return b;
     }));
     draw([]);
     const done = eps => { if (current === n && box.isConnected) draw(Object.assign(eps, { asked: true })); };
-    if (t.meta) fetch(`/api/titles/tv/${t.meta.id}/${n}`).then(r => r.ok ? r.json() : []).then(done, () => done([]));
+    if (tmdb) fetch(`/api/titles/tv/${tmdb}/${n}`).then(r => r.ok ? r.json() : []).then(done, () => done([]));
   }
-  show(t.file ? t.file.guess.season : list.find(n => n > 0) ?? list[0]);
+  show(t.file ? t.file.guess.season : list.includes(L.sheet.season) ? L.sheet.season : t.last && t.next ? t.next.guess.season : list.find(n => n > 0) ?? list[0]);
   return el("section", {}, el("h2", { class: "section" }, T.episodesTitle), list.length > 1 ? el("div", { class: "chips" }, ...tabs) : null, box);
 }
 
@@ -522,8 +716,9 @@ function fixDialog(t) {
 
 // pool : ce que « Au hasard » peut tirer. Comme dans l'appli : parmi ce qui est affiché, donc le genre choisi compte.
 function pool() {
-  const l = L.tab === "shows" ? L.shows : L.movies.filter(t => !L.genre || (t.meta.genres || []).includes(L.genre));
-  return l.filter(t => t.meta && !t.off);
+  const l = view === "shows" || view === "movies" ? L.list : L.movies.filter(t => t.source === "mine");
+  const ok = l.filter(t => (t.meta || t.online && t.online.poster) && !t.off);
+  return ok.length > 1 || view !== "home" ? ok : L.movies.filter(t => t.meta && !t.off);
 }
 
 // surprise tire un titre pour les indécis : les affiches défilent, ralentissent, et une seule reste.
@@ -533,14 +728,14 @@ function surprise() {
   const stop = () => { clearTimeout(surprise.timer); d.remove(); };
   const again = button(T.another, () => roll(), "glass");
   const d = el("dialog", { class: "surprise", onclose: stop }, box);
-  const x = el("button", { class: "round close", type: "button", onclick: () => d.close() }, icon("M18.300 5.710 12 12l6.300 6.290-1.410 1.410L10.590 13.410 4.300 19.700 2.890 18.290 9.170 12 2.890 5.710 4.300 4.300l6.290 6.300 6.300-6.300z"));
+  const x = el("button", { class: "round close", type: "button", onclick: () => d.close() }, icon(CLOSE));
   x.setAttribute("aria-label", T.cancel);
   box.append(frame, text, x);
   d.addEventListener("click", e => { if (e.target === d) d.close(); });
   document.body.append(d);
   d.showModal();
   const face = t => {
-    const img = t.meta.poster ? picture(art("w342", t.meta.poster)) : el("span", { class: "blank" }, icon(ICONS.movie), el("span", {}, t.title));
+    const img = t.meta && t.meta.poster ? picture(art("w342", t.meta.poster)) : t.online && t.online.poster ? picture(`/api/online/${t.online.id}/poster`) : el("span", { class: "blank" }, icon(ICONS.movie), el("span", {}, t.title));
     img.loading = "eager";
     frame.append(img);
     while (frame.children.length > 2) frame.firstChild.remove();
@@ -553,7 +748,7 @@ function surprise() {
     if (!left.length) { surprise.seen.clear(); left = all; }
     const t = left[Math.floor(Math.random() * left.length)];
     surprise.seen.add(t.key);
-    const others = all.filter(o => o !== t && o.meta.poster).sort(() => Math.random() - .5).slice(0, 9);
+    const others = all.filter(o => o !== t && (o.meta && o.meta.poster || L.cards.size && o.online)).sort(() => Math.random() - .5).slice(0, 9);
     const steps = matchMedia("(prefers-reduced-motion: reduce)").matches || others.length < 3 ? [] : others;
     frame.classList.remove("won");
     text.replaceChildren(el("p", { class: "soft" }, T.randomWait));
@@ -568,7 +763,7 @@ function surprise() {
       face(t);
       frame.classList.add("won");
       const show = r => {
-        const play = playButton(t, t.items[0]);
+        const play = playButton(t, t.next);
         play.addEventListener("click", () => d.close());
         text.replaceChildren(el("p", { class: "soft" }, T.randomTitle), el("h2", { class: "display" }, t.title), facts(t, r),
           r && r.overview ? el("p", { class: "plot", dir: "auto" }, r.overview) : "",
@@ -587,26 +782,25 @@ surprise.seen = new Set();
 // ---------------------------------------------------------------- écran
 
 function drawTools() {
-  const tabs = [["home", T.all], ["movies", T.movies, L.movies.length], ["shows", T.shows, L.shows.length], ["others", T.others, L.others.length], ["folders", T.byFolder, L.items.size]]
-    .filter(([, , n]) => n !== 0);
-  if (!tabs.some(([k]) => k === L.tab)) L.tab = "home";
-  const genres = [...new Set(L.movies.flatMap(t => t.meta.genres || []))].filter(g => T.genres[g]).sort((a, b) => T.genres[a].localeCompare(T.genres[b], S.lang));
-  const listing = !L.query && ["movies", "shows", "others"].includes(L.tab);
-  if (L.tab !== "movies") L.genre = "";
-  $("random").hidden = L.query !== "" || !["home", "movies", "shows"].includes(L.tab) || pool().length < 2;
-  const key = JSON.stringify([S.lang, L.tab, L.genre, L.sort, L.query !== "", tabs, genres]);
-  if (key === L.tools && $("sections").children.length) return;
+  const listing = !L.query && (view === "movies" || view === "shows"), src = sources();
+  const all = !listing ? [] : (view === "shows" ? L.shows : L.movies).filter(t => from(t, src.now));
+  const genres = [...new Set(all.flatMap(t => t.genres))].filter(g => T.genres[g]).map(g => ["g:" + g, T.genres[g]]).sort((a, b) => abc().compare(a[1], b[1]));
+  const cats = [...new Set(all.flatMap(t => t.cats))].map(c => ["c:" + c, c]).sort((a, b) => abc().compare(a[1], b[1]));
+  const kinds = [...genres, ...cats];
+  if (listing && L.genre && !kinds.some(k => k[0] === L.genre)) L.genre = "";
+  $("random").hidden = L.query !== "" || view === "folders" || pool().length < 2 && view === "home";
+  const key = JSON.stringify([S.lang, view, L.genre, L.sort, L.others, L.query !== "", kinds, src, L.videos.length > 0]);
+  if (key === L.tools) return;
   L.tools = key;
   const pickOne = (label, value, options, change) => picker(label, options, value, v => { change(v); arrange(); }, "chip");
-  $("sections").replaceChildren(...tabs.map(([k, text]) => {
-    const b = button(text, () => { L.tab = k; L.place = null; L.genre = ""; L.query = $("search").value = ""; arrange(); }, "chip");
-    b.setAttribute("aria-pressed", !L.query && L.tab === k);
-    return b;
-  }));
-  $("filters").hidden = !listing;
+  const sorts = [["added", T.byDate], ["title", T.byName], ...(view === "folders" ? [] : [["rating", T.byRating], ["year", T.byYear]])];
+  const chip = (text, on) => { const b = button(text, () => { L.others = on; L.place = null; arrange(); }, "chip"); b.setAttribute("aria-pressed", L.others === on); return b; };
+  if (view === "folders" && !L.videos.length) L.others = false;
   $("filters").replaceChildren(
-    listing && L.tab === "movies" && genres.length ? pickOne(T.genre, L.genre, [["", T.allGenres], ...genres.map(g => [g, T.genres[g]])], v => { L.genre = v; }) : "",
-    listing ? pickOne(T.sort, L.sort, [["added", T.byDate], ["title", T.byName], ...(L.tab === "others" ? [] : [["rating", T.byRating], ["year", T.byYear]])], v => { L.sort = v; }) : "");
+    ...(view === "folders" && !L.query && L.videos.length ? [chip(T.byFolder, false), chip(T.others, true)] : []),
+    listing && src.list.length > 1 ? pickOne(T.allSources, src.now, src.list, v => { L.source = v; L.genre = ""; }) : "",
+    listing && kinds.length > 1 ? pickOne(T.genre, L.genre, [["", T.allGenres], ...kinds], v => { L.genre = v; }) : "",
+    listing || view === "folders" && L.others && !L.query ? pickOne(T.sort, L.sort, sorts, v => { L.sort = v; }) : "");
 }
 
 function library() {
@@ -618,20 +812,24 @@ function library() {
   const random = el("button", { id: "random", class: "chip dice", type: "button", hidden: true, onclick: surprise }, icon(ICONS.dice), T.random);
   L.root = el("div", { class: "library" });
   L.tools = "";
-  return el("div", {}, el("div", { class: "tools" }, el("div", { id: "sections", class: "chips" }), el("span", { id: "searching", class: "soft small", role: "status" }), random, search, el("div", { id: "filters", class: "chips", hidden: true })), L.root);
+  return el("div", {}, el("div", { class: "tools" }, el("div", { id: "filters", class: "chips" }), el("span", { id: "searching", class: "soft small", role: "status" }), random, search), L.root);
 }
 
 function renderLibrary(force) {
   // La liste ne dépend que des dossiers, du catalogue et des affiches : le reste de l'état ne la redessine pas.
   const folders = JSON.stringify([S.lang, S.folders.map(f => [f.id, f.name, f.available, f.scanning && !f.items])]);
-  if (force || drawn !== "library" + S.lang) {
-    drawn = "library" + S.lang;
+  const cards = JSON.stringify([S.folders, S.devices.map(d => [d.name, d.online]), S.playing, S.pausedShare, S.tv, C.key]);
+  if (folders !== L.folders) L.dirty = true;
+  if (force || drawn !== view + S.lang) {
+    drawn = view + S.lang;
     closeSheet();
     $("main").replaceChildren(library());
     arrange();
-  } else if (folders !== L.folders) arrange(true);
+  } else if (folders !== L.folders || view === "home" && !L.query && cards !== L.shareKey) arrange(true);
   L.folders = folders;
+  L.shareKey = cards;
   loadLibrary();
+  if (view === "home" && S.channels) loadChannels();
 }
 
 addEventListener("keydown", e => {

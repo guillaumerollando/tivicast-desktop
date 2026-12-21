@@ -13,6 +13,7 @@ import (
 
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
@@ -126,6 +127,11 @@ func (s *Server) state() State {
 	st.Online, _ = e.Online.Rev()
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, c.TV.ID, s.tv.Now()
 	st.TVs, st.Searching = s.tv.List()
+	if st.Cast != nil { // l'adresse d'un abonnement contient un mot de passe : la fenêtre n'en a pas besoin
+		now := *st.Cast
+		now.Key, now.Poster = online.Hash(now.Key), ""
+		st.Cast = &now
+	}
 	paths := map[string]string{}
 	for _, f := range c.Folders {
 		paths[f.ID] = f.Path
@@ -144,7 +150,7 @@ func (s *Server) state() State {
 		st.Pairing = &PairingState{Code: p.Code[:4] + "-" + p.Code[4:], Expires: p.Expires.UnixMilli(), Size: size, Path: path}
 	}
 	switch {
-	case len(c.Folders) == 0:
+	case len(c.Folders) == 0 && len(c.Devices) == 0:
 		st.Status = StatusSetup
 	case c.Paused:
 		st.Status = StatusPaused

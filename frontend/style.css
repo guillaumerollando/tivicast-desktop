@@ -31,10 +31,6 @@ header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center
 .brand { grid-area: 1 / 1; }
 .buttons { grid-area: 1 / 3; justify-content: flex-end; gap: 4px; }
 header img { display: block; }
-#status { display: flex; align-items: center; gap: 8px; margin-inline-start: 4px; color: var(--soft); font-size: 14px; }
-#status:not(:empty)::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--teal); }
-#status.paused::before, #status.no_network::before { background: var(--soft); }
-#status.blocked::before { background: var(--error); }
 #notice { margin: 0 24px 16px; padding: 12px 16px; border-radius: 12px; background: #3d3520; color: #ffe6a8; }
 
 button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radius: 99px; padding: 10px 18px; background: var(--high); cursor: pointer; }
@@ -95,6 +91,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 
 #tabs { --count: 2; --at: 0; position: relative; grid-area: 1 / 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 99px; background: rgb(42 60 58 / .6); }
 #tabs::before { content: ""; position: absolute; inset-block: 4px; inset-inline-start: 4px; width: calc((100% - 8px) / var(--count)); transform: translateX(calc(100% * var(--at))); border-radius: 99px; background: var(--amber); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+#tabs.none::before { opacity: 0; }
 #tabs button { position: relative; background: none; color: var(--soft); padding: 7px 18px; transition: color .2s; }
 #tabs button:hover { color: var(--text); }
 #tabs button[aria-current=page] { color: var(--on-amber); }
@@ -105,7 +102,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 input[type=search] { font: inherit; color: inherit; background: rgb(34 38 45 / .9); border: 1px solid transparent; border-radius: 99px; padding: 9px 18px; flex: 1 1 150px; min-width: 0; max-width: 270px; user-select: text; }
 input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 18px; }
-#searching { margin-inline-start: auto; }
+.tools #searching { margin-inline-start: auto; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .chip { padding: 7px 16px; background: rgb(34 38 45 / .9); color: var(--soft); }
 .chip[aria-pressed=true] { background: #5b3a12; color: #ffddba; }
@@ -190,7 +187,7 @@ dialog.fix[open] { display: grid; gap: 16px; }
 .credit { max-width: 52ch; text-align: center; margin-top: 12px; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
-@media (max-width: 820px) {
+@media (max-width: 1120px) {
   #tabs { grid-area: 2 / 1 / 3 / 4; justify-self: center; }
 }
 @media (max-width: 900px) {
@@ -247,7 +244,6 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .surprise .close:hover { background: var(--line); color: var(--text); }
 .draw-text > p:first-child { padding-inline-end: 28px; }
 #random { flex: none; }
-#filters { flex-basis: 100%; }
 
 /* Dossiers */
 .place { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -272,3 +268,97 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .channel .light { background: linear-gradient(#f4f1ec, #dcd7cf); }
 .channel .blank { color: var(--text); font-size: 15px; font-weight: 600; }
 .channel .tile-name { -webkit-line-clamp: 1; color: var(--soft); }
+
+/* En haut à droite : la télé, le partage, les réglages. */
+.buttons { gap: 6px; }
+.tv { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.tv .icon { width: 20px; height: 20px; }
+.tv span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+button.tv.on { background: #5b3a12; color: #ffddba; }
+button.tv.on:hover { background: #6e4717; }
+.switch { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; color: var(--soft); font-weight: 600; cursor: pointer; transition: background .12s, color .12s; }
+.switch:hover { background: var(--card); color: var(--text); }
+.switch input { width: 38px; height: 22px; border-radius: 11px; }
+.switch input::after { inset: 3px auto 3px 3px; width: 16px; }
+.switch input:checked { background: var(--teal); }
+.switch input:checked::after { transform: translateX(16px); background: #0f2f2b; }
+button.round-quiet { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+.tvs { min-width: 280px; }
+.tvs button { justify-content: flex-start; gap: 12px; }
+.tvs .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tvs [aria-pressed=true] { color: #ffddba; font-weight: 600; }
+.tvs [aria-pressed=true] .tick { visibility: visible; }
+.tvs .again { color: var(--amber); font-weight: 600; justify-content: center; }
+.tv-none { padding: 10px 12px; display: grid; gap: 4px; max-width: 300px; }
+.searching { display: flex; align-items: center; gap: 10px; }
+.searching::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--amber); animation: turn .8s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* Barre de lecture : ce qui passe sur la télé. */
+#cast { flex: none; position: relative; z-index: 6; height: 88px; padding: 0 24px; display: grid; grid-template-columns: 1fr minmax(260px, 480px) 1fr; align-items: center; gap: 24px; background: var(--card); border-top: 1px solid var(--line); animation: rise .2s ease-out; }
+.casting .sheet { bottom: 88px; }
+.casting #toast { bottom: 104px; }
+.cast-what { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.cast-what .art { width: 42px; border-radius: 6px; }
+.cast-what .blank { padding: 0; }
+.cast-what > div { min-width: 0; }
+.cast-what p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cast-play { display: grid; gap: 4px; min-width: 0; }
+.cast-tools { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.cast-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.tool { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; background: none; color: var(--soft); }
+.tool:hover { background: var(--high); color: var(--text); }
+.tool.main { width: 42px; height: 42px; }
+.seek { display: grid; grid-template-columns: 58px 1fr 58px; align-items: center; gap: 8px; }
+.time { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.time:first-child { text-align: end; }
+.sound { display: flex; align-items: center; gap: 8px; color: var(--soft); }
+.sound input { width: 96px; }
+input[type=range] { appearance: none; width: 100%; height: 18px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--amber) var(--done, 0%), var(--line) 0); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--amber); transform: scale(.6); transition: transform .12s; }
+input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::-webkit-slider-thumb { transform: none; }
+[dir=rtl] input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(-90deg, var(--amber) var(--done, 0%), var(--line) 0); }
+
+/* Accueil : dossiers et téléphones en deux cartes discrètes, au-dessus de « Reprendre ». */
+.minis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mini { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 14px; border-radius: 16px; background: var(--card); text-align: start; font-weight: 400; }
+button.mini:hover { background: var(--high); }
+#filters:has(.minis) { flex: 1 1 420px; }
+#filters .minis { flex: 1; }
+#filters .mini { padding: 8px 14px; }
+.mini > .icon { color: var(--soft); transition: transform .15s; }
+button.mini:hover > .icon:last-child { transform: translateX(3px); color: var(--text); }
+.mini .mark { width: 24px; height: 24px; color: var(--amber); }
+.mini-text { flex: 1; min-width: 0; display: grid; }
+button.mini .mini-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini.invite { padding: 18px; }
+.mini.invite button { flex: none; }
+.sharing { display: grid; gap: 20px; }
+.sharing .round { margin-inline-start: 0; }
+#sharing > span { white-space: nowrap; }
+
+/* Où l'on en est */
+.art progress { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: rgb(0 0 0 / .6); }
+.art progress::-webkit-progress-bar { background: rgb(236 231 225 / .35); }
+.art progress::-webkit-progress-value { background: var(--amber); }
+.seen { position: absolute; top: 8px; inset-inline-end: 8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--teal); color: #0f2f2b; }
+.seen .icon { width: 16px; height: 16px; }
+.over { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; background: rgb(0 0 0 / .35); transition: opacity .12s; }
+.over .icon { width: 44px; height: 44px; padding: 8px; border-radius: 50%; background: var(--amber); color: var(--on-amber); }
+.tile:hover .over, .tile:focus-visible .over, .episode:hover .over, .episode:focus-visible .over { opacity: 1; }
+.tile-name.one { -webkit-line-clamp: 1; }
+.mark.glass { display: inline-flex; align-items: center; gap: 8px; }
+.glass.mark .icon { width: 18px; height: 18px; color: var(--soft); }
+.glass.mark.on .icon { color: var(--teal); }
+.strip.channels .tile { flex-basis: 148px; }
+@media (max-width: 900px) { .cast-end .sound { display: none; } #cast { grid-template-columns: 1fr minmax(240px, 380px) auto; gap: 14px; } #filters:has(.minis) { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { #cast { animation: none; } }
+
+/* Longues listes : ce qui est hors de l'écran ne coûte rien, et les images arrivent sans fondu. */
+.grid .tile { content-visibility: auto; contain-intrinsic-size: auto 160px auto 240px; }
+.grid.wide .tile { contain-intrinsic-size: auto 230px auto 180px; }
+.grid.channels .tile { contain-intrinsic-size: auto 160px auto 130px; }
+.grid .art img { transition: none; }
+[dir=rtl] .mini > .icon:last-child { transform: scaleX(-1); }
+@media (max-width: 640px) { .minis { grid-template-columns: 1fr; } }
