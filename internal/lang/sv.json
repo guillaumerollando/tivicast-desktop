@@ -217,5 +217,13 @@
  "link": "Anslut",
  "pauseVideo": "Pausa",
  "shareOn": "Delningen är på",
- "shareOff": "Delningen är pausad: mobilen kan inte öppna videorna på den här datorn"
+ "shareOff": "Delningen är pausad: mobilen kan inte öppna videorna på den här datorn",
+ "nowPlaying.title": "Spelas nu på tv:n",
+ "nowPlaying.open": "Öppna uppspelningen",
+ "nowPlaying.close": "Stäng",
+ "nowPlaying.playing": "Spelar",
+ "nowPlaying.paused": "Pausad",
+ "nowPlaying.failed": "Kan inte spelas upp",
+ "nowPlaying.onPc": "Spela upp på den här datorn",
+ "nowPlaying.keys": "Mellanslag: spela eller pausa · ← →: 10 sekunder · Esc: stäng"
 }

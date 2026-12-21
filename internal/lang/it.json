@@ -217,5 +217,13 @@
  "link": "Collega",
  "pauseVideo": "Pausa",
  "shareOn": "La condivisione è attiva",
- "shareOff": "Condivisione in pausa: il telefono non può aprire i video di questo PC"
+ "shareOff": "Condivisione in pausa: il telefono non può aprire i video di questo PC",
+ "nowPlaying.title": "In onda sulla TV",
+ "nowPlaying.open": "Apri la schermata di riproduzione",
+ "nowPlaying.close": "Chiudi",
+ "nowPlaying.playing": "In riproduzione",
+ "nowPlaying.paused": "In pausa",
+ "nowPlaying.failed": "Riproduzione impossibile",
+ "nowPlaying.onPc": "Riproduci su questo computer",
+ "nowPlaying.keys": "Spazio: riproduci o pausa · ← →: 10 secondi · Esc: chiudi"
 }

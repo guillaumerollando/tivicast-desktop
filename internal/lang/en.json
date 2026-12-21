@@ -217,5 +217,13 @@
  "link": "Connect",
  "pauseVideo": "Pause",
  "shareOn": "Sharing is on",
- "shareOff": "Sharing is paused: your phone can’t open this PC’s videos"
+ "shareOff": "Sharing is paused: your phone can’t open this PC’s videos",
+ "nowPlaying.title": "Now playing on the TV",
+ "nowPlaying.open": "Open the player",
+ "nowPlaying.close": "Close",
+ "nowPlaying.playing": "Playing",
+ "nowPlaying.paused": "Paused",
+ "nowPlaying.failed": "Can’t play",
+ "nowPlaying.onPc": "Play on this computer",
+ "nowPlaying.keys": "Space: play or pause · ← →: 10 seconds · Esc: close"
 }

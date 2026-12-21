@@ -214,5 +214,13 @@
  "link": "连接",
  "pauseVideo": "暂停",
  "shareOn": "共享已开启",
- "shareOff": "共享已暂停：手机无法打开这台电脑上的视频"
+ "shareOff": "共享已暂停：手机无法打开这台电脑上的视频",
+ "nowPlaying.title": "正在电视上播放",
+ "nowPlaying.open": "打开播放界面",
+ "nowPlaying.close": "关闭",
+ "nowPlaying.playing": "正在播放",
+ "nowPlaying.paused": "已暂停",
+ "nowPlaying.failed": "无法播放",
+ "nowPlaying.onPc": "在这台电脑上播放",
+ "nowPlaying.keys": "空格：播放或暂停 · ← →：10 秒 · Esc：关闭"
 }

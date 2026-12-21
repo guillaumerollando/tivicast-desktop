@@ -217,5 +217,13 @@
  "link": "Verbinden",
  "pauseVideo": "Pause",
  "shareOn": "Die Freigabe ist aktiv",
- "shareOff": "Freigabe pausiert: Dein Handy kann die Videos dieses PCs nicht öffnen"
+ "shareOff": "Freigabe pausiert: Dein Handy kann die Videos dieses PCs nicht öffnen",
+ "nowPlaying.title": "Läuft gerade auf dem Fernseher",
+ "nowPlaying.open": "Wiedergabe öffnen",
+ "nowPlaying.close": "Schließen",
+ "nowPlaying.playing": "Wird abgespielt",
+ "nowPlaying.paused": "Pausiert",
+ "nowPlaying.failed": "Wiedergabe nicht möglich",
+ "nowPlaying.onPc": "Auf diesem Computer abspielen",
+ "nowPlaying.keys": "Leertaste: Wiedergabe oder Pause · ← →: 10 Sekunden · Esc: schließen"
 }

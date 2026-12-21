@@ -223,5 +223,13 @@
  "link": "Připojit",
  "pauseVideo": "Pozastavit",
  "shareOn": "Sdílení je zapnuté",
- "shareOff": "Sdílení je pozastaveno: telefon teď videa z tohoto PC neotevře"
+ "shareOff": "Sdílení je pozastaveno: telefon teď videa z tohoto PC neotevře",
+ "nowPlaying.title": "Právě na televizi",
+ "nowPlaying.open": "Otevřít přehrávání",
+ "nowPlaying.close": "Zavřít",
+ "nowPlaying.playing": "Přehrává se",
+ "nowPlaying.paused": "Pozastaveno",
+ "nowPlaying.failed": "Nelze přehrát",
+ "nowPlaying.onPc": "Přehrát na tomto počítači",
+ "nowPlaying.keys": "Mezerník: přehrát nebo pozastavit · ← →: 10 sekund · Esc: zavřít"
 }

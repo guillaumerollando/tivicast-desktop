@@ -214,5 +214,13 @@
  "link": "เชื่อมต่อ",
  "pauseVideo": "หยุดชั่วคราว",
  "shareOn": "เปิดการแชร์แล้ว",
- "shareOff": "หยุดแชร์ชั่วคราว: โทรศัพท์เปิดวิดีโอในพีซีเครื่องนี้ไม่ได้"
+ "shareOff": "หยุดแชร์ชั่วคราว: โทรศัพท์เปิดวิดีโอในพีซีเครื่องนี้ไม่ได้",
+ "nowPlaying.title": "กำลังเล่นบนทีวี",
+ "nowPlaying.open": "เปิดหน้าจอเล่น",
+ "nowPlaying.close": "ปิด",
+ "nowPlaying.playing": "กำลังเล่น",
+ "nowPlaying.paused": "หยุดชั่วคราว",
+ "nowPlaying.failed": "เล่นไม่ได้",
+ "nowPlaying.onPc": "เล่นบนคอมพิวเตอร์นี้",
+ "nowPlaying.keys": "Space: เล่นหรือหยุดชั่วคราว · ← →: 10 วินาที · Esc: ปิด"
 }

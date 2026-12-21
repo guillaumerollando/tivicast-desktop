@@ -217,5 +217,13 @@
  "link": "Conectar",
  "pauseVideo": "Pausar",
  "shareOn": "O compartilhamento está ativo",
- "shareOff": "Compartilhamento pausado: seu celular não pode abrir os vídeos deste PC"
+ "shareOff": "Compartilhamento pausado: seu celular não pode abrir os vídeos deste PC",
+ "nowPlaying.title": "Passando na TV",
+ "nowPlaying.open": "Abrir a tela de reprodução",
+ "nowPlaying.close": "Fechar",
+ "nowPlaying.playing": "Reproduzindo",
+ "nowPlaying.paused": "Pausado",
+ "nowPlaying.failed": "Não foi possível reproduzir",
+ "nowPlaying.onPc": "Reproduzir neste computador",
+ "nowPlaying.keys": "Espaço: reproduzir ou pausar · ← →: 10 segundos · Esc: fechar"
 }

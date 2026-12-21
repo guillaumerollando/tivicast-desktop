@@ -214,5 +214,13 @@
  "link": "연결",
  "pauseVideo": "일시정지",
  "shareOn": "공유가 켜져 있습니다",
- "shareOff": "공유 일시중지: 휴대폰에서 이 PC의 동영상을 열 수 없습니다"
+ "shareOff": "공유 일시중지: 휴대폰에서 이 PC의 동영상을 열 수 없습니다",
+ "nowPlaying.title": "지금 TV에서 재생 중",
+ "nowPlaying.open": "재생 화면 열기",
+ "nowPlaying.close": "닫기",
+ "nowPlaying.playing": "재생 중",
+ "nowPlaying.paused": "일시정지됨",
+ "nowPlaying.failed": "재생할 수 없음",
+ "nowPlaying.onPc": "이 컴퓨터에서 재생",
+ "nowPlaying.keys": "스페이스: 재생 또는 일시정지 · ← →: 10초 · Esc: 닫기"
 }

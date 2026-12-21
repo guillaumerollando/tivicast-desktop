@@ -217,5 +217,13 @@
  "link": "Relier",
  "pauseVideo": "Pause",
  "shareOn": "Le partage est actif",
- "shareOff": "Partage en pause : ton téléphone ne peut plus lire les vidéos de ce PC"
+ "shareOff": "Partage en pause : ton téléphone ne peut plus lire les vidéos de ce PC",
+ "nowPlaying.title": "En cours sur la télé",
+ "nowPlaying.open": "Ouvrir l’écran de lecture",
+ "nowPlaying.close": "Fermer",
+ "nowPlaying.playing": "En lecture",
+ "nowPlaying.paused": "En pause",
+ "nowPlaying.failed": "Lecture impossible",
+ "nowPlaying.onPc": "Lire sur cet ordinateur",
+ "nowPlaying.keys": "Espace : lecture ou pause · ← → : 10 secondes · Échap : fermer"
 }

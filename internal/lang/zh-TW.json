@@ -214,5 +214,13 @@
  "link": "連接",
  "pauseVideo": "暫停",
  "shareOn": "分享已開啟",
- "shareOff": "分享已暫停：手機無法開啟這台電腦上的影片"
+ "shareOff": "分享已暫停：手機無法開啟這台電腦上的影片",
+ "nowPlaying.title": "正在電視上播放",
+ "nowPlaying.open": "開啟播放畫面",
+ "nowPlaying.close": "關閉",
+ "nowPlaying.playing": "正在播放",
+ "nowPlaying.paused": "已暫停",
+ "nowPlaying.failed": "無法播放",
+ "nowPlaying.onPc": "在這台電腦上播放",
+ "nowPlaying.keys": "空白鍵：播放或暫停 · ← →：10 秒 · Esc：關閉"
 }

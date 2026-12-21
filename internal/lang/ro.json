@@ -220,5 +220,13 @@
  "link": "Conectează",
  "pauseVideo": "Pauză",
  "shareOn": "Partajarea este activă",
- "shareOff": "Partajare în pauză: telefonul nu poate deschide videoclipurile de pe acest PC"
+ "shareOff": "Partajare în pauză: telefonul nu poate deschide videoclipurile de pe acest PC",
+ "nowPlaying.title": "Acum la televizor",
+ "nowPlaying.open": "Deschide ecranul de redare",
+ "nowPlaying.close": "Închide",
+ "nowPlaying.playing": "Se redă",
+ "nowPlaying.paused": "În pauză",
+ "nowPlaying.failed": "Redare imposibilă",
+ "nowPlaying.onPc": "Redă pe acest computer",
+ "nowPlaying.keys": "Spațiu: redare sau pauză · ← →: 10 secunde · Esc: închide"
 }

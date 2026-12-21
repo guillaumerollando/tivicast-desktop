@@ -214,5 +214,13 @@
  "link": "Kết nối",
  "pauseVideo": "Tạm dừng",
  "shareOn": "Đang chia sẻ",
- "shareOff": "Đã tạm dừng chia sẻ: điện thoại không mở được video trên máy tính này"
+ "shareOff": "Đã tạm dừng chia sẻ: điện thoại không mở được video trên máy tính này",
+ "nowPlaying.title": "Đang phát trên TV",
+ "nowPlaying.open": "Mở màn hình phát",
+ "nowPlaying.close": "Đóng",
+ "nowPlaying.playing": "Đang phát",
+ "nowPlaying.paused": "Đã tạm dừng",
+ "nowPlaying.failed": "Không phát được",
+ "nowPlaying.onPc": "Phát trên máy tính này",
+ "nowPlaying.keys": "Phím cách: phát hoặc tạm dừng · ← →: 10 giây · Esc: đóng"
 }

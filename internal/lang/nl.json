@@ -217,5 +217,13 @@
  "link": "Koppelen",
  "pauseVideo": "Pauzeren",
  "shareOn": "Delen staat aan",
- "shareOff": "Delen staat op pauze: je telefoon kan de video’s van deze pc niet openen"
+ "shareOff": "Delen staat op pauze: je telefoon kan de video’s van deze pc niet openen",
+ "nowPlaying.title": "Nu op de tv",
+ "nowPlaying.open": "Afspeelscherm openen",
+ "nowPlaying.close": "Sluiten",
+ "nowPlaying.playing": "Speelt af",
+ "nowPlaying.paused": "Gepauzeerd",
+ "nowPlaying.failed": "Afspelen lukt niet",
+ "nowPlaying.onPc": "Afspelen op deze computer",
+ "nowPlaying.keys": "Spatie: afspelen of pauzeren · ← →: 10 seconden · Esc: sluiten"
 }

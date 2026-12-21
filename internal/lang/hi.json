@@ -217,5 +217,13 @@
  "link": "जोड़ें",
  "pauseVideo": "रोकें",
  "shareOn": "साझाकरण चालू है",
- "shareOff": "साझाकरण रुका हुआ है: आपका फ़ोन इस पीसी के वीडियो नहीं खोल सकता"
+ "shareOff": "साझाकरण रुका हुआ है: आपका फ़ोन इस पीसी के वीडियो नहीं खोल सकता",
+ "nowPlaying.title": "अभी टीवी पर",
+ "nowPlaying.open": "प्लेयर स्क्रीन खोलें",
+ "nowPlaying.close": "बंद करें",
+ "nowPlaying.playing": "चल रहा है",
+ "nowPlaying.paused": "रुका हुआ",
+ "nowPlaying.failed": "चलाया नहीं जा सका",
+ "nowPlaying.onPc": "इस कंप्यूटर पर चलाएँ",
+ "nowPlaying.keys": "स्पेस: चलाएँ या रोकें · ← →: 10 सेकंड · Esc: बंद करें"
 }

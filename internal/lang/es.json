@@ -217,5 +217,13 @@
  "link": "Vincular",
  "pauseVideo": "Pausar",
  "shareOn": "El uso compartido está activo",
- "shareOff": "Uso compartido en pausa: tu móvil no puede abrir los vídeos de este PC"
+ "shareOff": "Uso compartido en pausa: tu móvil no puede abrir los vídeos de este PC",
+ "nowPlaying.title": "Ahora en la tele",
+ "nowPlaying.open": "Abrir la pantalla de reproducción",
+ "nowPlaying.close": "Cerrar",
+ "nowPlaying.playing": "Reproduciendo",
+ "nowPlaying.paused": "En pausa",
+ "nowPlaying.failed": "No se puede reproducir",
+ "nowPlaying.onPc": "Reproducir en este ordenador",
+ "nowPlaying.keys": "Espacio: reproducir o pausar · ← →: 10 segundos · Esc: cerrar"
 }

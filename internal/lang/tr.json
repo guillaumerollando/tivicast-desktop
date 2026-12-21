@@ -217,5 +217,13 @@
  "link": "Bağla",
  "pauseVideo": "Duraklat",
  "shareOn": "Paylaşım açık",
- "shareOff": "Paylaşım duraklatıldı: telefonun bu bilgisayardaki videoları açamaz"
+ "shareOff": "Paylaşım duraklatıldı: telefonun bu bilgisayardaki videoları açamaz",
+ "nowPlaying.title": "Şu an televizyonda",
+ "nowPlaying.open": "Oynatma ekranını aç",
+ "nowPlaying.close": "Kapat",
+ "nowPlaying.playing": "Oynatılıyor",
+ "nowPlaying.paused": "Duraklatıldı",
+ "nowPlaying.failed": "Oynatılamıyor",
+ "nowPlaying.onPc": "Bu bilgisayarda oynat",
+ "nowPlaying.keys": "Boşluk: oynat veya duraklat · ← →: 10 saniye · Esc: kapat"
 }

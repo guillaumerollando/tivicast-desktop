@@ -214,5 +214,13 @@
  "link": "接続",
  "pauseVideo": "一時停止",
  "shareOn": "共有はオンです",
- "shareOff": "共有を一時停止中：スマホからこのパソコンの動画を開けません"
+ "shareOff": "共有を一時停止中：スマホからこのパソコンの動画を開けません",
+ "nowPlaying.title": "テレビで再生中",
+ "nowPlaying.open": "再生画面を開く",
+ "nowPlaying.close": "閉じる",
+ "nowPlaying.playing": "再生中",
+ "nowPlaying.paused": "一時停止中",
+ "nowPlaying.failed": "再生できません",
+ "nowPlaying.onPc": "このパソコンで再生",
+ "nowPlaying.keys": "Space：再生／一時停止 · ← →：10秒 · Esc：閉じる"
 }
