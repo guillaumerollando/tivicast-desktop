@@ -1,0 +1,86 @@
+/* Accueil (home.js) : « Mes favoris », « Caster autre chose », « À découvrir », le nouveau venu, et l'album sous la photo.
+   Tuiles 16:10 au format des chaînes, comme sur le téléphone. Couleurs et boutons de style.css. */
+
+/* Rangées de tuiles : la même largeur que les chaînes. */
+.strip.home-tiles > .menu-box, .strip.home-tiles > .home-tile, .strip.home-tiles > .tile { flex: 0 0 148px; scroll-snap-align: start; }
+.grid.home-tiles { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; margin-top: 6px; }
+.home-tiles .menu-box > .tile, .home-tiles .menu-box > .home-tile { width: 100%; }
+.home-tiles .channel .tile-name { display: none; } /* une chaîne favorite : son logo tel quel, comme sur le téléphone */
+.home-tiles .menu-box.dragging { opacity: .4; }
+.home-tiles .menu-box.drop .home-tile, .home-tiles .menu-box.drop .art { box-shadow: inset 0 0 0 3px var(--amber); }
+
+.home-tile { position: relative; width: 100%; aspect-ratio: 16 / 10; padding: 0 8px 7px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: 12px; color: #fff; overflow: hidden; transition: box-shadow .12s, filter .12s; }
+.home-tile:hover, .home-tile:focus-visible { filter: brightness(1.12); box-shadow: inset 0 0 0 3px var(--amber); outline: 0; }
+.home-art { position: absolute; inset: 0 0 18px; display: grid; place-items: center; }
+.home-tile .fav-icon { width: 26px; height: 26px; fill: #fff; }
+.home-name { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+/* Une ambiance : son nom en entier, sur deux lignes, sous une petite icône. */
+.home-tile.two { justify-content: center; gap: 3px; padding: 6px 8px; }
+.home-tile.two .home-art { position: static; }
+.home-tile.two .fav-icon { width: 16px; height: 16px; opacity: .78; }
+.home-tile.two .home-name { white-space: normal; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* « C'est ici » : une lueur ambrée qui pulse autour de la tuile « Lien ». */
+.home-tile.glow, .big-action.glow { animation: glow 650ms ease-in-out infinite alternate; }
+@keyframes glow { from { box-shadow: 0 0 6px 1px rgb(255 184 107 / .3); } to { box-shadow: 0 0 22px 6px rgb(255 184 107 / .85); } }
+@media (prefers-reduced-motion: reduce) { .home-tile.glow, .big-action.glow { animation: none; box-shadow: 0 0 0 3px var(--amber); } }
+
+/* « À découvrir » : les cartes de l'accueil du navigateur, en rangée. */
+.strip.home-start > .menu-box { flex: 0 0 236px; }
+.strip.home-start .starter { height: 118px; }
+
+/* Boîtes « Colle un lien », « Personnaliser ». */
+dialog.link-dialog { width: 520px; max-width: calc(100vw - 48px); }
+dialog.link-dialog > h2 { margin-bottom: 8px; }
+dialog .head button .icon { width: 20px; height: 20px; margin-inline-end: 8px; vertical-align: -5px; }
+dialog.link-dialog .head, dialog.style-dialog .head { gap: 8px; flex-wrap: wrap; }
+.link-note { margin: -6px 0 0; }
+.link-note.bad { color: var(--error); }
+.free-link { display: block; padding: 10px 12px; margin-bottom: 14px; border-radius: 10px; background: var(--card); font: 13px/1.4 ui-monospace, monospace; user-select: all; overflow-wrap: anywhere; }
+dialog.style-dialog { width: 480px; max-width: calc(100vw - 48px); }
+dialog .field { display: grid; gap: 6px; }
+.style-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 4px; }
+.style-choice { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 12px; background: var(--card); }
+.style-choice .icon { width: 22px; height: 22px; }
+.style-choice.on { box-shadow: inset 0 0 0 2px var(--amber); background: var(--high); }
+.swatch { width: 24px; height: 24px; border-radius: 50%; }
+
+/* Nouveau venu. */
+.newcomer { display: flex; flex-direction: column; gap: 28px; padding-top: calc(var(--head) + 8px); }
+.newcomer > .hello, .newcomer > .big-actions { max-width: 1100px; }
+.hello { position: relative; display: grid; justify-items: start; gap: 8px; padding: 28px 30px; border-radius: 24px; overflow: hidden;
+  background: radial-gradient(circle at 100% 100%, transparent 18%, rgb(255 255 255 / .05) 18.5%, transparent 19%, transparent 30%, rgb(255 255 255 / .05) 30.5%, transparent 31%, transparent 42%, rgb(255 255 255 / .05) 42.5%, transparent 43%),
+    linear-gradient(135deg, #5b3a12, #23443f); }
+.hello .logo { width: 40px; height: 40px; fill: var(--amber); margin-bottom: 4px; }
+.hello .display { font-size: 32px; text-shadow: none; max-width: 22ch; }
+.hello > p { color: rgb(255 255 255 / .8); font-size: 16px; }
+.hello .hello-pc { margin-top: 10px; max-width: 60ch; color: rgb(255 255 255 / .72); }
+.hello .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.big-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.big-action { height: 118px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; border-radius: 18px; color: #fff; text-align: start; transition: filter .12s, box-shadow .12s; }
+.big-action:hover, .big-action:focus-visible { filter: brightness(1.12); box-shadow: inset 0 0 0 3px var(--amber); outline: 0; }
+.big-action .badge { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: rgb(255 255 255 / .16); }
+.big-action .badge .icon { width: 22px; height: 22px; fill: #fff; }
+.big-text { display: grid; gap: 2px; min-width: 0; max-width: 100%; }
+.big-text b { font-size: 16px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.big-text span { font-weight: 400; font-size: 13px; line-height: 1.35; color: rgb(255 255 255 / .78); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.newcomer > .strip-box { margin-top: -14px; }
+
+/* Visionneuse : ses boutons ne passent pas sous ceux de la fenêtre (réduire, agrandir, fermer). */
+body:has(#winctl:not([hidden])) .viewer-top { padding-inline-end: 150px; }
+
+/* Album (photos.js) : sous la photo, où l'on en est, la télé, le diaporama, « Arrêter », les vignettes. */
+.viewer:has(.album-bar) { padding-bottom: 150px; }
+.viewer:has(.album-bar) .viewer-img { max-height: calc(100vh - 170px); }
+.album-bar { position: absolute; inset: auto 0 0; display: grid; gap: 10px; padding: 14px 24px 16px; background: linear-gradient(transparent, rgb(0 0 0 / .75) 30%); }
+.album-line { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+.album-count { font: 800 20px/1 "Inter Display"; }
+.album-state { color: var(--soft); }
+.album-state.on { color: var(--amber); }
+.album-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+.album-strip::-webkit-scrollbar { display: none; }
+.album-thumb { flex: 0 0 72px; height: 72px; padding: 0; border-radius: 12px; overflow: hidden; background: var(--high); }
+.album-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
+.album-thumb img.on { opacity: 1; }
+.album-thumb.on { box-shadow: 0 0 0 3px var(--amber); }
+.album-strip .album-thumb:hover { filter: brightness(1.15); }

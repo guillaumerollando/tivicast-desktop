@@ -1,11 +1,12 @@
 "use strict";
-// Photos : comme sur le téléphone, on choisit des photos (ou un dossier) avec la fenêtre de choix du système, puis on
-// les regarde en grand ou en diaporama. Si une télé est choisie, la photo regardée part aussi sur la télé. Le dernier
-// choix est gardé par le programme pour la prochaine fois.
+// Photos : l'album du téléphone. La case « Album » de l'accueil (home.js) fait choisir des photos dans la fenêtre de choix
+// du système, puis les montre en grand ou en diaporama, avec les vignettes dessous. Si une télé est choisie, la photo
+// regardée part aussi sur la télé. Le dernier choix est gardé par le programme pour la prochaine fois.
 
 const P = { photos: null, shown: 0, grid: null, viewer: null, timer: 0, sending: false, queued: null };
 const PHOTO_STEP = 120; // vignettes ajoutées à la fois
-const SLIDE_EVERY = 5000;
+const SLIDE_EVERY = 6000; // comme le téléphone (« une photo toutes les 6 s »)
+const STRIP_MAX = 500;   // vignettes sous la photo
 
 // photoURL : une vignette (thumb) ou la photo en grand (full) ; la date change l'adresse quand le fichier change.
 const photoURL = (p, size) => `/api/photos/${encodeURIComponent(p.id)}/${size}?v=${p.date}`;
@@ -122,10 +123,25 @@ function openViewer(at, slideshow) {
     el("div", { class: "viewer-top" }, name, el("span", { class: "grow" }), play, round(CLOSE, T.photos.close, closeViewer, "viewer-close")),
     round(ICONS.prev, T.photos.previous, () => step(-1), "viewer-prev"),
     round(ICONS.next, T.photos.next, () => step(1), "viewer-next"));
+  // Sous la photo, comme l'album du téléphone : où l'on en est, sur quelle télé, le diaporama, « Arrêter », les vignettes.
+  const album = T.home ? {
+    count: el("b", { class: "album-count" }), where: el("span", { class: "soft" }), state: el("span", { class: "album-state small" }),
+    strip: el("div", { class: "album-strip" }),
+  } : null;
+  if (album) {
+    album.strip.append(...P.photos.slice(0, STRIP_MAX).map((p, i) => {
+      const b = el("button", { type: "button", class: "album-thumb", onclick: () => step(i - P.viewer.at) }, picture(photoURL(p, "thumb")));
+      b.setAttribute("aria-label", T.home.counter(i + 1, P.photos.length));
+      return b;
+    }));
+    node.append(el("div", { class: "album-bar" },
+      el("div", { class: "album-line" }, album.count, album.where, el("span", { class: "grow" }), album.state, button(T.home.stop, stopAlbum, "glass")),
+      P.photos.length > 1 ? album.strip : ""));
+  }
   node.setAttribute("role", "dialog");
   node.setAttribute("aria-modal", "true");
   node.setAttribute("aria-label", T.photos.title);
-  P.viewer = { node, img, name, play, at, back: document.activeElement };
+  P.viewer = { node, img, name, play, album, at, back: document.activeElement };
   document.body.append(node);
   addEventListener("keydown", viewerKeys, true);
   node.focus({ preventScroll: true });
@@ -156,7 +172,21 @@ function showPhoto(i) {
   v.img.src = photoURL(p, "full");
   v.name.textContent = `${p.name} · ${v.at + 1} / ${n}`;
   new Image().src = photoURL(P.photos[(v.at + 1) % n], "full"); // la suivante est prête à temps
+  if (v.album) {
+    const tv = S.tv && chosenTV();
+    v.album.count.textContent = T.home.counter(v.at + 1, n);
+    v.album.where.textContent = tv ? T.home.onTV(tv.name) : "";
+    v.album.strip.querySelectorAll(".album-thumb.on").forEach(b => b.classList.remove("on"));
+    const thumb = v.album.strip.children[v.at];
+    if (thumb) { thumb.classList.add("on"); thumb.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+  }
   if (S.tv) toTV(p);
+}
+
+// stopAlbum : « Arrêter » : la télé n'affiche plus la photo, l'album se ferme.
+function stopAlbum() {
+  if (S.tv) order("stop");
+  closeViewer();
 }
 
 // step avance ou recule d'une photo ; le diaporama repart de là.
@@ -181,6 +211,9 @@ function toggleSlideshow() {
 function drawPlay() {
   const v = P.viewer;
   v.play.textContent = P.timer ? T.photos.stop : T.photos.slideshow;
+  if (!v.album) return;
+  v.album.state.textContent = P.timer ? T.home.slideOn : T.home.slideOff;
+  v.album.state.classList.toggle("on", !!P.timer);
 }
 
 // toTV n'envoie qu'une photo à la fois : si la télé est lente, seule la dernière demandée part ensuite.
