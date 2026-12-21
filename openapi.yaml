@@ -149,6 +149,26 @@ paths:
       responses:
         "204": { description: Sources enregistrées. }
         default: { $ref: "#/components/responses/Erreur" }
+  /v1/sources:
+    get:
+      summary: Ce qui a été ajouté, changé ou retiré sur le PC (listes de chaînes, abonnements, dossiers réseau)
+      description: |
+        Seulement si `features` contient `sources`. À lire à la liaison et à l'événement `sources_changed`. Chaque ordre
+        a une date `at` qui ne fait que monter : le téléphone applique, dans l'ordre, ceux plus récents que le dernier
+        appliqué, puis donne ce `at` dans `seen` à son prochain `PUT /v1/library`. Une source se reconnaît des deux côtés
+        par `id` (liste en ligne : « l » + empreinte de son adresse), sinon par `url`, ou par `ref` (identifiant de la
+        liste sur le téléphone). Contient des mots de passe : jamais écrit dans le journal.
+      responses:
+        "200": { description: "Les ordres, du plus ancien au plus récent.", content: { application/json: { schema: { $ref: "#/components/schemas/SourceOrders" } } } }
+        default: { $ref: "#/components/responses/Erreur" }
+  /v1/sources/{id}/file:
+    get:
+      summary: Le texte d'une liste importée d'un fichier sur le PC (ordre avec `file` vrai)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "La liste M3U.", content: { audio/x-mpegurl: { schema: { type: string } } } }
+        default: { $ref: "#/components/responses/Erreur" }
   /v1/history:
     post:
       summary: Mettre en commun où l'on en est de chaque vidéo
@@ -235,7 +255,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history, cast] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources] }
     PairRequest:
       type: object
       required: [name]
@@ -338,6 +358,51 @@ components:
               url: { type: string, description: Adresse HTTP si l'appareil la donne lui-même. }
               modified: { type: integer, format: int64 }
               size: { type: integer, format: int64 }
+        lists:
+          type: array
+          description: |
+            Toutes les listes de chaînes du téléphone (avec `roots` et `seen`, seulement si le PC a `sources`). Une liste
+            ou un dossier qui était là et n'y est plus a été retiré sur le téléphone : le PC le retire aussi.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, description: Identifiant sur le téléphone. }
+              name: { type: string }
+              url: { type: string, description: Seulement une adresse web. }
+              guide: { type: string }
+              count: { type: integer }
+              pc: { type: string, description: "`id` de l'ordre du PC, si la liste vient de lui." }
+        roots:
+          type: array
+          description: Dossiers du réseau montrés sur l'accueil.
+          items: { type: object, required: [host, ref, title], properties: { host: { type: integer, description: Rang dans `hosts`. }, ref: { type: string, description: "« partage/dossier », vide : tout l'appareil." }, title: { type: string } } }
+        seen: { type: integer, format: int64, description: "`at` du dernier ordre de `/v1/sources` appliqué." }
+    SourceOrders:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, kind, at]
+            properties:
+              id: { type: string }
+              kind: { type: string, enum: [list, share] }
+              at: { type: integer, format: int64 }
+              removed: { type: boolean }
+              name: { type: string }
+              url: { type: string, description: "Liste en ligne (un abonnement Xtream est une liste « …/get.php »)." }
+              file: { type: boolean, description: "Lire le texte à `/v1/sources/{id}/file`." }
+              ref: { type: string, description: "Liste : son identifiant sur le téléphone ; dossier : « partage/dossier »." }
+              guide: { type: string }
+              host: { type: string }
+              port: { type: integer }
+              device: { type: string, description: Nom de l'appareil du dossier. }
+              user: { type: string }
+              pass: { type: string }
+              domain: { type: string }
     Cast:
       type: object
       required: [playing, pos, dur, at, volume, live]
@@ -403,6 +468,7 @@ components:
             - device_removed     # ce téléphone n'est plus relié
             - history_changed    # où l'on en est des vidéos : refaire l'échange de /v1/history
             - cast_changed       # ce que ce PC passe sur une télé a changé : relire /v1/cast
+            - sources_changed    # une source ajoutée, changée ou retirée sur le PC : relire /v1/sources
             - pc_sleeping
             - pc_stopping
         time: { type: integer, format: int64 }

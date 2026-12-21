@@ -27,6 +27,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
+	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
@@ -53,6 +54,7 @@ type Server struct {
 	Online    *online.Store
 	History   *history.Store
 	TV        *tv.Manager // ce que ce PC passe sur une télé
+	Sources   *sources.Store
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -88,6 +90,8 @@ var Routes = []Route{
 	{Method: "POST", Path: "/v1/history", list: true, handle: (*Server).history},
 	{Method: "GET", Path: "/v1/cast", paused: true, handle: (*Server).cast}, // la pause coupe le partage, pas la télé du PC
 	{Method: "POST", Path: "/v1/cast/{what}", paused: true, handle: (*Server).castOrder},
+	{Method: "GET", Path: "/v1/sources", paused: true, handle: (*Server).sourceOrders},
+	{Method: "GET", Path: "/v1/sources/{id}/file", paused: true, handle: (*Server).sourceFile},
 	{Method: "GET", Path: "/v1/events", paused: true, handle: (*Server).events},
 }
 
@@ -176,7 +180,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources"}})
 }
 
 type pairReply struct {
@@ -304,13 +308,14 @@ func (s *Server) libraryHash(w http.ResponseWriter, r *http.Request, d config.De
 }
 
 func (s *Server) putLibrary(w http.ResponseWriter, r *http.Request, d config.Device) error {
-	var l online.List
+	var l libraryPut
 	if err := read(r, &l); err != nil {
 		return err
 	}
-	if err := s.Online.Put(d.ID, l, s.Config.Get().Devices); err != nil {
+	if err := s.Online.Put(d.ID, l.List, s.Config.Get().Devices); err != nil {
 		return apierr.BadRequest
 	}
+	s.fromPhone(d, l)
 	s.Log.Info("sources reçues", "appareil", d.ID, "abonnements", len(l.Accounts), "vidéos", len(l.Files))
 	s.OnDevices()
 	w.WriteHeader(http.StatusNoContent)

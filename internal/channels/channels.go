@@ -71,7 +71,7 @@ type Store struct {
 	rev    int64
 	merged []Channel
 	byID   map[string]Channel
-	seen   map[string]int64 // chaînes regardées sur ce PC, par adresse
+	seen   map[string]int64     // chaînes regardées sur ce PC, par adresse
 	missed map[string]time.Time // logos introuvables, à ne pas redemander tout de suite
 	slots  chan struct{}
 	shrink sync.Mutex
@@ -80,11 +80,19 @@ type Store struct {
 
 var safeID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
+// Local : les listes ajoutées sur ce PC même, gardées comme celles d'un téléphone qui ne part jamais.
+const Local = "ce-pc"
+
+// withLocal ajoute ce PC aux téléphones reliés, en dernier : leurs favoris et leur ordre passent d'abord.
+func withLocal(devices []config.Device) []config.Device {
+	return append(append([]config.Device{}, devices...), config.Device{ID: Local})
+}
+
 // Open lit les listes gardées des téléphones encore reliés, et efface les autres.
 func Open(dir string, devices []config.Device) *Store {
 	s := &Store{dir: dir, lists: map[string]List{}, missed: map[string]time.Time{}, slots: make(chan struct{}, 6), rev: time.Now().UnixMilli(),
 		client: &http.Client{Timeout: 15 * time.Second}}
-	for _, d := range devices {
+	for _, d := range withLocal(devices) {
 		var l List
 		if b, err := os.ReadFile(s.file(d.ID)); err == nil && json.Unmarshal(b, &l) == nil {
 			s.lists[d.ID] = l
@@ -140,6 +148,14 @@ func (s *Store) Put(device string, l List, devices []config.Device) error {
 		}
 	}
 	l.Channels = ok
+	if device == Local && len(ok) == 0 { // aucune liste sur ce PC : rien à garder
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		delete(s.lists, Local)
+		_ = os.Remove(s.file(Local))
+		s.merge(devices)
+		return nil
+	}
 	b, err := json.Marshal(l)
 	if err != nil {
 		return err
@@ -170,7 +186,7 @@ func (s *Store) Remove(devices []config.Device) {
 func (s *Store) merge(devices []config.Device) {
 	lists := map[string]List{}
 	at, all := map[string]int{}, []Channel{}
-	for _, d := range devices {
+	for _, d := range withLocal(devices) {
 		l, ok := s.lists[d.ID]
 		if !ok {
 			continue

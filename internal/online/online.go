@@ -167,6 +167,13 @@ const (
 
 var safeID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
+// Local : les abonnements et disques réseau ajoutés sur ce PC même, gardés comme ceux d'un téléphone qui ne part jamais.
+const Local = "ce-pc"
+
+func withLocal(devices []config.Device) []config.Device {
+	return append(append([]config.Device{}, devices...), config.Device{ID: Local})
+}
+
 // Hash fait un identifiant à partir d'une adresse, sans la montrer.
 func Hash(s string) string {
 	h := sha256.Sum256([]byte(s))
@@ -179,7 +186,7 @@ func Open(dir string, devices []config.Device, log *slog.Logger) *Store {
 	t.MaxIdleConnsPerHost = 6
 	s := &Store{OnChange: func() {}, dir: dir, log: log, client: &http.Client{Transport: t, Timeout: 2 * time.Minute}, slots: make(chan struct{}, 6),
 		lists: map[string]List{}, missed: map[string]time.Time{}, rev: time.Now().UnixMilli()}
-	for _, d := range devices {
+	for _, d := range withLocal(devices) {
 		var l List
 		if b, err := os.ReadFile(s.file(d.ID)); err == nil && json.Unmarshal(b, &l) == nil {
 			s.lists[d.ID] = l
@@ -227,6 +234,14 @@ func (s *Store) Put(device string, l List, devices []config.Device) error {
 			ok.Files = append(ok.Files, f)
 		}
 	}
+	if device == Local && len(ok.Accounts) == 0 && len(ok.Files) == 0 { // rien d'ajouté sur ce PC : rien à garder
+		s.mu.Lock()
+		delete(s.lists, Local)
+		s.mu.Unlock()
+		_ = os.Remove(s.file(Local))
+		s.Remove(devices)
+		return nil
+	}
 	b, err := json.Marshal(ok)
 	if err != nil {
 		return err
@@ -251,7 +266,7 @@ func (s *Store) Remove(devices []config.Device) {
 	keep := map[string]List{}
 	s.order = nil
 	accounts := map[string]bool{}
-	for _, d := range devices {
+	for _, d := range withLocal(devices) {
 		if l, ok := s.lists[d.ID]; ok {
 			keep[d.ID] = l
 			s.order = append(s.order, d.ID)
