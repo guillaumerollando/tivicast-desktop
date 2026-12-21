@@ -1,0 +1,149 @@
+/* L'Ambiance (ambiance.js) : en-tête à la couleur de l'Ambiance, rubriques en cartes, tuiles d'ambiances, barre
+   « Lancer sur la télé » toujours visible en bas, et pendant l'ambiance l'aperçu de ce qui passe sur la télé. */
+
+.amb-page { position: relative; }
+.amb-scroll { display: flex; flex-direction: column; gap: 16px; max-width: 1100px; padding-bottom: 24px; }
+.amb-head { display: grid; gap: 6px; padding: 22px 24px; border-radius: 20px; color: #fff; }
+.amb-head-title { display: flex; align-items: center; gap: 12px; }
+.amb-head-title h1 { font: 800 28px/1.2 "Inter Display"; letter-spacing: -.02em; }
+.amb-head-title .icon { width: 28px; height: 28px; }
+.amb-head p { color: rgb(255 255 255 / .85); max-width: 760px; }
+.amb-section { margin: 8px 4px -4px; }
+
+.amb-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+.amb-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 18px; border-radius: 20px; background: var(--card); }
+.amb-card-head { display: flex; align-items: center; gap: 10px; }
+.amb-card-head h3 { font: 700 17px/1.3 "Inter Display"; }
+.amb-dot { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: rgb(22 163 184 / .2); color: #16a3b8; }
+.amb-dot .icon { width: 19px; height: 19px; }
+.amb-label { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 36px; color: var(--soft); font-weight: 600; font-size: 14px; }
+.amb-label .quiet { padding: 6px 12px; }
+.amb-small { line-height: 1.45; }
+.amb-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.amb-accent { color: #16a3b8; }
+.amb-error { color: var(--error); }
+.amb-note { padding: 0 4px; }
+.amb-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; }
+.amb-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-chip .icon { width: 16px; height: 16px; flex: none; }
+.amb-icon-button { display: inline-flex; align-items: center; gap: 8px; }
+.amb-icon-button .icon { width: 20px; height: 20px; }
+.amb-power { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: rgb(125 211 200 / .12); line-height: 1.4; }
+.amb-power .icon { width: 22px; height: 22px; flex: none; color: var(--teal); }
+.amb-switch { display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; }
+.amb-duration { display: grid; gap: 6px; }
+.amb-duration .amb-label { color: var(--text); font-weight: 400; font-size: 15px; }
+.amb-value { font: 700 17px/1.2 "Inter Display"; color: #16a3b8; }
+
+/* Ambiances gardées et idées. */
+.amb-presets { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.amb-tile-box { position: relative; flex: 0 0 168px; scroll-snap-align: start; }
+.amb-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.amb-tile { display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 96px; padding: 12px; border-radius: 14px; color: #fff; text-align: start; transition: filter .12s, box-shadow .12s; }
+.amb-tile:hover, .amb-tile:focus-visible { filter: brightness(1.12); outline: 0; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5); }
+.amb-tile.on { box-shadow: inset 0 0 0 3px #fff; }
+.amb-tile-top { display: flex; align-items: center; justify-content: space-between; }
+.amb-tile-top .icon { width: 22px; height: 22px; }
+.amb-tile-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: auto; }
+.amb-tile-sub { font-size: 12px; font-weight: 400; color: rgb(255 255 255 / .8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-tile-more { position: absolute; top: 6px; inset-inline-end: 34px; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; background: rgb(0 0 0 / .25); color: #fff; opacity: 0; transition: opacity .12s; }
+.amb-tile-box:hover .amb-tile-more, .amb-tile-more:focus-visible { opacity: 1; }
+.amb-tile-more .icon { width: 18px; height: 18px; }
+.amb-menu { min-width: 200px; }
+.amb-choices { max-height: 420px; }
+.amb-choices button.on { font-weight: 600; }
+.amb-choices .icon { width: 18px; height: 18px; flex: none; }
+.amb-save { display: flex; }
+.amb-save-button { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; }
+.amb-save-button .icon { width: 20px; height: 20px; }
+
+/* La barre du bas : ce qui partira, sur quelle télé, et le bouton. */
+/* main garde 40 px en bas : la barre les recouvre, collée au bord de la fenêtre. */
+.amb-bar { position: sticky; bottom: -40px; z-index: 3; display: flex; align-items: center; gap: 16px; margin: 0 calc(-1 * var(--edge)) -40px; padding: 14px var(--edge); background: var(--card); border-top: 1px solid var(--line); }
+.amb-bar-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.amb-bar-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: #fff; }
+.amb-bar-icon .icon { width: 22px; height: 22px; }
+.amb-bar-text { display: grid; min-width: 0; }
+.amb-bar-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-launch { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.amb-launch .icon { width: 22px; height: 22px; }
+.amb-download { display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 12px; flex: none; min-width: 300px; }
+.amb-download progress { grid-column: 1; width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); }
+.amb-download progress::-webkit-progress-bar { background: var(--line); }
+.amb-download progress::-webkit-progress-value { background: var(--amber); }
+.amb-download button { grid-column: 2; grid-row: 1 / span 2; }
+
+/* Pendant l'ambiance : l'aperçu à gauche, le morceau et les commandes à droite. */
+.amb-player { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; padding: 16px; border-radius: 20px; background: var(--card); }
+.amb-preview { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; display: grid; place-items: center; }
+.amb-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
+.amb-preview img.on { opacity: 1; }
+.amb-preview-shade { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgb(0 0 0 / .7)); }
+.amb-preview-text { position: absolute; left: 18px; right: 18px; bottom: 16px; display: grid; gap: 4px; color: #fff; }
+.amb-preview-text strong { font: 700 17px/1.3 "Inter Display"; }
+.amb-preview-line { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: rgb(255 255 255 / .92); min-width: 0; }
+.amb-preview-line > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-progress { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 4px; appearance: none; border: 0; background: rgb(255 255 255 / .2); }
+.amb-progress::-webkit-progress-bar { background: rgb(255 255 255 / .2); }
+.amb-wait { position: relative; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: rgb(255 255 255 / .14); color: #fff; }
+.amb-wait .icon { width: 40px; height: 40px; }
+.amb-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; border-top-color: #fff; animation: amb-turn 1s linear infinite; }
+.amb-eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 14px; flex: none; }
+.amb-eq i { flex: 1; height: 30%; border-radius: 1px; background: #fff; }
+.amb-eq.on i { animation: amb-eq 1s ease-in-out infinite; }
+.amb-eq.on i:nth-child(2) { animation-delay: -.4s; }
+.amb-eq.on i:nth-child(3) { animation-delay: -.7s; }
+.amb-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.amb-track { position: relative; min-height: 26px; width: 100%; }
+.amb-song { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.35; }
+.amb-song .icon { width: 18px; height: 18px; flex: none; color: var(--amber); }
+.amb-song.in { animation: amb-in .5s .15s ease-out both; }
+.amb-song.out { position: absolute; inset: 0 0 auto; animation: amb-out .25s ease-in both; }
+.amb-credit:empty { display: none; }
+.amb-buttons { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+.amb-buttons button { flex: 1; justify-content: center; padding: 12px 18px; }
+.amb-change { margin-inline-start: -12px; }
+.amb-spin { display: inline-block; width: 22px; height: 22px; margin: 8px auto; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--amber); animation: amb-turn .9s linear infinite; }
+.amb-spin.small { width: 16px; height: 16px; margin: 0; border-width: 2px; }
+
+/* Fenêtres : choisir une radio, gérer, FFmpeg. */
+dialog.amb-dialog { width: 560px; max-width: calc(100vw - 48px); }
+dialog.amb-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+dialog.amb-dialog h2, dialog.amb-consent h2 { font: 700 20px/1.3 "Inter Display"; }
+dialog.amb-consent { max-width: 480px; }
+dialog.amb-consent h2 { margin-bottom: 14px; }
+dialog.amb-consent p { line-height: 1.5; }
+.amb-search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 99px; background: var(--card); border: 1.5px solid transparent; }
+.amb-search:focus-within { border-color: var(--amber); }
+.amb-search .icon { width: 22px; height: 22px; color: var(--soft); }
+.amb-search input[type=search] { flex: 1; max-width: none; background: none; border: 0; padding: 0; }
+.amb-search input[type=search]:focus { outline: 0; }
+.amb-radio-list { display: flex; flex-direction: column; height: 300px; overflow-y: auto; }
+.amb-manage { display: flex; flex-direction: column; max-height: 460px; overflow-y: auto; }
+.amb-dialog-label { font-size: 14px; font-weight: 600; color: var(--amber); margin: 6px 0 4px; }
+.amb-radio-row { display: flex; align-items: center; gap: 6px; min-height: 48px; }
+.amb-radio-row > .icon { width: 20px; height: 20px; margin-inline-end: 4px; }
+.amb-radio-pick { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 10px; background: none; font-weight: 400; text-align: start; }
+.amb-radio-pick:hover { background: var(--high); }
+.amb-radio-pick .icon { width: 20px; height: 20px; flex: none; color: var(--soft); }
+.amb-radio-pick .grow { display: grid; min-width: 0; }
+.amb-radio-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-listen { display: inline-flex; align-items: center; gap: 6px; }
+.amb-listen .icon { width: 20px; height: 20px; }
+.amb-listen.on { color: var(--amber); }
+.amb-x { padding: 8px; }
+.amb-x .icon { width: 18px; height: 18px; }
+.amb-add { align-self: flex-start; }
+.amb-url { display: flex; align-items: flex-end; gap: 8px; }
+.amb-url input { width: 100%; min-width: 0; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; user-select: text; }
+.amb-style { display: flex; align-items: center; gap: 12px; min-height: 42px; cursor: pointer; }
+input[type=checkbox].amb-check { width: 22px; height: 22px; border-radius: 6px; flex: none; }
+input[type=checkbox].amb-check::after { display: none; }
+input[type=checkbox].amb-check:checked { background: var(--amber) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233a2000' d='M9 16.200 4.800 12l-1.400 1.400L9 19 21 7l-1.400-1.400z'/%3E%3C/svg%3E") center / 18px no-repeat; }
+
+@keyframes amb-turn { to { transform: rotate(360deg); } }
+@keyframes amb-eq { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+@keyframes amb-in { from { opacity: 0; transform: translateY(-50%); } to { opacity: 1; transform: none; } }
+@keyframes amb-out { to { opacity: 0; transform: translateY(33%); } }
+@media (prefers-reduced-motion: reduce) { .amb-song.in, .amb-song.out, .amb-eq.on i, .amb-ring, .amb-spin { animation: none; } }
+@media (max-width: 900px) { .amb-player { grid-template-columns: 1fr; } }
