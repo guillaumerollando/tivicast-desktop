@@ -218,7 +218,6 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .sheet-extra { position: relative; display: grid; gap: 32px; margin-top: 36px; }
 .sheet-extra > section { min-width: 0; display: grid; gap: 12px; }
 .sheet-open main, .sheet-open header { visibility: hidden; }
-.welcome { display: grid; justify-items: start; gap: 16px; max-width: 620px; padding: calc(var(--head) + 60px) 0 20px; }
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 18px 8px; }
 .person { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .face { position: relative; width: 84px; height: 84px; margin-bottom: 6px; border-radius: 50%; overflow: hidden; background: var(--high); }

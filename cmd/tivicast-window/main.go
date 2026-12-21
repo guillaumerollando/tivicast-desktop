@@ -96,6 +96,7 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) { w.WriteHeader(http.StatusBadGateway) }
 	mux.Handle("/api/", proxy)
 	photoPicker(mux, win)
+	filePicker(mux, win)
 	frameRoutes(mux, win)
 	mux.HandleFunc("POST /window/pick", func(w http.ResponseWriter, r *http.Request) {
 		// Fenêtre de choix du système : le programme ne voit que le dossier choisi.

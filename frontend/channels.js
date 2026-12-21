@@ -75,12 +75,10 @@ function channelCard(c) {
   return node;
 }
 
-// channelRows : sur l'accueil, comme sur le téléphone et la télé : les chaînes favorites, puis les dernières regardées.
-function channelRows() {
-  const favs = C.all.filter(c => c.fav), seen = C.all.filter(c => c.seen && !c.fav).sort((a, b) => b.seen - a.seen);
-  const all = () => go("channels");
-  return [favs.length ? shelf("favs", T.favorites, favs.slice(0, 20).map(channelCard), all, "channels") : "",
-    seen.length ? shelf("seen", T.channels, seen.slice(0, 20).map(channelCard), all, "channels") : ""];
+// seenChannels : les chaînes regardées, la dernière d'abord (les favorites sont dans « Mes favoris », home.js).
+function seenChannels() {
+  const seen = C.all.filter(c => c.seen && !c.fav).sort((a, b) => b.seen - a.seen);
+  return seen.length ? shelf("seen", T.channels, seen.slice(0, 20).map(channelCard), () => go("channels"), "channels") : "";
 }
 
 function arrangeChannels(keep) {

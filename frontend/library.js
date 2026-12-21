@@ -283,15 +283,10 @@ function homeRows() {
   const day = Math.floor(Date.now() / 86400000);
   const stars = known.filter(t => t.meta.backdrop && !t.off).sort((a, b) => (a.source !== "mine") - (b.source !== "mine") || (a.key < b.key ? -1 : 1));
   const pick = stars.filter(t => t.source === "mine").length ? stars.filter(t => t.source === "mine") : stars;
-  const empty = !rows.length && !L.histList.length && !C.all.length;
-  return [pick.length ? hero(pick[day % pick.length]) : "", going(), ...channelRows(), ...rows, empty ? welcome() : ""];
-}
-
-// welcome : tant qu'il n'y a rien à montrer, de quoi commencer (un dossier, un téléphone).
-function welcome() {
-  return el("section", { class: "welcome" }, el("h2", { class: "display" }, T.welcomeTitle || T.title),
-    el("p", { class: "soft" }, S.os === "windows" ? T.foldersHint + " " + T.welcomeWindows : T.foldersHint),
-    el("div", { class: "actions" }, button(T.choose, pickFolder, "main"), button(T.addPhone, startPairing, "glass")));
+  // Rien encore (ni film, ni reprise, ni chaîne, ni favori) : l'accueil du nouveau venu (home.js), comme le téléphone.
+  if (!rows.length && !L.histList.length && !C.all.length && !hasFavorites()) return [newcomer()];
+  // Comme le téléphone : Reprendre, Mes favoris (les chaînes favorites y sont), Chaînes, les films, Caster autre chose, À découvrir.
+  return [pick.length ? hero(pick[day % pick.length]) : "", going(), favoritesRow(), seenChannels(), ...rows, castMoreRow(), startRow()];
 }
 
 // links : dans l'en-tête, ce que ce PC partage et le téléphone relié, en deux pastilles qui mènent à la page du partage.
