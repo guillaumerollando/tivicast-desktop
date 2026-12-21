@@ -45,6 +45,8 @@ type Data struct {
 	Devices   []Device `json:"devices"`
 	// AutostartSet : le lancement avec la session a déjà été réglé une fois (on ne le remet pas si on l'a coupé).
 	AutostartSet bool `json:"autostartSet"`
+	// NoTitles : pas d'affiches ni de résumés, donc aucune demande à TMDB.
+	NoTitles bool `json:"noTitles,omitempty"`
 }
 
 // Store garde la configuration et l'écrit à chaque changement.

@@ -16,11 +16,13 @@ import (
 	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
+	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/thumbs"
+	"github.com/rollandostudio/tivicast-desktop/internal/titles"
 )
 
 const site = "https://rollandostudio.com"
@@ -39,6 +41,7 @@ type Server struct {
 	settings atomic.Bool // demande d'ouvrir les réglages, à effacer par la fenêtre
 	srv      *http.Server
 	thumbs   *thumbs.Store
+	titles   *titles.Store
 }
 
 // socket : le dossier de session s'il existe (Linux), sinon le dossier de données. Les deux sont réservés à l'utilisateur.
@@ -86,6 +89,10 @@ func (s *Server) Serve(dir string) error {
 		return err
 	}
 	s.thumbs = thumbs.New(s.Engine.Catalog, filepath.Join(dir, "miniatures"))
+	s.titles = titles.New(filepath.Join(dir, "affiches"), s.Engine.Log)
+	s.titles.Enabled = func() bool { return !s.Engine.Config.Get().NoTitles }
+	s.titles.OnChange = s.Engine.Touch
+	go s.titles.Prune()
 	s.srv = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = s.srv.Serve(l) }()
 	return nil
@@ -101,6 +108,7 @@ func (s *Server) AskSettings() {
 func (s *Server) Close() {
 	if s.srv != nil {
 		_ = s.srv.Close()
+		s.titles.Close()
 	}
 }
 
@@ -143,6 +151,7 @@ func (s *Server) handler() http.Handler {
 			Name      *string
 			Lang      *string
 			Autostart *bool
+			Posters   *bool
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
@@ -160,6 +169,11 @@ func (s *Server) handler() http.Handler {
 				return err
 			}
 		}
+		if q.Posters != nil {
+			if err := e.Config.Update(func(c *config.Data) error { c.NoTitles = !*q.Posters; return nil }); err != nil {
+				return err
+			}
+		}
 		if q.Autostart != nil {
 			if err := system.SetAutostart(*q.Autostart); err != nil {
 				return err
@@ -173,6 +187,8 @@ func (s *Server) handler() http.Handler {
 		switch r.PathValue("what") {
 		case "site":
 			return system.OpenURL(site)
+		case "tmdb":
+			return system.OpenURL("https://www.themoviedb.org")
 		case "bug":
 			return system.OpenURL(s.bugMail())
 		case "journal":
@@ -182,9 +198,19 @@ func (s *Server) handler() http.Handler {
 	})
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
 		since, _ := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(e.Catalog.Since(r.URL.Query().Get("epoch"), since))
+		p := e.Catalog.Since(r.URL.Query().Get("epoch"), since)
+		out := struct {
+			catalog.Page
+			Guesses map[string]titles.Guess `json:"guesses"` // ce que dit le nom de chaque fichier
+		}{p, map[string]titles.Guess{}}
+		list := make([]titles.Guess, 0, len(p.Items))
+		for _, it := range p.Items {
+			g := titles.Parse(it.Path)
+			out.Guesses[it.ID] = g
+			list = append(list, g)
+		}
+		s.titles.Want(s.lang(), list)
+		answer(w, out)
 	})
 	mux.HandleFunc("GET /api/thumbs/{id}", func(w http.ResponseWriter, r *http.Request) {
 		file, err := s.thumbs.File(r.Context(), r.PathValue("id"))
@@ -195,6 +221,7 @@ func (s *Server) handler() http.Handler {
 		w.Header().Set("Content-Type", "image/jpeg")
 		http.ServeFile(w, r, file)
 	})
+	s.titleRoutes(mux, do)
 	// Lire une vidéo sur ce PC, avec le lecteur habituel de l'utilisateur.
 	do("POST /api/watch/{id}", func(r *http.Request) error {
 		it, root, err := e.Catalog.Find(r.PathValue("id"))
@@ -226,9 +253,7 @@ func (s *Server) serveState(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(s.state())
+	answer(w, s.state())
 }
 
 // firstAutostart règle le lancement avec la session au premier dossier partagé. Ensuite, c'est l'utilisateur qui décide.

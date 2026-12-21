@@ -62,6 +62,8 @@ type State struct {
 	Playing   []string      `json:"playing"`
 	Catalog   int64         `json:"catalog"` // numéro du catalogue : la vue de la collection relit ce qui a changé
 	Pairing   *PairingState `json:"pairing"`
+	Titles    string        `json:"titles"`  // change quand des affiches sont arrivées
+	Posters   bool          `json:"posters"` // affiches et résumés demandés à TMDB
 	Autostart bool          `json:"autostart"`
 	Tray      bool          `json:"tray"`
 	Settings  bool          `json:"settings"` // réglages demandés par le menu de l'icône
@@ -107,7 +109,7 @@ func (s *Server) state() State {
 	v, _ := e.Changed()
 	c := e.Config.Get()
 	st := State{Version: v, App: engine.Version, OS: runtime.GOOS, Name: c.Name, Lang: s.lang(), Folders: []Folder{}, Devices: []Device{},
-		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
+		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Titles: s.titles.Seq(), Posters: !c.NoTitles, Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
 	paths := map[string]string{}
 	for _, f := range c.Folders {
 		paths[f.ID] = f.Path

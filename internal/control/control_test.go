@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
+	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 )
 
@@ -30,6 +31,10 @@ func start(t *testing.T) (*Server, *http.Client, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(e.Close)
+	// Les essais ne demandent rien à TMDB.
+	if err := e.Config.Update(func(c *config.Data) error { c.NoTitles = true; return nil }); err != nil {
+		t.Fatal(err)
+	}
 	s := &Server{Engine: e, Show: func() {}, Quit: func() {}}
 	if err := s.Serve(dir); err != nil {
 		t.Fatal(err)

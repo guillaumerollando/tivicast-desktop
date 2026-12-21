@@ -27,13 +27,14 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/api` | Commandes en HTTPS et WebSocket |
 | `internal/media` | Vidéo en HTTP par lien temporaire, avance rapide, en-têtes DLNA |
 | `internal/thumbs` | Miniatures : affiche à côté du film, sinon `ffmpeg` déjà installé ou le système ; une à la fois, puis gardées |
+| `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
 | `internal/netx` | Filtre des adresses, annonce mDNS, changement de réseau |
 | `internal/system` | Démarrage avec la session, veille, pare-feu, par système |
 | `internal/engine` | Assemble tout |
 | `internal/control` | Fenêtre et icône ↔ partage |
 | `internal/client` | Imite l'appli : exemple à suivre pour Android et iPhone |
-| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil |
+| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil ; `library.js` : la collection |
 
 ## Choix à connaître
 - **Rien n'est ouvert sur le réseau avant le premier dossier** : c'est à ce moment que Windows pose sa question de pare-feu,
@@ -46,9 +47,13 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 - **Disque débranché** : ses vidéos restent dans le catalogue, le dossier est marqué indisponible.
 - **Veille** : empêchée pendant la lecture, rendue 10 minutes après le dernier octet lu (télé restée en pause).
 - **Les liens (symboliques, raccourcis) ne sont jamais suivis** dans un dossier partagé.
+- **Affiches (TMDB)** : demandées par le programme, jamais par la page, et seulement quand la collection est ouverte. Quatre
+  recherches à la fois, réponses gardées par langue, images limitées à 400 Mo. La clé est publique, la même que celle de
+  l'appli ; `TMDB_API_KEY` la remplace. Une vidéo dont le nom ne ressemble pas à un film va dans « Autres vidéos », et
+  l'utilisateur peut corriger un titre mal reconnu.
 - **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
 
 ## Pas encore fait
 - macOS : événement de mise en veille, FSEvents à la place de kqueue (gourmand au-delà de quelques milliers de fichiers).
 - Recherche d'une nouvelle version, bouton « Noter » : quand le dépôt et la page du projet existeront.
-- V2 : miniatures. V3 : tri depuis le téléphone. Idée validée pour après la V1 : catalogue visuel dans la fenêtre.
+- V2 : miniatures. V3 : tri depuis le téléphone.

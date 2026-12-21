@@ -10,7 +10,9 @@ press play. No account needed.)*
 
 ## Ce que fait le programme, et ce qu'il ne fait pas
 - Il partage **seulement** les dossiers choisis, en **lecture seule**, avec les téléphones reliés, sur le réseau de la maison.
-- Il n'envoie rien sur Internet : ni compte, ni statistique.
+- Ni compte, ni statistique. Une seule chose sort de l'ordinateur : pour montrer les affiches et les résumés dans
+  « Ma collection », le titre et l'année des films sont envoyés à [TMDB](https://www.themoviedb.org), quand la collection
+  est ouverte. Jamais la vidéo, ni le chemin du fichier. Réglages › « Affiches et résumés » pour couper.
 - Il ne demande pas de droits administrateur (seul le pare-feu de Windows peut poser une question).
 - Au repos, il ne fait rien : le système le prévient quand un fichier change. La fenêtre est un programme à part, qui ne
   tourne que lorsqu'on l'ouvre.
@@ -40,6 +42,10 @@ Essayer sans l'appli : `go run ./cmd/tivicast-engine --folder <dossier> --pair`,
 
 ## Se repérer
 Voir [docs/architecture.md](docs/architecture.md). Le protocole est dans [openapi.yaml](openapi.yaml).
+
+## Merci
+Affiches et résumés fournis par TMDB. Ce produit utilise l'API de TMDB, mais n'est ni approuvé ni certifié par TMDB.
+Police [Inter](https://rsms.me/inter/), sous licence SIL OFL 1.1 (`frontend/fonts/OFL.txt`).
 
 ## Licence
 [GPL-3.0](LICENSE). Fait par [Rollando Studio](https://rollandostudio.com). Un problème ? support@rollandostudio.com

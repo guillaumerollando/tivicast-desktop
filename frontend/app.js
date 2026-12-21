@@ -34,8 +34,16 @@ const TEXTS = {
       dossier_deja_partage: "Ce dossier est déjà partagé.", dossier_trop_large: "Choisis un dossier précis, pas tout le disque du système.",
     },
     error: "Ça n'a pas marché. Réessaie.",
-    sharing: "Partage", library: "Ma collection", search: "Chercher une vidéo", sort: "Trier", byFolder: "Par dossier", byName: "Par nom", byDate: "Les plus récentes",
-    watch: n => `Lire « ${n} » sur ce PC`, opening: n => `Ouverture de « ${n} »`, empty: "Aucune vidéo dans tes dossiers pour l'instant. Celles que tu ajoutes apparaîtront ici toutes seules.",
+    sharing: "Partage", library: "Ma collection", search: "Chercher un film, une série…", sort: "Trier", byFolder: "Dossiers", byName: "De A à Z", byDate: "Ajouts récents", byRating: "Les mieux notés", byYear: "Les plus récents",
+    all: "Accueil", movies: "Films", shows: "Séries", others: "Autres vidéos", recent: "Ajoutés récemment", seeAll: "Tout voir", genre: "Genre", allGenres: "Tous les genres",
+    searching: "Recherche des affiches…", titlesOffline: "Pas d'accès à Internet pour les affiches.", play: "Lire", more: "Plus d'infos", playEp: (s, e) => `Lire S${s} E${e}`, ep: (s, e) => `S${s} E${e}`,
+    season: n => `Saison ${n}`, specials: "Épisodes spéciaux", episode: n => `Épisode ${n}`, episodesTitle: "Épisodes", seasons: n => n === 1 ? "1 saison" : `${n} saisons`, episodes: n => n === 1 ? "1 épisode" : `${n} épisodes`,
+    here: n => n === 1 ? "1 ici" : `${n} ici`, cast: "Avec", jobs: { director: "Réalisation", creator: "Création" }, file: "Fichier", versions: "Versions",
+    wrong: "Ce n'est pas le bon titre ?", identify: "Trouver le film", fixMovie: "Quel est ce film ?", fixShow: "Quelle est cette série ?", notMovie: "Ce n'est pas un film", notShow: "Aucune de ces séries", fixed: "C'est corrigé",
+    posters: "Affiches et résumés", postersText: "Tivicast envoie le titre de tes films à TMDB pour trouver leur affiche. Rien d'autre ne sort de ce PC.",
+    tmdb: "Affiches et résumés fournis par TMDB. Ce produit utilise l'API de TMDB, mais n'est ni approuvé ni certifié par TMDB.",
+    genres: { action: "Action", adventure: "Aventure", animation: "Animation", comedy: "Comédie", crime: "Policier", documentary: "Documentaire", drama: "Drame", family: "Famille", fantasy: "Fantastique", history: "Historique", horror: "Horreur", music: "Musique", mystery: "Mystère", romance: "Romance", scifi: "Science-fiction", thriller: "Thriller", war: "Guerre", western: "Western" },
+    opening: n => `Ouverture de « ${n} »`, empty: "Aucune vidéo dans tes dossiers pour l'instant. Celles que tu ajoutes apparaîtront ici toutes seules.",
     noMatch: q => `Rien ne correspond à « ${q} ».`,
   },
   en: {
@@ -70,8 +78,16 @@ const TEXTS = {
       dossier_deja_partage: "This folder is already shared.", dossier_trop_large: "Choose a specific folder, not the whole system drive.",
     },
     error: "That didn't work. Try again.",
-    sharing: "Sharing", library: "My collection", search: "Search videos", sort: "Sort", byFolder: "By folder", byName: "By name", byDate: "Most recent",
-    watch: n => `Play “${n}” on this PC`, opening: n => `Opening “${n}”`, empty: "No videos in your folders yet. The ones you add will show up here by themselves.",
+    sharing: "Sharing", library: "My collection", search: "Search movies, series…", sort: "Sort", byFolder: "Folders", byName: "A to Z", byDate: "Recently added", byRating: "Best rated", byYear: "Newest",
+    all: "Home", movies: "Movies", shows: "Series", others: "Other videos", recent: "Recently added", seeAll: "See all", genre: "Genre", allGenres: "All genres",
+    searching: "Looking for posters…", titlesOffline: "No internet access for posters.", play: "Play", more: "More info", playEp: (s, e) => `Play S${s} E${e}`, ep: (s, e) => `S${s} E${e}`,
+    season: n => `Season ${n}`, specials: "Specials", episode: n => `Episode ${n}`, episodesTitle: "Episodes", seasons: n => n === 1 ? "1 season" : `${n} seasons`, episodes: n => n === 1 ? "1 episode" : `${n} episodes`,
+    here: n => `${n} here`, cast: "Cast", jobs: { director: "Director", creator: "Creator" }, file: "File", versions: "Versions",
+    wrong: "Not the right title?", identify: "Find the movie", fixMovie: "Which movie is this?", fixShow: "Which series is this?", notMovie: "It isn't a movie", notShow: "None of these series", fixed: "Fixed",
+    posters: "Posters and summaries", postersText: "Tivicast sends your movie titles to TMDB to find their posters. Nothing else leaves this PC.",
+    tmdb: "Posters and summaries provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    genres: { action: "Action", adventure: "Adventure", animation: "Animation", comedy: "Comedy", crime: "Crime", documentary: "Documentary", drama: "Drama", family: "Family", fantasy: "Fantasy", history: "History", horror: "Horror", music: "Music", mystery: "Mystery", romance: "Romance", scifi: "Sci-Fi", thriller: "Thriller", war: "War", western: "Western" },
+    opening: n => `Opening “${n}”`, empty: "No videos in your folders yet. The ones you add will show up here by themselves.",
     noMatch: q => `Nothing matches “${q}”.`,
   },
 };
@@ -249,10 +265,12 @@ function settings() {
     el("option", { value: "fr" }, "Français"), el("option", { value: "en" }, "English"));
   lang.value = S.lang;
   const auto = el("input", { type: "checkbox", checked: S.autostart, onchange: () => send("POST", "/api/settings", { autostart: auto.checked }) });
+  const posters = el("input", { type: "checkbox", checked: S.posters, onchange: () => { L.epoch = ""; send("POST", "/api/settings", { posters: posters.checked }); } });
   const share = async () => toast(await copy(T.shareMessage) ? T.shared : T.error);
   return el("div", { class: "settings" },
     el("section", { class: "card" },
       line(T.autostart, T.autostartText, auto, "label"),
+      line(T.posters, T.postersText, posters, "label"),
       line(T.pcName, T.pcNameText, name, "label"),
       line(T.language, "", lang, "label")),
     el("section", { class: "card" },
@@ -263,128 +281,9 @@ function settings() {
       el("p", { class: "small soft" }, `${T.title} · ${T.version(S.app)}`),
       el("p", { class: "small soft" }, T.by),
       el("img", { src: "rollando.svg", alt: "Rollando Studio" }),
-      button(T.site, () => send("POST", "/api/open/site"), "quiet")));
-}
-
-// La collection : relue seulement quand elle est à l'écran, et seulement ce qui a changé.
-const L = { epoch: "", seq: 0, items: new Map(), query: "", sort: "folder", list: [], shown: 0, folders: "", busy: false, root: null };
-const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
-
-const fold = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const size = n => new Intl.NumberFormat(S.lang, { style: "unit", unit: n >= 1e9 ? "gigabyte" : "megabyte", maximumFractionDigits: n >= 1e9 ? 1 : 0 }).format(Math.max(1, n / (n >= 1e9 ? 1e9 : 1e6)));
-
-function describe(it) {
-  const cut = it.path.lastIndexOf("/");
-  let name = it.path.slice(cut + 1).replace(/\.[^.]+$/, "");
-  if (!name.includes(" ")) name = name.replace(/[._]+/g, " ").trim() || name;
-  return { ...it, name, dir: cut < 0 ? "" : it.path.slice(0, cut), key: fold(it.path + " " + name) };
-}
-
-async function loadLibrary() {
-  if (L.busy) return;
-  L.busy = true;
-  try {
-    while (view === "library" && (L.seq < S.catalog || !L.epoch)) {
-      const r = await fetch(`/api/catalog?epoch=${encodeURIComponent(L.epoch)}&since=${L.seq}`);
-      if (!r.ok) throw new Error(r.status);
-      const p = await r.json();
-      const changed = p.full || p.items.length || p.removed.length;
-      if (p.full) L.items.clear();
-      for (const id of p.removed) L.items.delete(id);
-      for (const it of p.items) L.items.set(it.id, describe(it));
-      L.epoch = p.epoch;
-      L.seq = p.seq;
-      if (changed && view === "library") arrange(true);
-    }
-  } catch {
-    toast(T.error);
-  } finally {
-    L.busy = false;
-  }
-}
-
-// arrange trie et filtre, puis redessine la grille. keep : garder la place dans la page (un film vient d'arriver).
-function arrange(keep) {
-  if (!L.root) return;
-  const words = fold(L.query).split(/\s+/).filter(Boolean);
-  const order = new Map(S.folders.map((f, i) => [f.id, i]));
-  const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
-  L.list = [...L.items.values()].filter(it => order.has(it.folder) && words.every(w => it.key.includes(w)));
-  L.list.sort(L.sort === "date" ? (a, b) => b.modified - a.modified
-    : L.sort === "name" ? (a, b) => c.compare(a.name, b.name)
-    : (a, b) => order.get(a.folder) - order.get(b.folder) || c.compare(a.dir, b.dir) || c.compare(a.name, b.name));
-  const top = $("main").scrollTop, had = keep ? L.shown : 0;
-  L.shown = 0;
-  L.dir = null;
-  L.grid = null;
-  L.root.replaceChildren();
-  $("count").textContent = T.videos(L.list.length);
-  if (!L.list.length) {
-    $("count").textContent = "";
-    const reading = S.folders.some(f => f.scanning);
-    L.root.append(el("p", { class: "soft empty" }, L.query ? T.noMatch(L.query) : !L.epoch || reading ? T.scanning : T.empty));
-    return;
-  }
-  do more(); while (L.shown < Math.min(had, L.list.length));
-  $("main").scrollTop = keep ? top : 0;
-  fill();
-}
-
-function more() {
-  const folders = new Map(S.folders.map(f => [f.id, f]));
-  for (const it of L.list.slice(L.shown, L.shown + BATCH)) {
-    const f = folders.get(it.folder);
-    const dir = L.sort === "folder" ? it.folder + "/" + it.dir : "";
-    if (!L.grid || dir !== L.dir) {
-      L.dir = dir;
-      if (L.sort === "folder") L.root.append(el("h2", { class: "shelf" }, [f.name, ...it.dir.split("/").filter(Boolean)].join(" › ")));
-      L.grid = el("div", { class: "grid" });
-      L.root.append(L.grid);
-    }
-    const img = el("img", { alt: "", loading: "lazy", decoding: "async", src: `/api/thumbs/${encodeURIComponent(it.id)}?v=${it.modified}` });
-    img.addEventListener("load", () => img.classList.add("on"));
-    img.addEventListener("error", () => img.remove());
-    const card = el("button", { class: "film" + (f.available ? "" : " off"), type: "button", title: it.path },
-      el("span", { class: "still" }, img), el("span", { class: "film-name" }, it.name), el("span", { class: "small soft" }, size(it.size)));
-    card.setAttribute("aria-label", T.watch(it.name));
-    card.addEventListener("click", async () => {
-      if (await send("POST", "/api/watch/" + encodeURIComponent(it.id))) toast(T.opening(it.name));
-    });
-    L.grid.append(card);
-  }
-  L.shown = Math.min(L.shown + BATCH, L.list.length);
-}
-
-// fill ajoute des cartes tant que le bas de la page est proche.
-function fill() {
-  const m = $("main");
-  while (view === "library" && L.shown < L.list.length && m.scrollHeight - m.scrollTop - m.clientHeight < 900) more();
-}
-
-function library() {
-  const search = el("input", { type: "search", id: "search", placeholder: T.search, value: L.query, oninput: () => {
-    clearTimeout(L.timer);
-    L.timer = setTimeout(() => { L.query = search.value.trim(); arrange(); }, 120);
-  } });
-  search.setAttribute("aria-label", T.search);
-  const sort = el("select", { onchange: () => { L.sort = sort.value; arrange(); } },
-    el("option", { value: "folder" }, T.byFolder), el("option", { value: "name" }, T.byName), el("option", { value: "date" }, T.byDate));
-  sort.value = L.sort;
-  sort.setAttribute("aria-label", T.sort);
-  L.root = el("div", {});
-  return el("div", {}, el("div", { class: "tools" }, search, el("span", { id: "count", class: "soft small grow" }), sort), L.root);
-}
-
-function renderLibrary(force) {
-  // La liste ne dépend que des dossiers et du catalogue : le reste de l'état ne la redessine pas.
-  const folders = JSON.stringify([S.lang, S.folders.map(f => [f.id, f.name, f.available, f.scanning && !f.items])]);
-  if (force || drawn !== "library") {
-    drawn = "library";
-    $("main").replaceChildren(library());
-    arrange();
-  } else if (folders !== L.folders) arrange(true);
-  L.folders = folders;
-  loadLibrary();
+      button(T.site, () => send("POST", "/api/open/site"), "quiet"),
+      el("p", { class: "small soft credit" }, T.tmdb),
+      button("themoviedb.org", () => send("POST", "/api/open/tmdb"), "quiet")));
 }
 
 function render(force) {
@@ -392,7 +291,7 @@ function render(force) {
   document.documentElement.lang = S.lang;
   const setup = S.status === "setup";
   if (setup && view !== "settings") view = "home";
-  $("title").textContent = T.title;
+  $("title").setAttribute("aria-label", T.title);
   $("status").textContent = T[S.status];
   $("status").className = S.status;
   const tabs = view === "home" || view === "library";
@@ -412,9 +311,10 @@ function render(force) {
 
   if (view === "library") return renderLibrary(force);
   L.root = null;
+  closeSheet();
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
-  const { version, catalog, ...shown } = S;
+  const { version, catalog, titles, ...shown } = S;
   const key = view + JSON.stringify(shown);
   if (key === drawn && !force) return;
   if (!force && view === "settings" && document.activeElement && document.activeElement.type === "text") return;
