@@ -290,20 +290,16 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .channel .blank { color: var(--text); font-size: 15px; font-weight: 600; }
 .channel .tile-name { -webkit-line-clamp: 1; color: var(--soft); }
 
-/* En haut à droite : la télé, le partage, les réglages. */
-.buttons { gap: 6px; }
+/* La télé choisie, dans l'en-tête. */
 .tv { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .tv .icon { width: 20px; height: 20px; }
 .tv span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 button.tv.on { background: #5b3a12; color: #ffddba; }
 button.tv.on:hover { background: #6e4717; }
-.switch { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; color: var(--soft); font-weight: 600; cursor: pointer; transition: background .12s, color .12s; }
-.switch:hover { background: var(--card); color: var(--text); }
-.switch input { width: 38px; height: 22px; border-radius: 11px; }
-.switch input::after { inset: 3px auto 3px 3px; width: 16px; }
-.switch input:checked { background: var(--teal); }
-.switch input:checked::after { transform: translateX(16px); background: #0f2f2b; }
-button.round-quiet { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+.share input { width: 38px; height: 22px; border-radius: 11px; }
+.share input::after { inset: 3px auto 3px 3px; width: 16px; }
+.share input:checked { background: var(--teal); }
+.share input:checked::after { transform: translateX(16px); background: #0f2f2b; }
 .tvs { min-width: 280px; }
 .tvs button { justify-content: flex-start; gap: 12px; }
 .tvs .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -343,7 +339,6 @@ input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::
 
 .sharing { display: grid; gap: 20px; }
 .sharing .round { margin-inline-start: 0; }
-#sharing > span { white-space: nowrap; }
 
 /* Où l'on en est */
 .art progress { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: rgb(0 0 0 / .6); }
