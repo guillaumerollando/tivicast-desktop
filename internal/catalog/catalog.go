@@ -235,6 +235,30 @@ func (c *Catalog) Find(id string) (Item, string, error) {
 	return *it, f.root, nil
 }
 
+// Has dit si une vidéo est toujours dans le catalogue, même si son disque est débranché.
+func (c *Catalog) Has(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.items[id] != nil
+}
+
+// Alone dit si une vidéo est la seule de son sous-dossier.
+func (c *Catalog) Alone(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	it := c.items[id]
+	if it == nil {
+		return false
+	}
+	dir := dirOf(it.Path)
+	for p, o := range c.byPath[it.Folder] {
+		if o != it && dirOf(p) == dir {
+			return false
+		}
+	}
+	return true
+}
+
 // AddFolder partage un dossier et commence à le lire, sans attendre la fin.
 func (c *Catalog) AddFolder(id, name, root string, announce bool) {
 	c.mu.Lock()

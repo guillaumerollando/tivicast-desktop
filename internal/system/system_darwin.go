@@ -100,3 +100,6 @@ func OpenURL(u string) error { return exec.Command("/usr/bin/open", u).Run() }
 
 // TrayAvailable : toujours vrai ici.
 func TrayAvailable() bool { return true }
+
+// MenuEntry : rien à faire ici, l'icône est dans le programme.
+func MenuEntry([]byte, string) error { return nil }

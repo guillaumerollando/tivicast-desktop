@@ -74,6 +74,11 @@ func run(dir string, background bool) error {
 	if system.Autostart() {
 		_ = system.SetAutostart(true) // le programme a pu changer de place depuis
 	}
+	if def, err := config.DefaultDir(); err == nil && def == dir {
+		if err := system.MenuEntry(assets.Icon, dir); err != nil {
+			log.Warn("programme absent de la liste des applications", "err", err)
+		}
+	}
 	w := &window{dir: dir, engine: e}
 	quit := sync.OnceFunc(systray.Quit)
 	srv := &control.Server{Engine: e, Show: w.show, Quit: quit, Tray: system.TrayAvailable}

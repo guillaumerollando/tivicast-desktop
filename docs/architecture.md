@@ -26,6 +26,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/pairing` | Certificat, QR code, code tapé à la main, clés des téléphones |
 | `internal/api` | Commandes en HTTPS et WebSocket |
 | `internal/media` | Vidéo en HTTP par lien temporaire, avance rapide, en-têtes DLNA |
+| `internal/thumbs` | Miniatures : affiche à côté du film, sinon `ffmpeg` déjà installé ou le système ; une à la fois, puis gardées |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
 | `internal/netx` | Filtre des adresses, annonce mDNS, changement de réseau |
 | `internal/system` | Démarrage avec la session, veille, pare-feu, par système |

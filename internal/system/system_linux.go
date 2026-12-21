@@ -38,7 +38,7 @@ func SetAutostart(on bool) error {
 	if strings.ContainsAny(exe, "\n\r") {
 		return errors.New("chemin du programme inattendu")
 	}
-	q := strings.NewReplacer(`\`, `\\\\`, `"`, `\\"`, "`", "\\\\`", `$`, `\\$`, `%`, `%%`).Replace(exe)
+	q := quote(exe)
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err
 	}
@@ -51,6 +51,76 @@ Icon=%s
 Terminal=false
 X-GNOME-Autostart-enabled=true
 `, q, AppID), 0o644)
+}
+
+// quote écrit un chemin pour la ligne Exec d'un fichier .desktop.
+func quote(exe string) string {
+	return strings.NewReplacer(`\`, `\\\\`, `"`, `\\"`, "`", "\\\\`", `$`, `\\$`, `%`, `%%`).Replace(exe)
+}
+
+const ownEntry = "X-Tivicast-Auto=true"
+
+// MenuEntry ajoute le programme à la liste des applications de ce compte, s'il n'a pas été installé par un paquet
+// (AppImage, essai). C'est aussi là que le bureau prend l'icône de la fenêtre.
+func MenuEntry(icon []byte, dir string) error {
+	data := os.Getenv("XDG_DATA_HOME")
+	if data == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		data = filepath.Join(home, ".local", "share")
+	}
+	file := filepath.Join(data, "applications", AppID+".desktop")
+	old, err := os.ReadFile(file)
+	if err == nil && !strings.Contains(string(old), ownEntry) {
+		return nil // écrit par quelqu'un d'autre : on n'y touche pas
+	}
+	dirs := os.Getenv("XDG_DATA_DIRS")
+	if dirs == "" {
+		dirs = "/usr/local/share:/usr/share"
+	}
+	for _, d := range filepath.SplitList(dirs) {
+		if _, err := os.Stat(filepath.Join(d, "applications", AppID+".desktop")); err == nil {
+			if old != nil {
+				return os.Remove(file) // installé par un paquet depuis : sa fiche suffit
+			}
+			return nil
+		}
+	}
+	exe, err := executable()
+	if err != nil {
+		return err
+	}
+	picture := filepath.Join(dir, "icon.png")
+	if strings.ContainsAny(exe+picture, "\n\r") {
+		return errors.New("chemin du programme inattendu")
+	}
+	esc := strings.NewReplacer(`\`, `\\`)
+	entry := fmt.Sprintf(`[Desktop Entry]
+Type=Application
+Name=Tivicast pour PC
+Name[en]=Tivicast for PC
+Comment=Regarde sur la télé les films de cet ordinateur
+Comment[en]=Watch this computer's movies on your TV
+Exec="%s"
+TryExec=%s
+Icon=%s
+Terminal=false
+Categories=AudioVideo;Video;
+StartupWMClass=%s
+%s
+`, quote(exe), esc.Replace(exe), esc.Replace(picture), AppID, ownEntry)
+	if _, err := os.Stat(picture); err == nil && entry == string(old) {
+		return nil
+	}
+	if err := os.WriteFile(picture, icon, 0o644); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(file, []byte(entry), 0o644)
 }
 
 // Autostart dit si le programme se lance avec la session.

@@ -18,7 +18,9 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
+	"github.com/rollandostudio/tivicast-desktop/internal/thumbs"
 )
 
 const site = "https://rollandostudio.com"
@@ -30,10 +32,13 @@ type Server struct {
 	Show func()
 	Quit func()
 	Tray func() bool
+	// Open ouvre un fichier avec le programme habituel ; system.OpenURL si rien n'est donné.
+	Open func(string) error
 
 	qr       qrCache
 	settings atomic.Bool // demande d'ouvrir les réglages, à effacer par la fenêtre
 	srv      *http.Server
+	thumbs   *thumbs.Store
 }
 
 // socket : le dossier de session s'il existe (Linux), sinon le dossier de données. Les deux sont réservés à l'utilisateur.
@@ -80,6 +85,7 @@ func (s *Server) Serve(dir string) error {
 		l.Close()
 		return err
 	}
+	s.thumbs = thumbs.New(s.Engine.Catalog, filepath.Join(dir, "miniatures"))
 	s.srv = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = s.srv.Serve(l) }()
 	return nil
@@ -174,6 +180,34 @@ func (s *Server) handler() http.Handler {
 		}
 		return apierr.NotFound
 	})
+	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
+		since, _ := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(e.Catalog.Since(r.URL.Query().Get("epoch"), since))
+	})
+	mux.HandleFunc("GET /api/thumbs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		file, err := s.thumbs.File(r.Context(), r.PathValue("id"))
+		if err != nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		http.ServeFile(w, r, file)
+	})
+	// Lire une vidéo sur ce PC, avec le lecteur habituel de l'utilisateur.
+	do("POST /api/watch/{id}", func(r *http.Request) error {
+		it, root, err := e.Catalog.Find(r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		f, _, err := safefs.Open(root, it.Path)
+		if err != nil {
+			return err
+		}
+		f.Close()
+		return s.open(filepath.Join(root, filepath.FromSlash(it.Path)))
+	})
 	do("DELETE /api/view", func(*http.Request) error { s.settings.Store(false); return nil })
 	do("POST /api/show", func(*http.Request) error { s.Show(); return nil })
 	do("POST /api/quit", func(*http.Request) error { go s.Quit(); return nil })
@@ -208,6 +242,13 @@ func (s *Server) firstAutostart() error {
 	}
 	defer s.Engine.Touch()
 	return s.Engine.Config.Update(func(c *config.Data) error { c.AutostartSet = true; return nil })
+}
+
+func (s *Server) open(file string) error {
+	if s.Open != nil {
+		return s.Open(file)
+	}
+	return system.OpenURL(file)
 }
 
 func (s *Server) lang() string { return Lang(s.Engine.Config.Get().Lang) }

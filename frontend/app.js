@@ -29,10 +29,14 @@ const TEXTS = {
     noticeBlocked: "Windows bloque Tivicast. Ouvre « Autoriser une application via le Pare-feu Windows », puis coche Tivicast pour les réseaux privés. Si ton compte n'est pas administrateur, il faut le mot de passe d'un administrateur.",
     noticeMaybe: "Ton téléphone ne trouve pas ce PC ? Un pare-feu est actif et bloque peut-être Tivicast.",
     errors: {
+      fichier_introuvable: "Cette vidéo n'est plus là.",
       dossier_introuvable: "Ce dossier n'existe plus.", disque_absent: "Le disque n'est pas branché.", acces_refuse: "Ce PC n'a pas le droit de lire ce dossier.",
       dossier_deja_partage: "Ce dossier est déjà partagé.", dossier_trop_large: "Choisis un dossier précis, pas tout le disque du système.",
     },
     error: "Ça n'a pas marché. Réessaie.",
+    sharing: "Partage", library: "Ma collection", search: "Chercher une vidéo", sort: "Trier", byFolder: "Par dossier", byName: "Par nom", byDate: "Les plus récentes",
+    watch: n => `Lire « ${n} » sur ce PC`, opening: n => `Ouverture de « ${n} »`, empty: "Aucune vidéo dans tes dossiers pour l'instant. Celles que tu ajoutes apparaîtront ici toutes seules.",
+    noMatch: q => `Rien ne correspond à « ${q} ».`,
   },
   en: {
     title: "Tivicast for PC",
@@ -61,17 +65,22 @@ const TEXTS = {
     noticeBlocked: "Windows is blocking Tivicast. Open “Allow an app through Windows Firewall” and tick Tivicast for private networks. If your account isn't an administrator, you'll need an administrator's password.",
     noticeMaybe: "Phone can't find this PC? A firewall is on and may be blocking Tivicast.",
     errors: {
+      fichier_introuvable: "This video is gone.",
       dossier_introuvable: "This folder no longer exists.", disque_absent: "The drive isn't plugged in.", acces_refuse: "This PC isn't allowed to read this folder.",
       dossier_deja_partage: "This folder is already shared.", dossier_trop_large: "Choose a specific folder, not the whole system drive.",
     },
     error: "That didn't work. Try again.",
+    sharing: "Sharing", library: "My collection", search: "Search videos", sort: "Sort", byFolder: "By folder", byName: "By name", byDate: "Most recent",
+    watch: n => `Play “${n}” on this PC`, opening: n => `Opening “${n}”`, empty: "No videos in your folders yet. The ones you add will show up here by themselves.",
+    noMatch: q => `Nothing matches “${q}”.`,
   },
 };
 
 let S = null;          // dernier état reçu
 let T = TEXTS.fr;
-let view = "home";     // home, pair, paired, settings
+let view = "home";     // home, library, pair, paired, settings
 let known = null;      // appareils connus à l'ouverture de l'écran « Relier »
+let back = "home";     // écran à retrouver en quittant les réglages
 let newPhone = "";
 let drawn = "";
 const $ = id => document.getElementById(id);
@@ -257,6 +266,127 @@ function settings() {
       button(T.site, () => send("POST", "/api/open/site"), "quiet")));
 }
 
+// La collection : relue seulement quand elle est à l'écran, et seulement ce qui a changé.
+const L = { epoch: "", seq: 0, items: new Map(), query: "", sort: "folder", list: [], shown: 0, folders: "", busy: false, root: null };
+const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
+
+const fold = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const size = n => new Intl.NumberFormat(S.lang, { style: "unit", unit: n >= 1e9 ? "gigabyte" : "megabyte", maximumFractionDigits: n >= 1e9 ? 1 : 0 }).format(Math.max(1, n / (n >= 1e9 ? 1e9 : 1e6)));
+
+function describe(it) {
+  const cut = it.path.lastIndexOf("/");
+  let name = it.path.slice(cut + 1).replace(/\.[^.]+$/, "");
+  if (!name.includes(" ")) name = name.replace(/[._]+/g, " ").trim() || name;
+  return { ...it, name, dir: cut < 0 ? "" : it.path.slice(0, cut), key: fold(it.path + " " + name) };
+}
+
+async function loadLibrary() {
+  if (L.busy) return;
+  L.busy = true;
+  try {
+    while (view === "library" && (L.seq < S.catalog || !L.epoch)) {
+      const r = await fetch(`/api/catalog?epoch=${encodeURIComponent(L.epoch)}&since=${L.seq}`);
+      if (!r.ok) throw new Error(r.status);
+      const p = await r.json();
+      const changed = p.full || p.items.length || p.removed.length;
+      if (p.full) L.items.clear();
+      for (const id of p.removed) L.items.delete(id);
+      for (const it of p.items) L.items.set(it.id, describe(it));
+      L.epoch = p.epoch;
+      L.seq = p.seq;
+      if (changed && view === "library") arrange(true);
+    }
+  } catch {
+    toast(T.error);
+  } finally {
+    L.busy = false;
+  }
+}
+
+// arrange trie et filtre, puis redessine la grille. keep : garder la place dans la page (un film vient d'arriver).
+function arrange(keep) {
+  if (!L.root) return;
+  const words = fold(L.query).split(/\s+/).filter(Boolean);
+  const order = new Map(S.folders.map((f, i) => [f.id, i]));
+  const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
+  L.list = [...L.items.values()].filter(it => order.has(it.folder) && words.every(w => it.key.includes(w)));
+  L.list.sort(L.sort === "date" ? (a, b) => b.modified - a.modified
+    : L.sort === "name" ? (a, b) => c.compare(a.name, b.name)
+    : (a, b) => order.get(a.folder) - order.get(b.folder) || c.compare(a.dir, b.dir) || c.compare(a.name, b.name));
+  const top = $("main").scrollTop, had = keep ? L.shown : 0;
+  L.shown = 0;
+  L.dir = null;
+  L.grid = null;
+  L.root.replaceChildren();
+  $("count").textContent = T.videos(L.list.length);
+  if (!L.list.length) {
+    $("count").textContent = "";
+    const reading = S.folders.some(f => f.scanning);
+    L.root.append(el("p", { class: "soft empty" }, L.query ? T.noMatch(L.query) : !L.epoch || reading ? T.scanning : T.empty));
+    return;
+  }
+  do more(); while (L.shown < Math.min(had, L.list.length));
+  $("main").scrollTop = keep ? top : 0;
+  fill();
+}
+
+function more() {
+  const folders = new Map(S.folders.map(f => [f.id, f]));
+  for (const it of L.list.slice(L.shown, L.shown + BATCH)) {
+    const f = folders.get(it.folder);
+    const dir = L.sort === "folder" ? it.folder + "/" + it.dir : "";
+    if (!L.grid || dir !== L.dir) {
+      L.dir = dir;
+      if (L.sort === "folder") L.root.append(el("h2", { class: "shelf" }, [f.name, ...it.dir.split("/").filter(Boolean)].join(" › ")));
+      L.grid = el("div", { class: "grid" });
+      L.root.append(L.grid);
+    }
+    const img = el("img", { alt: "", loading: "lazy", decoding: "async", src: `/api/thumbs/${encodeURIComponent(it.id)}?v=${it.modified}` });
+    img.addEventListener("load", () => img.classList.add("on"));
+    img.addEventListener("error", () => img.remove());
+    const card = el("button", { class: "film" + (f.available ? "" : " off"), type: "button", title: it.path },
+      el("span", { class: "still" }, img), el("span", { class: "film-name" }, it.name), el("span", { class: "small soft" }, size(it.size)));
+    card.setAttribute("aria-label", T.watch(it.name));
+    card.addEventListener("click", async () => {
+      if (await send("POST", "/api/watch/" + encodeURIComponent(it.id))) toast(T.opening(it.name));
+    });
+    L.grid.append(card);
+  }
+  L.shown = Math.min(L.shown + BATCH, L.list.length);
+}
+
+// fill ajoute des cartes tant que le bas de la page est proche.
+function fill() {
+  const m = $("main");
+  while (view === "library" && L.shown < L.list.length && m.scrollHeight - m.scrollTop - m.clientHeight < 900) more();
+}
+
+function library() {
+  const search = el("input", { type: "search", id: "search", placeholder: T.search, value: L.query, oninput: () => {
+    clearTimeout(L.timer);
+    L.timer = setTimeout(() => { L.query = search.value.trim(); arrange(); }, 120);
+  } });
+  search.setAttribute("aria-label", T.search);
+  const sort = el("select", { onchange: () => { L.sort = sort.value; arrange(); } },
+    el("option", { value: "folder" }, T.byFolder), el("option", { value: "name" }, T.byName), el("option", { value: "date" }, T.byDate));
+  sort.value = L.sort;
+  sort.setAttribute("aria-label", T.sort);
+  L.root = el("div", {});
+  return el("div", {}, el("div", { class: "tools" }, search, el("span", { id: "count", class: "soft small grow" }), sort), L.root);
+}
+
+function renderLibrary(force) {
+  // La liste ne dépend que des dossiers et du catalogue : le reste de l'état ne la redessine pas.
+  const folders = JSON.stringify([S.lang, S.folders.map(f => [f.id, f.name, f.available, f.scanning && !f.items])]);
+  if (force || drawn !== "library") {
+    drawn = "library";
+    $("main").replaceChildren(library());
+    arrange();
+  } else if (folders !== L.folders) arrange(true);
+  L.folders = folders;
+  loadLibrary();
+}
+
 function render(force) {
   T = TEXTS[S.lang] || TEXTS.en;
   document.documentElement.lang = S.lang;
@@ -265,6 +395,12 @@ function render(force) {
   $("title").textContent = T.title;
   $("status").textContent = T[S.status];
   $("status").className = S.status;
+  const tabs = view === "home" || view === "library";
+  $("tabs").hidden = setup || !tabs;
+  for (const [id, v, text] of [["tab-home", "home", T.sharing], ["tab-library", "library", T.library]]) {
+    $(id).textContent = text;
+    $(id).setAttribute("aria-current", view === v ? "page" : "false");
+  }
   $("pause").hidden = setup || view !== "home";
   $("pause").textContent = S.status === "paused" ? T.resume : T.pause;
   $("settings").hidden = view === "pair" || view === "paired";
@@ -274,8 +410,11 @@ function render(force) {
   $("notice").hidden = !note;
   $("notice").textContent = note;
 
+  if (view === "library") return renderLibrary(force);
+  L.root = null;
+
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
-  const { version, ...shown } = S;
+  const { version, catalog, ...shown } = S;
   const key = view + JSON.stringify(shown);
   if (key === drawn && !force) return;
   if (!force && view === "settings" && document.activeElement && document.activeElement.type === "text") return;
@@ -327,6 +466,17 @@ async function listen() {
 }
 
 $("pause").addEventListener("click", () => send("POST", S.status === "paused" ? "/api/resume" : "/api/pause"));
-$("settings").addEventListener("click", () => go(view === "settings" ? "home" : "settings"));
+$("settings").addEventListener("click", () => {
+  if (view === "settings") return go(back);
+  back = view;
+  go("settings");
+});
+$("tab-home").addEventListener("click", () => view !== "home" && go("home"));
+$("tab-library").addEventListener("click", () => view !== "library" && go("library"));
+$("main").addEventListener("scroll", fill, { passive: true });
+addEventListener("resize", fill);
+addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "f" && view === "library") { e.preventDefault(); $("search").select(); }
+});
 send("POST", "/api/verify");
 listen();

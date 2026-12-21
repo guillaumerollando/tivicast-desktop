@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 )
 
@@ -103,6 +104,45 @@ func TestFenetre(t *testing.T) {
 	}
 	if st = get(t, c, ""); st.Name != "Salon" || st.Lang != "en" {
 		t.Error(st.Name, st.Lang)
+	}
+}
+
+func TestCollection(t *testing.T) {
+	s, c, _ := start(t)
+	var opened string
+	s.Open = func(f string) error { opened = f; return nil }
+	films := t.TempDir()
+	film := filepath.Join(films, "Un film.mkv")
+	if err := os.WriteFile(film, []byte("pas une vraie vidéo"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-time.Hour)
+	_ = os.Chtimes(film, old, old)
+	if err := s.Engine.AddFolder(films); err != nil {
+		t.Fatal(err)
+	}
+	st := get(t, c, "")
+	for len(st.Folders) == 0 || st.Folders[0].Items == 0 {
+		st = get(t, c, "?after="+strconv.FormatInt(st.Version, 10))
+	}
+	code, body := send(t, c, "GET", "/api/catalog", "")
+	var p catalog.Page
+	if err := json.Unmarshal([]byte(body), &p); err != nil || code != 200 || !p.Full || len(p.Items) != 1 || p.Seq < 1 {
+		t.Fatal(code, body)
+	}
+	if _, body = send(t, c, "GET", "/api/catalog?epoch="+p.Epoch+"&since="+strconv.FormatInt(p.Seq, 10), ""); !strings.Contains(body, `"items":[]`) {
+		t.Error("rien n'a changé :", body)
+	}
+	if code, _ := send(t, c, "POST", "/api/watch/"+p.Items[0].ID, ""); code != 204 || opened != film {
+		t.Error(code, opened)
+	}
+	for _, id := range []string{"inconnu", "..%2F..%2Fetc%2Fpasswd"} {
+		if code, _ := send(t, c, "POST", "/api/watch/"+id, ""); code != 404 {
+			t.Error(id, code)
+		}
+		if code, _ := send(t, c, "GET", "/api/thumbs/"+id, ""); code != 404 {
+			t.Error(id, code)
+		}
 	}
 }
 
