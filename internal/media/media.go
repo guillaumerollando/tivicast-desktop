@@ -62,7 +62,12 @@ func (g *Grant) served() string {
 func (g *Grant) Title() string { return path.Base(g.Path) }
 
 // URLPath est l'adresse du lien, sans l'hôte. Le nom est là pour les télés qui regardent l'extension.
-func (g *Grant) URLPath() string { return "/m/" + g.Token + "/" + url.PathEscape(g.Title()) }
+func (g *Grant) URLPath() string {
+	if g.TV { // comme le relais du téléphone : un nom court, sans accents ni espaces, que tous les lecteurs des télés lisent
+		return "/m/" + g.Token + "/media" + strings.ToLower(path.Ext(g.Path))
+	}
+	return "/m/" + g.Token + "/" + url.PathEscape(g.Title())
+}
 
 type stream struct {
 	g      *Grant
@@ -239,7 +244,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	h.Set("Content-Type", g.served())
 	h.Set("Server", "Tivicast UPnP/1.0 DLNADOC/1.50")
-	h.Set("ETag", fmt.Sprintf(`"%x-%x"`, info.Size(), info.ModTime().UnixNano()))
+	modified := info.ModTime()
+	if g.TV {
+		// Réponse simple, comme le relais du téléphone que les télés lisent : une liaison par demande, sans
+		// validation de cache.
+		h.Set("Connection", "close")
+		modified = time.Time{}
+	} else {
+		h.Set("ETag", fmt.Sprintf(`"%x-%x"`, info.Size(), info.ModTime().UnixNano()))
+	}
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Content-Type-Options", "nosniff")
 	// Mêmes en-têtes que le relais du téléphone : avance rapide possible, lecture en continu. Écrits tels quels, car
@@ -250,7 +263,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h["CaptionInfo.sec"] = []string{g.Subtitle}
 	}
 	if r.Method == http.MethodHead {
-		http.ServeContent(w, r, "", info.ModTime(), f)
+		http.ServeContent(w, r, "", modified, f)
 		return
 	}
 	rc := http.NewResponseController(w)
@@ -279,7 +292,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.ServeContent(w, r, "", info.ModTime(), body)
+	http.ServeContent(w, r, "", modified, body)
 }
 
 // counted note l'heure de chaque lecture, pour savoir si la télé lit encore.

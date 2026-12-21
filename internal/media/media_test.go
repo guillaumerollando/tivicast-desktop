@@ -183,3 +183,16 @@ func TestNomDuFormatPourLaTele(t *testing.T) {
 		t.Fatal(res.Header.Get("Content-Type"))
 	}
 }
+
+// Pour une télé : nom court et réponse simple, comme le relais du téléphone que les télés lisent.
+func TestLienPourLaTele(t *testing.T) {
+	s, h, root := setup(t, 10)
+	g := s.Grant(&Grant{Root: root, Path: film, Mime: "video/x-matroska", Device: "tel", Video: true, TV: true})
+	if !strings.HasSuffix(g.URLPath(), "/media.mkv") {
+		t.Fatal(g.URLPath())
+	}
+	res, b := get(t, "GET", h.URL+g.URLPath(), "")
+	if res.StatusCode != 200 || len(b) != 10 || !res.Close || res.Header.Get("Last-Modified") != "" || res.Header.Get("ETag") != "" {
+		t.Fatal(res.StatusCode, len(b), res.Close, res.Header)
+	}
+}
