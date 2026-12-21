@@ -244,11 +244,14 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		answer(w, out)
 	})
 	mux.HandleFunc("POST /api/channels/{id}/watch", func(w http.ResponseWriter, r *http.Request) {
-		out, err := s.watchChannel(r.Context(), r.PathValue("id"))
+		id := r.PathValue("id")
+		out, err := s.watchChannel(r.Context(), id)
 		if err != nil {
 			fail(w, err)
 			return
 		}
+		e.Channels.Watched(id, e.Config.Get().Devices) // « Chaînes » de l'accueil : les dernières regardées
+		e.Touch()
 		answer(w, out)
 	})
 	mux.HandleFunc("GET /api/history", func(w http.ResponseWriter, _ *http.Request) {

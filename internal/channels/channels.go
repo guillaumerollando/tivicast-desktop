@@ -38,6 +38,7 @@ type Channel struct {
 	Group   string            `json:"group,omitempty"`
 	Page    string            `json:"page,omitempty"` // chaîne d'un site : sa page, à ouvrir dans le navigateur
 	Fav     bool              `json:"fav,omitempty"`
+	Seen    int64             `json:"seen,omitempty"` // regardée pour la dernière fois (millisecondes), sur un téléphone ou ici
 	Headers map[string]string `json:"headers,omitempty"`
 }
 
@@ -70,6 +71,7 @@ type Store struct {
 	rev    int64
 	merged []Channel
 	byID   map[string]Channel
+	seen   map[string]int64 // chaînes regardées sur ce PC, par adresse
 	missed map[string]time.Time // logos introuvables, à ne pas redemander tout de suite
 	slots  chan struct{}
 	shrink sync.Mutex
@@ -88,9 +90,33 @@ func Open(dir string, devices []config.Device) *Store {
 			s.lists[d.ID] = l
 		}
 	}
+	if b, err := os.ReadFile(filepath.Join(s.dir, seenFile)); err == nil {
+		_ = json.Unmarshal(b, &s.seen)
+	}
 	s.merge(devices)
 	s.prune()
 	return s
+}
+
+// seenFile garde les chaînes regardées sur ce PC.
+const seenFile = "vues.json"
+
+// Watched note qu'une chaîne vient d'être regardée ici.
+func (s *Store) Watched(id string, devices []config.Device) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.byID[id]
+	if !ok {
+		return
+	}
+	if s.seen == nil {
+		s.seen = map[string]int64{}
+	}
+	s.seen[c.URL] = time.Now().UnixMilli()
+	if b, err := json.Marshal(s.seen); err == nil && os.MkdirAll(s.dir, 0o700) == nil {
+		_ = config.WriteFile(filepath.Join(s.dir, seenFile), b)
+	}
+	s.merge(devices)
 }
 
 func (s *Store) file(device string) string { return filepath.Join(s.dir, device+".json") }
@@ -153,11 +179,15 @@ func (s *Store) merge(devices []config.Device) {
 		for _, c := range l.Channels {
 			if i, seen := at[c.URL]; seen {
 				all[i].Fav = all[i].Fav || c.Fav
+				all[i].Seen = max(all[i].Seen, c.Seen)
 				continue
 			}
 			at[c.URL] = len(all)
 			all = append(all, c)
 		}
+	}
+	for i := range all {
+		all[i].Seen = max(all[i].Seen, s.seen[all[i].URL])
 	}
 	s.lists, s.byID = lists, map[string]Channel{}
 	s.merged = make([]Channel, 0, len(all))
@@ -181,7 +211,7 @@ func (s *Store) prune() {
 	files, _ := os.ReadDir(s.dir)
 	for _, f := range files {
 		id, isList := strings.CutSuffix(f.Name(), ".json")
-		if _, here := s.lists[id]; !f.IsDir() && !(isList && here) {
+		if _, here := s.lists[id]; !f.IsDir() && !(isList && here) && f.Name() != seenFile {
 			_ = os.Remove(filepath.Join(s.dir, f.Name()))
 		}
 	}

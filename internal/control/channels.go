@@ -25,6 +25,7 @@ type shownChannel struct {
 	Group string `json:"group,omitempty"`
 	Logo  bool   `json:"logo,omitempty"`
 	Fav   bool   `json:"fav,omitempty"`
+	Seen  int64  `json:"seen,omitempty"`
 }
 
 func (s *Server) channelRoutes(mux *http.ServeMux) {
@@ -32,7 +33,7 @@ func (s *Server) channelRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, _ *http.Request) {
 		out := []shownChannel{}
 		for _, c := range store.All() {
-			out = append(out, shownChannel{c.ID(), c.Name, c.Group, c.Logo != "", c.Fav})
+			out = append(out, shownChannel{c.ID(), c.Name, c.Group, c.Logo != "", c.Fav, c.Seen})
 		}
 		answer(w, out)
 	})
