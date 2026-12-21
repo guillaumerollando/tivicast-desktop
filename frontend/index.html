@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tivicast</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="" width="36" height="36">
+  <h1 id="title"></h1>
+  <span id="status" role="status"></span>
+  <span class="grow"></span>
+  <button id="pause" class="quiet" hidden></button>
+  <button id="settings" class="quiet" hidden></button>
+</header>
+<p id="notice" role="alert" hidden></p>
+<main id="main"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
