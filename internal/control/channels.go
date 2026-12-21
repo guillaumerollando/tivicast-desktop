@@ -1,14 +1,18 @@
 package control
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"os"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/channels"
+	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 )
+
+var channelDown = &apierr.Error{Status: http.StatusBadGateway, Code: "chaine_muette", Message: "Le serveur de cette chaîne ne répond pas."}
 
 // shownChannel : ce que la fenêtre sait d'une chaîne. Pas son adresse : elle peut contenir un mot de passe.
 type shownChannel struct {
@@ -46,7 +50,7 @@ func (s *Server) channelRoutes(mux *http.ServeMux) {
 		_, _ = w.Write(b)
 	})
 	mux.HandleFunc("POST /api/channels/{id}/watch", func(w http.ResponseWriter, r *http.Request) {
-		name, err := s.watchChannel(r.PathValue("id"))
+		name, err := s.watchChannel(r.Context(), r.PathValue("id"))
 		if err != nil {
 			if apierr.From(err) == apierr.Internal {
 				s.Engine.Log.Error("chaîne impossible à ouvrir", "err", err)
@@ -58,7 +62,7 @@ func (s *Server) channelRoutes(mux *http.ServeMux) {
 	})
 }
 
-func (s *Server) watchChannel(id string) (string, error) {
+func (s *Server) watchChannel(ctx context.Context, id string) (string, error) {
 	c, ok := s.Engine.Channels.Find(id)
 	if !ok {
 		return "", apierr.NotFound
@@ -70,11 +74,14 @@ func (s *Server) watchChannel(id string) (string, error) {
 		}
 		return "", browse(c.Page)
 	}
+	if !relay.Alive(ctx, c.URL, c.Headers) {
+		return "", channelDown
+	}
 	stream := s.Stream
 	if stream == nil {
 		stream = system.PlayStream
 	}
-	name, err := stream(s.Engine.Config.Get().Player, c.URL, c.Headers)
+	name, err := stream(s.Engine.Config.Get().Player, c.URL, c.Headers, s.relay.Open)
 	if errors.Is(err, system.ErrNoPlayer) {
 		err = noPlayer
 	}

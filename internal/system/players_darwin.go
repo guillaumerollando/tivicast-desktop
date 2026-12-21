@@ -54,10 +54,15 @@ func PlayVideo(id, file, mime string) (string, error) {
 }
 
 // PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
-func PlayStream(id, address string, _ map[string]string) (string, error) {
+func PlayStream(id, address string, headers map[string]string, relay Relay) (string, error) {
 	p, err := streamPlayer(Players(), id)
 	if err != nil {
 		return "", err
+	}
+	if len(headers) > 0 { // « open » ne transmet pas d'options au lecteur
+		if address, err = relay(address, headers, false); err != nil {
+			return "", err
+		}
 	}
 	return p.Name, exec.Command("/usr/bin/open", "-a", p.ID, address).Run()
 }

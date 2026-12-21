@@ -26,3 +26,22 @@ func TestChaineDansUnLecteur(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestRelaisNecessaire(t *testing.T) {
+	h := map[string]string{"Referer": "https://a.test/"}
+	for _, c := range []struct {
+		player, address string
+		headers         map[string]string
+		want            bool
+	}{
+		{"/snap/bin/vlc --started-from-file %U", "https://a.test/x", nil, true},
+		{"/snap/bin/vlc %U", "udp://239.0.0.1:1234", nil, false},
+		{"/usr/bin/vlc %U", "https://a.test/x", h, false},
+		{"/usr/bin/totem %U", "https://a.test/x", nil, false},
+		{"/usr/bin/totem %U", "https://a.test/x", h, true},
+	} {
+		if needsRelay(c.player, c.address, c.headers) != c.want {
+			t.Error(c)
+		}
+	}
+}

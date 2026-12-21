@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"syscall"
 )
 
 type launcher struct {
@@ -191,20 +193,51 @@ func fill(line, file, uri string) []string {
 }
 
 // PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
-func PlayStream(id, address string, headers map[string]string) (string, error) {
+func PlayStream(id, address string, headers map[string]string, relay Relay) (string, error) {
 	l, ok := choose(launchers(), id, "video/mp4", usual)
 	if !ok {
 		return "", ErrNoPlayer
 	}
-	extra := streamArgs(l.Name+" "+l.exec, address, headers)
+	extra := []string{}
+	if needsRelay(l.exec, address, headers) {
+		local, err := relay(address, headers, snapVLC(l.exec))
+		if err != nil {
+			return "", err
+		}
+		address = local
+		if snapVLC(l.exec) {
+			extra = snapArgs
+		}
+	} else {
+		extra = streamArgs(l.Name+" "+l.exec, address, headers)[1:]
+	}
 	args := fill(l.exec, address, address)
 	if len(args) == 0 {
 		return "", ErrNoPlayer
 	}
-	c := exec.Command(args[0], append(args[1:], extra[1:]...)...)
+	playing.Lock()
+	defer playing.Unlock()
+	if playing.old != nil { // une chaîne remplace la précédente : pas deux sons à la fois
+		_ = playing.old.Signal(syscall.SIGTERM)
+	}
+	c := exec.Command(args[0], append(args[1:], extra...)...)
 	if err := c.Start(); err != nil {
 		return "", err
 	}
-	go func() { _ = c.Wait() }()
+	playing.old = c.Process
+	go func() {
+		_ = c.Wait()
+		playing.Lock()
+		defer playing.Unlock()
+		if playing.old == c.Process {
+			playing.old = nil
+		}
+	}()
 	return l.Name, nil
+}
+
+// playing : le lecteur ouvert pour la dernière chaîne, tant qu'il tourne.
+var playing struct {
+	sync.Mutex
+	old *os.Process
 }

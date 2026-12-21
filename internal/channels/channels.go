@@ -3,11 +3,16 @@
 package channels
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	"image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -18,6 +23,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/image/draw"
+	_ "golang.org/x/image/webp"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 )
@@ -48,6 +56,9 @@ type List struct {
 const (
 	maxChannels = 50000
 	maxLogo     = 2 << 20
+	maxPixels   = 50_000_000
+	logoSize    = 256     // plus grand côté d'un logo gardé
+	logoExt     = ".png2" // les logos gardés par une version d'avant, en grand, s'effacent tout seuls
 	retryLogo   = time.Hour
 )
 
@@ -61,6 +72,7 @@ type Store struct {
 	byID   map[string]Channel
 	missed map[string]time.Time // logos introuvables, à ne pas redemander tout de suite
 	slots  chan struct{}
+	shrink sync.Mutex
 	client *http.Client
 }
 
@@ -164,7 +176,7 @@ func (s *Store) merge(devices []config.Device) {
 func (s *Store) prune() {
 	keep := map[string]bool{}
 	for _, c := range s.merged {
-		keep[c.ID()] = true
+		keep[c.ID()+logoExt] = true
 	}
 	files, _ := os.ReadDir(s.dir)
 	for _, f := range files {
@@ -251,7 +263,7 @@ func (s *Store) Logo(ctx context.Context, id string) (string, error) {
 	if !ok || c.Logo == "" {
 		return "", errNoLogo
 	}
-	file := filepath.Join(s.dir, "logos", id)
+	file := filepath.Join(s.dir, "logos", id+logoExt)
 	if _, err := os.Stat(file); err == nil {
 		return file, nil
 	}
@@ -279,7 +291,40 @@ func (s *Store) Logo(ctx context.Context, id string) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return "", err
 	}
+	s.shrink.Lock() // un seul grand logo ouvert à la fois
+	b = small(b)
+	s.shrink.Unlock()
+	if b == nil {
+		s.mu.Lock()
+		s.missed[c.Logo] = time.Now()
+		s.mu.Unlock()
+		return "", errNoLogo
+	}
 	return file, config.WriteFile(file, b)
+}
+
+// small ramène un logo à la taille où il est montré : certains font des dizaines de millions de pixels, et la fenêtre se
+// figeait en les ouvrant pendant le défilement. Un dessin (SVG) ou un format inconnu reste tel quel.
+func small(b []byte) []byte {
+	c, _, err := image.DecodeConfig(bytes.NewReader(b))
+	if err != nil || c.Width < 1 || c.Height < 1 || c.Width <= logoSize && c.Height <= logoSize {
+		return b
+	}
+	if c.Width*c.Height > maxPixels {
+		return nil
+	}
+	img, _, err := image.Decode(bytes.NewReader(b))
+	if err != nil {
+		return b
+	}
+	k := float64(logoSize) / float64(max(c.Width, c.Height))
+	out := image.NewNRGBA(image.Rect(0, 0, max(1, int(float64(c.Width)*k)), max(1, int(float64(c.Height)*k))))
+	draw.CatmullRom.Scale(out, out.Bounds(), img, img.Bounds(), draw.Src, nil)
+	var w bytes.Buffer
+	if png.Encode(&w, out) != nil {
+		return b
+	}
+	return w.Bytes()
 }
 
 func (s *Store) fetch(ctx context.Context, u string) ([]byte, error) {

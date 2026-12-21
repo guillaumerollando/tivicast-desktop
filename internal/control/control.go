@@ -20,6 +20,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 	"github.com/rollandostudio/tivicast-desktop/internal/lang"
+	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/thumbs"
@@ -44,7 +45,7 @@ type Server struct {
 	// Open ouvre une vidéo dans un lecteur et rend son nom ; system.PlayVideo si rien n'est donné.
 	Open func(player, file, mime string) (string, error)
 	// Stream ouvre une chaîne dans un lecteur, Browse une page dans le navigateur ; ceux de system si rien n'est donné.
-	Stream func(player, address string, headers map[string]string) (string, error)
+	Stream func(player, address string, headers map[string]string, relay system.Relay) (string, error)
 	Browse func(address string) error
 	// Reveal montre un fichier ou un dossier ; system.Reveal si rien n'est donné.
 	Reveal func(path string, dir bool) error
@@ -54,6 +55,7 @@ type Server struct {
 	srv      *http.Server
 	thumbs   *thumbs.Store
 	titles   *titles.Store
+	relay    relay.Relay
 }
 
 // socket : le dossier de session s'il existe (Linux), sinon le dossier de données. Les deux sont réservés à l'utilisateur.

@@ -1,7 +1,15 @@
 "use strict";
 // « Chaînes » : les chaînes de télé du téléphone, reçues toutes seules. Les favorites d'abord ; un clic lance la chaîne.
 
+const STEP = 24; // cartes ajoutées à la fois : assez peu pour ne pas gêner le défilement
 const C = { key: "", all: [], list: [], query: "", group: "", shown: 0, root: null, grid: null, timer: 0, busy: false };
+
+// Les listes de chaînes nomment leurs catégories en anglais, à peu près toujours les mêmes : elles s'affichent dans la langue choisie.
+const GROUPS = { cars: "auto", classics: "classic", undefined: "other", "": "", legislative: "politics", sport: "sports", movie: "movies", religion: "religious", shopping: "shop", outdoors: "outdoor", children: "kids", tv: "general" };
+const channelGroups = c => [...new Set((c.group || "").split(";").map(g => {
+  const k = g.trim().toLowerCase(), id = Object.hasOwn(GROUPS, k) ? GROUPS[k] : k;
+  return Object.hasOwn(T.channelGroups, id) ? T.channelGroups[id] : Object.hasOwn(T.genres, id) ? T.genres[id] : g.trim();
+}).filter(Boolean))];
 
 async function loadChannels() {
   if (C.busy) return;
@@ -10,7 +18,7 @@ async function loadChannels() {
     while (view === "channels" && C.key !== S.channelsKey) {
       const key = S.channelsKey, r = await fetch("/api/channels");
       if (!r.ok) throw new Error(r.status);
-      C.all = (await r.json()).map(c => ({ ...c, groups: (c.group || "").split(";").map(g => g.trim()).filter(Boolean), search: fold(c.name) }));
+      C.all = (await r.json()).map(c => ({ ...c, groups: channelGroups(c), search: fold(c.name) }));
       C.key = key;
       if (view === "channels") arrangeChannels(true);
     }
@@ -22,6 +30,7 @@ async function loadChannels() {
 }
 
 async function watchChannel(c) {
+  toast(T.opening(c.name)); // le serveur de la chaîne peut mettre quelques secondes à répondre
   const r = await send("POST", "/api/channels/" + c.id + "/watch", undefined, { lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc) });
   if (r) toast(r.player ? T.openingIn(c.name, r.player) : T.opening(c.name));
 }
@@ -87,8 +96,8 @@ function arrangeChannels(keep) {
 }
 
 function moreChannels() {
-  C.grid.append(...C.list.slice(C.shown, C.shown + BATCH).map(channelCard));
-  C.shown = Math.min(C.shown + BATCH, C.list.length);
+  C.grid.append(...C.list.slice(C.shown, C.shown + STEP).map(channelCard));
+  C.shown = Math.min(C.shown + STEP, C.list.length);
 }
 
 function fillChannels() {
@@ -99,6 +108,7 @@ function fillChannels() {
 function renderChannels(force) {
   if (force || drawn !== "channels" + S.lang) {
     drawn = "channels" + S.lang;
+    for (const c of C.all) c.groups = channelGroups(c);
     const search = el("input", { type: "search", id: "search", placeholder: T.searchChannel, value: C.query, oninput: () => {
       clearTimeout(C.timer);
       C.timer = setTimeout(() => { C.query = search.value.trim(); arrangeChannels(); }, 120);

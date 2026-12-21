@@ -28,7 +28,8 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/media` | Vidéo en HTTP par lien temporaire, avance rapide, en-têtes DLNA |
 | `internal/lang` | Les phrases du programme en 23 langues, celles de l'appli mobile ; un test vérifie qu'il n'en manque aucune |
 | `internal/thumbs` | Miniatures : affiche à côté du film, sinon `ffmpeg` déjà installé ou le système ; une à la fois, puis gardées |
-| `internal/channels` | Chaînes de télé reçues des téléphones, une liste par téléphone, et leurs logos |
+| `internal/channels` | Chaînes de télé reçues des téléphones, une liste par téléphone, et leurs logos (réduits à 256 px : certains pèsent des dizaines de Mo une fois ouverts) |
+| `internal/relay` | Adresse locale (127.0.0.1, clé au hasard) qui donne une chaîne au lecteur : en-têtes, HTTPS, une seule qualité |
 | `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
 | `internal/netx` | Filtre des adresses, annonce mDNS, changement de réseau |
@@ -62,6 +63,8 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   contenir les identifiants d'un abonnement : fichier réservé à l'utilisateur, jamais dans le journal ni dans la page (qui
   ne connaît qu'un identifiant), effacé quand le téléphone est retiré. Le programme par défaut n'est jamais utilisé pour
   les ouvrir : pour une adresse, ce serait le navigateur. Une chaîne venue d'un site ouvre sa page.
+  VLC installé par « snap » (Ubuntu) : AppArmor lui refuse ses propres connexions. La chaîne passe alors par `internal/relay`, dans
+  une fenêtre VLC à part (`:demux=avformat`). Avant d'ouvrir un lecteur, on vérifie que la chaîne répond.
 - **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
 
 ## Pas encore fait
