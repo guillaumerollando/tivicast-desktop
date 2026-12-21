@@ -1,0 +1,301 @@
+openapi: 3.1.0
+info:
+  title: Tivicast pour PC
+  version: "1"
+  license: { name: GPL-3.0-only, identifier: GPL-3.0-only }
+  description: |
+    Contrat unique entre l'ordinateur et les applis Tivicast (Android et iPhone). Un test du dépôt vérifie que le
+    programme et ce fichier disent la même chose.
+
+    ## Trouver le PC
+    Annonce mDNS `_tivicast-pc._tcp`, domaine `local.`. Champs TXT : `v` (version du protocole), `id` (identifiant du PC),
+    `n` (nom à afficher), `p` (port des commandes). Le nom technique de l'annonce ne doit pas être montré.
+    Sur iPhone, `_tivicast-pc._tcp` est à ajouter à `NSBonjourServices`.
+
+    ## Deux accès
+    - **Commandes** (HTTPS, port annoncé, 47632 en général) : tout ce qui est décrit ici, sauf `/m/…`.
+    - **Vidéo** (HTTP simple, autre port) : seulement `/m/{jeton}/{nom}`, d'après l'adresse donnée par `POST /v1/play`.
+
+    Le certificat est fait par le PC. L'appli n'accepte que celui dont l'empreinte (SHA-256 du certificat au format DER)
+    est celle enregistrée à l'appairage. Elle ne vérifie ni le nom, ni la date, ni l'autorité. HTTP/1.1.
+
+    ## Relier un téléphone
+    **Par le QR code**, lu par l'appareil photo du téléphone :
+    `tivicast://pair?v=1&id=<PC>&n=<nom>&a=<ip>,<ip>&p=<port>&f=<empreinte>&s=<secret>`
+    1. essayer les adresses `a` en même temps, garder la première qui répond avec le bon certificat (`f`, base64url sans `=`) ;
+    2. `POST /v1/pair` avec `name`, `platform`, `installId` et `secret` ;
+    3. garder `pc`, `device`, `key`, l'empreinte et la dernière adresse qui a marché.
+
+    **Par le code tapé** (secours, 8 caractères, tirets et minuscules acceptés à la saisie). Le PC est trouvé par mDNS :
+    1. se connecter en notant l'empreinte `F` (32 octets) du certificat reçu, sans lui faire confiance ;
+    2. `K = PBKDF2-HMAC-SHA256(mot de passe = code en majuscules sans tiret, sel = "tivicast-pair-v1" || F, 100000 tours, 32 octets)` ;
+    3. `nonce` = au moins 16 caractères aléatoires (base64url) ;
+       `proof = base64url(HMAC-SHA256(K, "phone|" || nonce))`, sans `=` ;
+    4. `POST /v1/pair` avec `nonce` et `proof` (jamais le code lui-même) ;
+    5. **vérifier** que `proof` dans la réponse vaut `base64url(HMAC-SHA256(K, "pc|" || nonce))`. Sinon, ne rien
+       enregistrer : ce n'est pas le bon PC.
+
+    Un code vaut 5 minutes, sert une seule fois, et 5 erreurs le retirent.
+
+    ## Rester à jour
+    Chaque changement porte un numéro (`seq`) qui ne fait que monter, le même pour le catalogue et les événements.
+    L'appli garde `epoch` et `seq` de sa dernière lecture de `/v1/catalog`, et redemande `?epoch=…&since=…`.
+    - `full: true` : remplacer toute la liste. `full: false` : ajouter ou remplacer `items`, retirer `removed`.
+    - Dans tous les cas, `folders` est complet : les vidéos d'un dossier absent de la liste sont à retirer.
+    - Un dossier `available: false` (disque débranché) garde ses vidéos : les montrer grisées, sans les oublier.
+
+    ## Adresse d'un film
+    Garder `tivicast-pc://<id du PC>/<id de la vidéo>` pour l'historique, « vu » et la reprise. Le lien rendu par
+    `/v1/play` est temporaire et ne doit jamais être enregistré. L'identifiant d'une vidéo renommée ou déplacée dans le
+    même dossier partagé ne change pas.
+
+    ## Délais
+    5 s pour joindre le PC, 15 s pour une réponse. Ensuite : essayer les autres adresses connues, puis mDNS, puis
+    `pc_injoignable` (code propre à l'appli : le PC est éteint, en veille, ou bloqué par son pare-feu).
+
+    ## Compatibilité
+    L'appli envoie `Tivicast-Api: 1`. Elle ignore les champs, les événements et les `features` qu'elle ne connaît pas. Si
+    `minApi` dépasse sa version, elle demande sa mise à jour ; si `api` est plus petit que ce qu'il lui faut, celle du PC.
+servers:
+  - url: https://{adresse}:{port}
+    variables:
+      adresse: { default: 192.168.1.10 }
+      port: { default: "47632" }
+security: [{ appareil: [] }]
+paths:
+  /v1/info:
+    get:
+      operationId: info
+      summary: Qui est ce PC, et que sait-il faire
+      security: []
+      responses:
+        "200":
+          description: Toujours possible, même sans être relié et même en pause.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Info" } } }
+  /v1/pair:
+    post:
+      operationId: pair
+      summary: Relier un téléphone
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PairRequest" } } }
+      responses:
+        "200":
+          description: Téléphone relié. `key` n'est donnée qu'une fois.
+          content: { application/json: { schema: { $ref: "#/components/schemas/PairReply" } } }
+        default: { $ref: "#/components/responses/Erreur" }
+    delete:
+      operationId: unpair
+      summary: Se retirer soi-même (« Oublier ce PC » dans l'appli)
+      responses:
+        "204": { description: Retiré. La clé et les liens ne valent plus rien. }
+        default: { $ref: "#/components/responses/Erreur" }
+  /v1/catalog:
+    get:
+      operationId: catalog
+      summary: Le catalogue complet, ou seulement ce qui a changé
+      parameters:
+        - { name: epoch, in: query, schema: { type: string }, description: Valeur reçue la dernière fois. }
+        - { name: since, in: query, schema: { type: integer, format: int64 }, description: Dernier `seq` reçu avec un catalogue. }
+      responses:
+        "200":
+          description: Compressé (gzip) si l'appli l'accepte.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Catalog" } } }
+        default: { $ref: "#/components/responses/Erreur" }
+  /v1/play:
+    post:
+      operationId: play
+      summary: Créer le lien temporaire d'une vidéo et de ses sous-titres
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [id], properties: { id: { type: string } } }
+      responses:
+        "200":
+          description: À donner à la télé ou au lecteur du téléphone. Un lien frais à chaque lecture.
+          content: { application/json: { schema: { $ref: "#/components/schemas/PlayReply" } } }
+        default: { $ref: "#/components/responses/Erreur" }
+  /v1/events:
+    get:
+      operationId: events
+      summary: Événements en direct (WebSocket)
+      description: |
+        À ouvrir quand l'appli est à l'écran, à fermer sinon. Un message texte par événement (schéma `Event`).
+        Le premier est toujours `hello`. Avec `since`, les événements manqués suivent, ou un `resync` s'ils sont perdus.
+        Après une coupure : se reconnecter (1 s, 2 s, 5 s, puis toutes les 15 s) et relire le catalogue avec `since`.
+        Fermeture 4001 : appareil retiré, ne pas se reconnecter.
+      parameters:
+        - { name: since, in: query, schema: { type: integer, format: int64 }, description: Dernier `seq` d'événement reçu. }
+      responses:
+        "101": { description: WebSocket ouvert. }
+        default: { $ref: "#/components/responses/Erreur" }
+  /m/{jeton}/{nom}:
+    servers: [{ url: "http://{adresse}:{port}", variables: { adresse: { default: 192.168.1.10 }, port: { default: "47633" } } }]
+    parameters:
+      - { name: jeton, in: path, required: true, schema: { type: string } }
+      - { name: nom, in: path, required: true, schema: { type: string }, description: Seulement pour les télés qui regardent l'extension. }
+    get:
+      operationId: media
+      summary: La vidéo ou les sous-titres (HTTP simple, aussi en HEAD)
+      security: []
+      parameters:
+        - { name: Range, in: header, schema: { type: string }, description: "Avance rapide, par exemple `bytes=1000-`." }
+      responses:
+        "200": { description: Le fichier entier, avec les en-têtes DLNA. }
+        "206": { description: Le morceau demandé. }
+        "404": { description: Lien inconnu, expiré ou coupé, ou fichier disparu. Redemander un lien avec `/v1/play`. }
+        "416": { description: Morceau en dehors du fichier. }
+components:
+  securitySchemes:
+    appareil:
+      type: http
+      scheme: bearer
+      description: "`Authorization: Bearer <device>.<key>`, valeurs reçues à l'appairage."
+  responses:
+    Erreur:
+      description: Erreur à code stable, à traduire par l'appli en une phrase et une action.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Info:
+      type: object
+      required: [id, name, os, api, minApi, pairing, features]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        os: { type: string, examples: [windows, linux, darwin] }
+        api: { type: integer, description: Version du protocole de ce PC. }
+        minApi: { type: integer, description: Plus ancienne version d'appli acceptée. }
+        pairing: { type: boolean, description: Un code est affiché en ce moment. }
+        features:
+          type: array
+          description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
+          items: { type: string, examples: [catalog, play, events] }
+    PairRequest:
+      type: object
+      required: [name]
+      description: Soit `secret` (QR code), soit `nonce` et `proof` (code tapé).
+      properties:
+        name: { type: string, maxLength: 60, description: Nom du téléphone montré sur le PC. }
+        platform: { type: string, examples: [android, ios] }
+        installId: { type: string, maxLength: 64, description: Identifiant aléatoire de l'installation, pour remplacer l'ancienne entrée du même téléphone. }
+        secret: { type: string }
+        nonce: { type: string, minLength: 16, maxLength: 128 }
+        proof: { type: string }
+    PairReply:
+      type: object
+      required: [device, key, pc, name]
+      properties:
+        device: { type: string }
+        key: { type: string, description: À garder dans le coffre du téléphone (Keystore, Trousseau). }
+        proof: { type: string, description: Preuve du PC, seulement pour le code tapé. À vérifier. }
+        pc: { type: string }
+        name: { type: string }
+    Catalog:
+      type: object
+      required: [epoch, seq, full, folders, items, removed]
+      properties:
+        epoch: { type: string }
+        seq: { type: integer, format: int64 }
+        full: { type: boolean }
+        folders: { type: array, items: { $ref: "#/components/schemas/Folder" } }
+        items: { type: array, items: { $ref: "#/components/schemas/Item" } }
+        removed: { type: array, items: { type: string }, description: Identifiants des vidéos disparues. }
+    Folder:
+      type: object
+      required: [id, name, available, scanning, writable, items]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        available: { type: boolean }
+        scanning: { type: boolean, description: Lecture en cours sur le PC. La liste peut être incomplète. }
+        code: { type: string, description: "Si `available` est faux : `disque_absent`, `dossier_introuvable` ou `acces_refuse`." }
+        writable: { type: boolean, description: Toujours faux en V1. }
+        items: { type: integer }
+    Item:
+      type: object
+      required: [id, folder, path, kind, mime, size, modified, seq]
+      properties:
+        id: { type: string, description: Stable. }
+        folder: { type: string }
+        path: { type: string, description: "Depuis le dossier partagé, avec des `/`. Le nom est la dernière partie.", examples: ["Séries/Dark/Dark.S01E01.mkv"] }
+        kind: { type: string, examples: [video] }
+        mime: { type: string }
+        size: { type: integer, format: int64 }
+        modified: { type: integer, format: int64, description: Millisecondes depuis 1970. }
+        subtitles:
+          type: array
+          items:
+            type: object
+            required: [path]
+            properties: { path: { type: string }, lang: { type: string, description: "Telle qu'écrite dans le nom : `fr`, `en.forced`…" } }
+        seq: { type: integer, format: int64 }
+    PlayReply:
+      type: object
+      required: [url, mime, size, expires, subtitles]
+      properties:
+        url: { type: string }
+        mime: { type: string }
+        size: { type: integer, format: int64 }
+        expires: { type: integer, format: int64, description: Millisecondes depuis 1970 (12 h). }
+        subtitles:
+          type: array
+          items:
+            type: object
+            required: [url, mime]
+            properties: { url: { type: string }, mime: { type: string }, lang: { type: string } }
+    Event:
+      type: object
+      required: [seq, type, time]
+      properties:
+        seq: { type: integer, format: int64 }
+        type:
+          type: string
+          enum:
+            - hello              # début : `epoch`, `paused`, et `seq` actuel
+            - resync             # événements perdus : relire le catalogue
+            - catalog_changed    # `folder` : relire avec /v1/catalog?since=…
+            - folder_added
+            - folder_removed
+            - folder_unavailable # `folder`, `code`
+            - folder_available
+            - sharing_paused     # liens et lectures coupés
+            - sharing_resumed
+            - device_removed     # ce téléphone n'est plus relié
+            - pc_sleeping
+            - pc_stopping
+        time: { type: integer, format: int64 }
+        folder: { type: string }
+        code: { type: string }
+        epoch: { type: string }
+        paused: { type: boolean }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - demande_invalide
+                - appareil_inconnu
+                - appareil_retire
+                - appairage_ferme
+                - appairage_expire
+                - code_incorrect
+                - trop_d_essais
+                - introuvable
+                - fichier_introuvable
+                - dossier_introuvable
+                - disque_absent
+                - acces_refuse
+                - partage_en_pause
+                - version_trop_ancienne
+                - dossier_deja_partage
+                - dossier_trop_large
+                - erreur_interne
+            message: { type: string, description: Pour le journal. Ne pas le montrer tel quel. }

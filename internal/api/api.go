@@ -1,0 +1,364 @@
+// Package api : les commandes de l'appli, en HTTPS. Le contrat est dans openapi.yaml ; un test vérifie que les deux
+// disent la même chose.
+package api
+
+import (
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
+	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
+	"github.com/rollandostudio/tivicast-desktop/internal/config"
+	"github.com/rollandostudio/tivicast-desktop/internal/events"
+	"github.com/rollandostudio/tivicast-desktop/internal/media"
+	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
+)
+
+const (
+	// Version du protocole, et plus ancienne version de l'appli encore acceptée.
+	Version    = 1
+	MinVersion = 1
+
+	answerTime = 15 * time.Second
+	pingEvery  = 40 * time.Second
+	maxBody    = 16 << 10
+	verifyAge  = 30 * time.Second
+)
+
+// Server répond aux téléphones.
+type Server struct {
+	Config    *config.Store
+	Catalog   *catalog.Catalog
+	Pairing   *pairing.Pairing
+	Media     *media.Server
+	Log       *slog.Logger
+	VideoPort int
+	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
+	OnDevices func()
+	// Forget retire un appareil et coupe tout ce qu'il a en cours.
+	Forget func(id string) error
+
+	mu    sync.Mutex
+	conns map[string]map[chan struct{}]struct{} // téléphones à l'écoute ; fermer le canal les congédie
+}
+
+// Route est une adresse de l'API.
+type Route struct {
+	Method, Path string
+	open         bool // sans clé
+	paused       bool // répond même en pause
+	handle       func(*Server, http.ResponseWriter, *http.Request, config.Device) error
+}
+
+// Routes : toutes les adresses, comparées à openapi.yaml par un test.
+var Routes = []Route{
+	{Method: "GET", Path: "/v1/info", open: true, paused: true, handle: (*Server).info},
+	{Method: "POST", Path: "/v1/pair", open: true, paused: true, handle: (*Server).pair},
+	{Method: "DELETE", Path: "/v1/pair", paused: true, handle: (*Server).unpair},
+	{Method: "GET", Path: "/v1/catalog", handle: (*Server).catalog},
+	{Method: "POST", Path: "/v1/play", handle: (*Server).play},
+	{Method: "GET", Path: "/v1/events", paused: true, handle: (*Server).events},
+}
+
+// Handler assemble les adresses.
+func (s *Server) Handler() http.Handler {
+	s.conns = map[string]map[chan struct{}]struct{}{}
+	mux := http.NewServeMux()
+	for _, rt := range Routes {
+		mux.HandleFunc(rt.Method+" "+rt.Path, func(w http.ResponseWriter, r *http.Request) {
+			if err := s.serve(rt, w, r); err != nil {
+				e := apierr.From(err)
+				if e == apierr.Internal {
+					s.Log.Error("demande en échec", "adresse", rt.Path, "err", err)
+				} else {
+					s.Log.Info("demande refusée", "adresse", rt.Path, "code", e.Code)
+				}
+				apierr.Write(w, e)
+			}
+		})
+	}
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { apierr.Write(w, apierr.NotFound) })
+	return mux
+}
+
+func (s *Server) serve(rt Route, w http.ResponseWriter, r *http.Request) error {
+	if v := r.Header.Get("Tivicast-Api"); v != "" && rt.Path != "/v1/info" {
+		if n, err := strconv.Atoi(v); err != nil || n < MinVersion {
+			return apierr.VersionTooOld
+		}
+	}
+	var d config.Device
+	if !rt.open {
+		var err error
+		if d, err = s.Pairing.Check(r.Header.Get("Authorization")); err != nil {
+			return err
+		}
+	}
+	if !rt.paused && s.Config.Get().Paused {
+		return apierr.Paused
+	}
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(answerTime))
+	_ = rc.SetWriteDeadline(time.Now().Add(answerTime))
+	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+	return rt.handle(s, w, r, d)
+}
+
+func read(r *http.Request, v any) error {
+	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+		return apierr.BadRequest
+	}
+	return nil
+}
+
+func reply(w http.ResponseWriter, r *http.Request, v any) error {
+	h := w.Header()
+	h.Set("Content-Type", "application/json; charset=utf-8")
+	h.Set("Cache-Control", "no-store")
+	var out io.Writer = w
+	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		h.Set("Content-Encoding", "gzip")
+		z, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
+		defer z.Close()
+		out = z
+	}
+	// Une erreur d'écriture veut dire que le téléphone est parti : rien à lui répondre.
+	_ = json.NewEncoder(out).Encode(v)
+	return nil
+}
+
+type infoReply struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	OS       string   `json:"os"`
+	API      int      `json:"api"`
+	MinAPI   int      `json:"minApi"`
+	Pairing  bool     `json:"pairing"`
+	Features []string `json:"features"`
+}
+
+func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) error {
+	c := s.Config.Get()
+	_, pairing := s.Pairing.Current()
+	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
+		Features: []string{"catalog", "play", "events"}})
+}
+
+type pairReply struct {
+	pairing.Result
+	PC   string `json:"pc"`
+	Name string `json:"name"`
+}
+
+func (s *Server) pair(w http.ResponseWriter, r *http.Request, _ config.Device) error {
+	var q pairing.Request
+	if err := read(r, &q); err != nil {
+		return err
+	}
+	res, err := s.Pairing.Pair(q)
+	if err != nil {
+		s.OnDevices()
+		return err
+	}
+	s.Log.Info("appareil relié", "appareil", res.Device)
+	s.OnDevices()
+	c := s.Config.Get()
+	return reply(w, r, pairReply{res, c.PCID, c.Name})
+}
+
+func (s *Server) unpair(w http.ResponseWriter, _ *http.Request, d config.Device) error {
+	if err := s.Forget(d.ID); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) catalog(w http.ResponseWriter, r *http.Request, _ config.Device) error {
+	since := int64(0)
+	if v := r.URL.Query().Get("since"); v != "" {
+		var err error
+		if since, err = strconv.ParseInt(v, 10, 64); err != nil {
+			return apierr.BadRequest
+		}
+	}
+	return reply(w, r, s.Catalog.Since(r.URL.Query().Get("epoch"), since))
+}
+
+type playSubtitle struct {
+	URL  string `json:"url"`
+	Mime string `json:"mime"`
+	Lang string `json:"lang,omitempty"`
+}
+
+type playReply struct {
+	URL       string         `json:"url"`
+	Mime      string         `json:"mime"`
+	Size      int64          `json:"size"`
+	Expires   int64          `json:"expires"`
+	Subtitles []playSubtitle `json:"subtitles"`
+}
+
+func (s *Server) play(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	var q struct {
+		ID string `json:"id"`
+	}
+	if err := read(r, &q); err != nil {
+		return err
+	}
+	it, root, err := s.Catalog.Find(q.ID)
+	if err != nil {
+		return err
+	}
+	// L'adresse par laquelle le téléphone a joint le PC : la télé, sur le même réseau, la joindra aussi.
+	host := "127.0.0.1"
+	if a, ok := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok {
+		host = a.IP.String()
+	}
+	base := "http://" + net.JoinHostPort(host, strconv.Itoa(s.VideoPort))
+	out := playReply{Mime: it.Mime, Size: it.Size, Subtitles: []playSubtitle{}}
+	first := ""
+	for _, sub := range it.Subtitles {
+		m := catalog.SubtitleMime(sub.Path)
+		g := s.Media.Grant(&media.Grant{Root: root, Path: sub.Path, Mime: m, Device: d.ID})
+		u := base + g.URLPath()
+		out.Subtitles = append(out.Subtitles, playSubtitle{URL: u, Mime: m, Lang: sub.Lang})
+		if first == "" && strings.HasPrefix(m, "text/srt") {
+			first = u
+		}
+	}
+	g := s.Media.Grant(&media.Grant{Root: root, Path: it.Path, Mime: it.Mime, Device: d.ID, Video: true, Subtitle: first})
+	out.URL, out.Expires = base+g.URLPath(), g.Expires.UnixMilli()
+	// Pause ou retrait arrivés pendant qu'on créait le lien : il ne doit pas leur survivre.
+	if _, err := s.Pairing.Check(r.Header.Get("Authorization")); err != nil || s.Config.Get().Paused {
+		s.Media.Revoke(func(o *media.Grant) bool { return o.Device == d.ID })
+		if err == nil {
+			err = apierr.Paused
+		}
+		return err
+	}
+	return reply(w, r, out)
+}
+
+// Connected dit si un appareil est à l'écoute (appli à l'écran).
+func (s *Server) Connected(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.conns[id]) > 0
+}
+
+// Dismiss prévient un appareil qu'il est retiré, et coupe ses événements.
+func (s *Server) Dismiss(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for kick := range s.conns[id] {
+		close(kick)
+	}
+	delete(s.conns, id)
+}
+
+func (s *Server) events(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	since := int64(-1)
+	if v := r.URL.Query().Get("since"); v != "" {
+		var err error
+		if since, err = strconv.ParseInt(v, 10, 64); err != nil {
+			return apierr.BadRequest
+		}
+	}
+	// Le délai de 15 s ne vaut pas pour une connexion faite pour durer.
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Time{})
+	_ = rc.SetWriteDeadline(time.Time{})
+	c, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return nil // Accept a déjà répondu
+	}
+	defer c.CloseNow()
+	ctx, cancel := context.WithCancel(c.CloseRead(context.Background()))
+	defer cancel()
+	s.mu.Lock()
+	kick := make(chan struct{})
+	if s.conns[d.ID] == nil {
+		s.conns[d.ID] = map[chan struct{}]struct{}{}
+	}
+	s.conns[d.ID][kick] = struct{}{}
+	s.mu.Unlock()
+	if _, err := s.Pairing.Check(r.Header.Get("Authorization")); err != nil {
+		s.Dismiss(d.ID) // retiré à l'instant même où il se connectait
+	}
+	s.OnDevices()
+	defer func() {
+		s.mu.Lock()
+		delete(s.conns[d.ID], kick)
+		s.mu.Unlock()
+		s.OnDevices()
+	}()
+
+	sub, seq, missed, ok := s.Catalog.Hub.Subscribe(since)
+	defer s.Catalog.Hub.Unsubscribe(sub)
+	// L'appli vient de s'ouvrir : c'est le moment de vérifier les dossiers.
+	s.Catalog.Verify(verifyAge)
+
+	send := func(e events.Event) bool {
+		b, _ := json.Marshal(e)
+		wctx, done := context.WithTimeout(ctx, 10*time.Second)
+		defer done()
+		return c.Write(wctx, websocket.MessageText, b) == nil
+	}
+	paused := s.Config.Get().Paused
+	if !send(events.Event{Seq: seq, Type: events.Hello, Time: time.Now().UnixMilli(), Epoch: s.Catalog.Epoch(), Paused: &paused}) {
+		return nil
+	}
+	if !ok {
+		missed = []events.Event{{Seq: seq, Type: events.Resync, Time: time.Now().UnixMilli()}}
+	}
+	for _, e := range missed {
+		if !send(e) {
+			return nil
+		}
+	}
+	ping := time.NewTicker(pingEvery) // seulement tant qu'une appli est à l'écran
+	defer ping.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case e, ok := <-sub.C:
+			if !ok {
+				c.Close(websocket.StatusTryAgainLater, "trop lent, à reconnecter")
+				return nil
+			}
+			if !send(e) {
+				return nil
+			}
+			if e.Type == events.PCStopping {
+				c.Close(websocket.StatusGoingAway, "pc_stopping")
+				return nil
+			}
+		case <-kick:
+			send(events.Event{Seq: s.Catalog.Hub.Seq(), Type: events.DeviceRemoved, Time: time.Now().UnixMilli()})
+			c.Close(4001, "appareil_retire")
+			return nil
+		case <-ping.C:
+			pctx, done := context.WithTimeout(ctx, 10*time.Second)
+			err := c.Ping(pctx)
+			done()
+			if err != nil {
+				return nil
+			}
+			s.Catalog.Verify(5 * time.Minute)
+		}
+	}
+}

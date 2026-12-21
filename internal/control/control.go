@@ -1,0 +1,236 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
+	"github.com/rollandostudio/tivicast-desktop/internal/config"
+	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/system"
+)
+
+const site = "https://rollandostudio.com"
+
+// Server répond à la fenêtre et aux autres lancements du programme.
+type Server struct {
+	Engine *engine.Engine
+	// Show ouvre la fenêtre, Quit arrête le programme, Tray dit si l'icône est visible.
+	Show func()
+	Quit func()
+	Tray func() bool
+
+	qr       qrCache
+	settings atomic.Bool // demande d'ouvrir les réglages, à effacer par la fenêtre
+	srv      *http.Server
+}
+
+// socket : le dossier de session s'il existe (Linux), sinon le dossier de données. Les deux sont réservés à l'utilisateur.
+func socket(dir string) string {
+	if d := os.Getenv("XDG_RUNTIME_DIR"); runtime.GOOS == "linux" && d != "" {
+		if def, err := config.DefaultDir(); err == nil && def == dir {
+			return filepath.Join(d, "tivicast-desktop.sock")
+		}
+	}
+	return filepath.Join(dir, "programme.sock")
+}
+
+// Client rend un client HTTP relié au programme qui partage.
+func Client(dir string) *http.Client {
+	return &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{Timeout: 2 * time.Second}).DialContext(ctx, "unix", socket(dir))
+	}}}
+}
+
+// Call envoie un ordre au programme déjà lancé.
+func Call(dir, path string) error {
+	c := Client(dir)
+	c.Timeout = 5 * time.Second
+	res, err := c.Post("http://tivicast"+path, "application/json", nil)
+	if err != nil {
+		return err
+	}
+	res.Body.Close()
+	if res.StatusCode >= 300 {
+		return errors.New(res.Status)
+	}
+	return nil
+}
+
+// Serve commence à répondre. À n'appeler qu'après avoir vérifié qu'aucun autre programme ne répond déjà.
+func (s *Server) Serve(dir string) error {
+	p := socket(dir)
+	_ = os.Remove(p) // reste d'un arrêt brutal
+	l, err := net.Listen("unix", p)
+	if err != nil {
+		return err
+	}
+	if err := os.Chmod(p, 0o600); err != nil && runtime.GOOS != "windows" {
+		l.Close()
+		return err
+	}
+	s.srv = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
+	go func() { _ = s.srv.Serve(l) }()
+	return nil
+}
+
+// AskSettings demande à la fenêtre de montrer les réglages.
+func (s *Server) AskSettings() {
+	s.settings.Store(true)
+	s.Engine.Touch()
+}
+
+// Close arrête de répondre.
+func (s *Server) Close() {
+	if s.srv != nil {
+		_ = s.srv.Close()
+	}
+}
+
+func (s *Server) handler() http.Handler {
+	mux := http.NewServeMux()
+	e := s.Engine
+	do := func(pattern string, fn func(r *http.Request) error) {
+		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+			if err := fn(r); err != nil {
+				if apierr.From(err) == apierr.Internal {
+					e.Log.Error("ordre en échec", "ordre", pattern, "err", err)
+				}
+				apierr.Write(w, err)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		})
+	}
+	mux.HandleFunc("GET /api/state", s.serveState)
+	do("POST /api/folders", func(r *http.Request) error {
+		var q struct{ Path string }
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		if err := e.AddFolder(q.Path); err != nil {
+			return err
+		}
+		return s.firstAutostart()
+	})
+	do("DELETE /api/folders/{id}", func(r *http.Request) error { return e.RemoveFolder(r.PathValue("id")) })
+	do("DELETE /api/devices/{id}", func(r *http.Request) error { return e.RemoveDevice(r.PathValue("id")) })
+	do("POST /api/pairing", func(*http.Request) error { e.Pairing.Start(); e.Touch(); return nil })
+	do("DELETE /api/pairing", func(*http.Request) error { e.Pairing.Stop(); e.Touch(); return nil })
+	do("POST /api/pause", func(*http.Request) error { return e.SetPaused(true) })
+	do("POST /api/resume", func(*http.Request) error { return e.SetPaused(false) })
+	do("POST /api/verify", func(*http.Request) error { e.Catalog.Verify(30 * time.Second); return nil })
+	do("POST /api/settings", func(r *http.Request) error {
+		var q struct {
+			Name      *string
+			Lang      *string
+			Autostart *bool
+		}
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		if q.Name != nil {
+			if err := e.SetName(*q.Name); err != nil {
+				return err
+			}
+		}
+		if q.Lang != nil {
+			if *q.Lang != "fr" && *q.Lang != "en" {
+				return apierr.BadRequest
+			}
+			if err := e.Config.Update(func(c *config.Data) error { c.Lang = *q.Lang; return nil }); err != nil {
+				return err
+			}
+		}
+		if q.Autostart != nil {
+			if err := system.SetAutostart(*q.Autostart); err != nil {
+				return err
+			}
+		}
+		e.Touch()
+		return nil
+	})
+	// Seulement des destinations connues : la fenêtre ne peut pas faire ouvrir n'importe quoi.
+	do("POST /api/open/{what}", func(r *http.Request) error {
+		switch r.PathValue("what") {
+		case "site":
+			return system.OpenURL(site)
+		case "bug":
+			return system.OpenURL(s.bugMail())
+		case "journal":
+			return system.OpenURL((&url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(e.Config.Dir()), "/")}).String())
+		}
+		return apierr.NotFound
+	})
+	do("DELETE /api/view", func(*http.Request) error { s.settings.Store(false); return nil })
+	do("POST /api/show", func(*http.Request) error { s.Show(); return nil })
+	do("POST /api/quit", func(*http.Request) error { go s.Quit(); return nil })
+	return mux
+}
+
+// serveState rend l'état ; avec ?after=N, il attend qu'il change (la fenêtre n'interroge jamais en boucle).
+func (s *Server) serveState(w http.ResponseWriter, r *http.Request) {
+	after, err := strconv.ParseInt(r.URL.Query().Get("after"), 10, 64)
+	if v, ch := s.Engine.Changed(); err == nil && v == after {
+		select {
+		case <-ch:
+			time.Sleep(50 * time.Millisecond) // plusieurs changements arrivent souvent ensemble
+		case <-time.After(50 * time.Second):
+		case <-r.Context().Done():
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(s.state())
+}
+
+// firstAutostart règle le lancement avec la session au premier dossier partagé. Ensuite, c'est l'utilisateur qui décide.
+func (s *Server) firstAutostart() error {
+	if s.Engine.Config.Get().AutostartSet {
+		return nil
+	}
+	if err := system.SetAutostart(true); err != nil {
+		s.Engine.Log.Warn("lancement avec la session non réglé", "err", err)
+		return nil // le partage, lui, marche
+	}
+	defer s.Engine.Touch()
+	return s.Engine.Config.Update(func(c *config.Data) error { c.AutostartSet = true; return nil })
+}
+
+func (s *Server) lang() string { return Lang(s.Engine.Config.Get().Lang) }
+
+// bugMail prépare le mail « Signaler un problème ». L'utilisateur voit tout ce qui part, et décide de joindre le journal.
+func (s *Server) bugMail() string {
+	st := s.state()
+	items, missing := 0, []string{}
+	for _, f := range st.Folders {
+		items += f.Items
+		if !f.Available {
+			missing = append(missing, f.Code)
+		}
+	}
+	t := Texts[st.Lang]
+	body := t.BugIntro + "\r\n\r\n\r\n\r\n" + strings.Repeat("-", 20) + "\r\n" + strings.Join([]string{
+		"Tivicast PC " + st.App,
+		"OS: " + st.OS + "/" + runtime.GOARCH,
+		"Lang: " + st.Lang,
+		"Status: " + st.Status + ", firewall: " + st.Firewall,
+		"Folders: " + strconv.Itoa(len(st.Folders)) + ", videos: " + strconv.Itoa(items) + ", errors: " + strings.Join(missing, " "),
+		"Phones: " + strconv.Itoa(len(st.Devices)),
+	}, "\r\n") + "\r\n" + t.BugLog + "\r\n" + filepath.Join(s.Engine.Config.Dir(), "journal.txt")
+	q := url.Values{"subject": {"[Bug] Tivicast pour PC " + st.App}, "body": {body}}
+	return "mailto:support@rollandostudio.com?" + strings.ReplaceAll(q.Encode(), "+", "%20")
+}
