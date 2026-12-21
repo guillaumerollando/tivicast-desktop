@@ -32,7 +32,9 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/relay` | Adresse locale (127.0.0.1, clé au hasard) qui donne une chaîne au lecteur : en-têtes, HTTPS, une seule qualité |
 | `internal/history` | Où l'on en est de chaque vidéo, en commun avec les téléphones reliés |
 | `internal/online` | Films et séries d'abonnement, des disques réseau et des sources libres |
-| `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo |
+| `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo ; recherche des appareils, connexion, parcours des dossiers |
+| `internal/sources` | Listes de chaînes, abonnements et dossiers réseau ajoutés sur ce PC (écrans « Listes TV » et « Réseau »), en commun avec les téléphones |
+| `internal/home` | « Mes favoris » de l'accueil (ordre, nom, icône, couleur), favoris du navigateur, et leur synchro avec les téléphones |
 | `internal/tv` | Télés DLNA et Google Cast : recherche, lecture, pause, avance, volume ; un seul `Manager`, tenu par `engine`, partagé par la fenêtre et l'API |
 | `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
@@ -86,6 +88,21 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   messages que la barre : rien n'en sort de plus qu'un clic sur la barre (lire une vidéo, un favori), et le programme
   qui partage refuse les adresses de ce PC. Le lecteur d'un autre site dans un cadre : la barre propose de l'ouvrir en
   grand. Favoris : `favoris-web.json`, jamais montrés aux sites.
+- **Sources en commun avec le téléphone** (`internal/sources`, `GET /v1/sources`) : ce qui est ajouté, renommé ou retiré
+  sur le PC devient un ordre numéroté (`at` ne fait que monter) ; le téléphone applique ceux qu'il n'a pas vus, puis
+  donne avec `PUT /v1/library` ses listes, ses dossiers (`lists`, `roots`) et le dernier ordre appliqué (`seen`). Une
+  source présente à l'envoi précédent et absente du suivant a été retirée sur le téléphone : le PC la retire aussi, sauf
+  si un de ses ordres plus récent que `seen` en parle. Mêmes identifiants des deux côtés : « l » + empreinte de l'adresse
+  pour une liste en ligne, « s » + empreinte de appareil|port|chemin pour un dossier. Tant que le téléphone n'a pas
+  appliqué un ordre, la fenêtre montre déjà le résultat. Mots de passe (abonnement, dossier) : fichiers réservés à
+  l'utilisateur, jamais dans le journal ni dans la page. Les listes de ce PC passent dans `internal/channels` et
+  `internal/online` sous le pseudo-téléphone `ce-pc`, qui ne part jamais.
+- **Favoris de l'accueil en commun** (`internal/home`, `GET /v1/home`, champ `home` de `PUT /v1/library`) : même
+  principe d'ordres et de `seen`. Le protocole parle en clés du téléphone (`f:` dossier, `c:` adresse de la chaîne,
+  `s:` clé du site, `a:` ambiance) ; le PC les traduit (`c:` identifiant de la chaîne, `s:` adresse du site) dans
+  `toPhone` / `toPC`. Ordre, nom, icône, couleur, ajout et retrait de site, retrait de chaîne, de dossier ou
+  d'ambiance. Les dossiers favoris viennent du téléphone ; seuls les dossiers partagés s'ouvrent sur le PC (pas les
+  serveurs DLNA). Une ambiance ne passe que par son identifiant : son contenu reste sur l'appareil qui l'a créée.
 - **Longues listes** : `content-visibility` sur les vignettes, sans fondu d'image. À remesurer avant d'y toucher.
 
 ## Pas encore fait

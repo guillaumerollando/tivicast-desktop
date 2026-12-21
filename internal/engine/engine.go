@@ -27,6 +27,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
 	"github.com/rollandostudio/tivicast-desktop/internal/history"
+	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/netx"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
@@ -70,6 +71,8 @@ type Engine struct {
 	History *history.Store
 	// Sources : listes de chaînes, abonnements et disques réseau ajoutés sur ce PC, en commun avec les téléphones.
 	Sources *sources.Store
+	// Home : « Mes favoris » de l'accueil, en commun avec les téléphones.
+	Home *home.Sync
 	// Streams et Relay : ce qui vient d'Internet, servi aux télés de la maison.
 	Streams *tv.Streams
 	Relay   *relay.Relay
@@ -127,15 +130,19 @@ func Start(o Options) (*Engine, error) {
 		}
 		e.Touch()
 	}
+	e.Home = home.OpenSync(o.Dir, o.Log)
+	e.Home.OnChange = e.Touch
+	e.Home.ChannelURL = func(id string) string { c, _ := e.Channels.Find(id); return c.URL }
 	e.Media = media.New(o.Log)
 	e.Media.OnPlaying = e.playing
 	e.Media.OnMissing = func() { e.Catalog.Verify(0) }
 
 	e.TV = &tv.Manager{Log: o.Log, Base: e.VideoBase, OnChange: e.tvChanged, OnProgress: func(string, float64, float64, bool) {}}
 	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History,
-		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources}
+		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources, Home: e.Home}
 	e.Sources.OnOrders = e.API.SourcesChanged
 	e.Sources.Start()
+	e.Home.OnOrders = e.API.HomeChanged
 	e.opt, e.cert = o, cert
 	folders := cfg.Get().Folders
 	if len(folders) > 0 || len(cfg.Get().Devices) > 0 {
@@ -417,6 +424,7 @@ func (e *Engine) RemoveDevice(id string) error {
 	e.Channels.Remove(e.Config.Get().Devices)
 	e.Online.Remove(e.Config.Get().Devices)
 	e.Sources.Devices(e.Config.Get().Devices)
+	e.Home.Devices(e.Config.Get().Devices)
 	e.Log.Info("appareil retiré", "appareil", id)
 	e.Touch()
 	return nil

@@ -24,6 +24,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
 	"github.com/rollandostudio/tivicast-desktop/internal/history"
+	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
@@ -55,6 +56,7 @@ type Server struct {
 	History   *history.Store
 	TV        *tv.Manager // ce que ce PC passe sur une télé
 	Sources   *sources.Store
+	Home      *home.Sync
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -92,6 +94,7 @@ var Routes = []Route{
 	{Method: "POST", Path: "/v1/cast/{what}", paused: true, handle: (*Server).castOrder},
 	{Method: "GET", Path: "/v1/sources", paused: true, handle: (*Server).sourceOrders},
 	{Method: "GET", Path: "/v1/sources/{id}/file", paused: true, handle: (*Server).sourceFile},
+	{Method: "GET", Path: "/v1/home", paused: true, handle: (*Server).homeOrders},
 	{Method: "GET", Path: "/v1/events", paused: true, handle: (*Server).events},
 }
 
@@ -180,7 +183,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources", "home"}})
 }
 
 type pairReply struct {
@@ -316,6 +319,7 @@ func (s *Server) putLibrary(w http.ResponseWriter, r *http.Request, d config.Dev
 		return apierr.BadRequest
 	}
 	s.fromPhone(d, l)
+	s.homeFromPhone(d, l.Home)
 	s.Log.Info("sources reçues", "appareil", d.ID, "abonnements", len(l.Accounts), "vidéos", len(l.Files))
 	s.OnDevices()
 	w.WriteHeader(http.StatusNoContent)

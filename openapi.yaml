@@ -169,6 +169,18 @@ paths:
       responses:
         "200": { description: "La liste M3U, dans `text`.", content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string } } } } } }
         default: { $ref: "#/components/responses/Erreur" }
+  /v1/home:
+    get:
+      summary: Ce qui a changé dans « Mes favoris » de l'accueil sur le PC
+      description: |
+        Seulement si `features` contient `home`. À lire à la liaison et à l'événement `home_changed`. Même principe que
+        `/v1/sources` : le téléphone applique les ordres plus récents que le dernier appliqué, puis donne ce `at` dans
+        `home.seen` à son prochain `PUT /v1/library`. Les clés sont celles du téléphone (`Library.favOrder`) :
+        « f:KIND:hôte:port:chemin » dossier du réseau, « c:adresse » chaîne, « s:clé » site (adresse sans « https:// »,
+        sans « www. », sans « / » final, en minuscules), « a:id » ambiance.
+      responses:
+        "200": { description: "Les ordres, du plus ancien au plus récent.", content: { application/json: { schema: { $ref: "#/components/schemas/HomeOrders" } } } }
+        default: { $ref: "#/components/responses/Erreur" }
   /v1/history:
     post:
       summary: Mettre en commun où l'on en est de chaque vidéo
@@ -255,7 +267,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources, home] }
     PairRequest:
       type: object
       required: [name]
@@ -378,6 +390,59 @@ components:
           description: Dossiers du réseau montrés sur l'accueil.
           items: { type: object, required: [host, ref, title], properties: { host: { type: integer, description: Rang dans `hosts`. }, ref: { type: string, description: "« partage/dossier », vide : tout l'appareil." }, title: { type: string } } }
         seen: { type: integer, format: int64, description: "`at` du dernier ordre de `/v1/sources` appliqué." }
+        home:
+          type: object
+          description: |
+            « Mes favoris » de l'accueil du téléphone (seulement si le PC a `home`), en clés du téléphone. Ce qui change
+            d'un envoi à l'autre a été changé sur le téléphone : le PC le reprend, sauf ce qu'un de ses ordres pas encore
+            vu (`seen`) a changé depuis.
+          required: [order, styles, folders, channels, sites, ambiances, seen]
+          properties:
+            order: { type: array, items: { type: string } }
+            styles:
+              type: object
+              description: "Nom, icône et couleur choisis, par clé (chaînes et sites : seulement le nom)."
+              additionalProperties: { $ref: "#/components/schemas/FavStyle" }
+            folders:
+              type: array
+              items:
+                type: object
+                required: [key, kind, host, port, ref, title]
+                properties:
+                  key: { type: string, description: "LanStore.Folder.key, sans « f: »." }
+                  kind: { type: string, enum: [SHARE, MEDIA_SERVER, PC] }
+                  host: { type: string }
+                  port: { type: integer, description: "-1 : port habituel." }
+                  device: { type: string }
+                  ref: { type: string }
+                  title: { type: string }
+            channels: { type: array, items: { type: object, required: [url, name], properties: { url: { type: string }, name: { type: string } } } }
+            sites: { type: array, items: { type: object, required: [key, url, name], properties: { key: { type: string }, url: { type: string }, name: { type: string } } } }
+            ambiances: { type: array, items: { type: string }, description: Identifiants des ambiances favorites. }
+            seen: { type: integer, format: int64, description: "`at` du dernier ordre de `/v1/home` appliqué." }
+    FavStyle:
+      type: object
+      properties:
+        name: { type: string }
+        icon: { type: string, description: "folder, movie, series, videos, kids, music, photo, sport, star, ambiance." }
+        color: { type: string, description: "« #RRGGBB » ; vide : celle d'origine." }
+    HomeOrders:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [at, kind]
+            properties:
+              at: { type: integer, format: int64 }
+              kind: { type: string, enum: [order, style, remove, site], description: "order : `keys` ; style : `key`, `style` (vide : celui d'origine) ; remove : `key` (et `url` d'un site) ; site : ajouté ou renommé (`key`, `url`, `name`)." }
+              key: { type: string }
+              keys: { type: array, items: { type: string } }
+              style: { $ref: "#/components/schemas/FavStyle" }
+              url: { type: string }
+              name: { type: string }
     SourceOrders:
       type: object
       required: [items]
@@ -469,6 +534,7 @@ components:
             - history_changed    # où l'on en est des vidéos : refaire l'échange de /v1/history
             - cast_changed       # ce que ce PC passe sur une télé a changé : relire /v1/cast
             - sources_changed    # une source ajoutée, changée ou retirée sur le PC : relire /v1/sources
+            - home_changed       # un favori de l'accueil changé sur le PC : relire /v1/home
             - pc_sleeping
             - pc_stopping
         time: { type: integer, format: int64 }

@@ -6,6 +6,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
+	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 )
@@ -17,6 +18,7 @@ type libraryPut struct {
 	Lists *[]sources.PhoneList `json:"lists"`
 	Roots *[]sources.PhoneRoot `json:"roots"`
 	Seen  int64                `json:"seen"`
+	Home  *home.Phone          `json:"home"` // les favoris de l'accueil
 }
 
 func (s *Server) fromPhone(d config.Device, l libraryPut) {

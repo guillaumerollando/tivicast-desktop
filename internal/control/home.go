@@ -11,36 +11,20 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
+	"github.com/rollandostudio/tivicast-desktop/internal/nas"
+	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
 // L'accueil, comme sur le téléphone : l'ordre de « Mes favoris » (et le nom, l'icône, la couleur choisis pour chacun),
 // « Coller un lien » et « Fichiers » de « Caster autre chose ».
-
-// HomePrefs : ce que l'utilisateur a réglé dans « Mes favoris ». Les clés sont celles du téléphone : « f: » dossier du
-// réseau, « c: » chaîne, « s: » site, « a: » ambiance.
-type HomePrefs struct {
-	Order     []string            `json:"order"`
-	Styles    map[string]FavStyle `json:"styles"`
-	Hidden    []string            `json:"hidden"`    // chaînes retirées des favoris sur ce PC
-	Dismissed []string            `json:"dismissed"` // suggestions « À découvrir » écartées (cartes hors sites)
-}
-
-// FavStyle : nom, icône et couleur d'un favori personnalisé.
-type FavStyle struct {
-	Name  string `json:"name,omitempty"`
-	Icon  string `json:"icon,omitempty"`
-	Color string `json:"color,omitempty"`
-}
-
-var homeMu sync.Mutex
 
 // Extensions lues directement (comme Mime.ext du téléphone) : le reste est d'abord regardé (liste de chaînes, HLS, page).
 var linkVideo = map[string]bool{"mp4": true, "mkv": true, "webm": true, "avi": true, "mov": true, "ts": true, "mp3": true, "m4v": true, "flv": true}
@@ -55,25 +39,33 @@ var fileVideos = map[string]bool{".mp4": true, ".m4v": true, ".mkv": true, ".avi
 var linkClient = &http.Client{Timeout: 8 * time.Second}
 
 func (s *Server) homeRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
-	mux.HandleFunc("GET /api/home", func(w http.ResponseWriter, _ *http.Request) { answer(w, s.homePrefs()) })
+	// Réglages de « Mes favoris » (internal/home : format et clés).
+	// « folders » : les dossiers du réseau mis en favori sur les téléphones (clé « f:<key> »), en lecture seule ; « nas » :
+	// l'appareil à ouvrir (/api/sources/hosts/{nas}), pour un dossier partagé.
+	mux.HandleFunc("GET /api/home", func(w http.ResponseWriter, _ *http.Request) {
+		type folder struct {
+			home.Folder
+			NAS string `json:"nas,omitempty"`
+		}
+		folders := []folder{}
+		for _, f := range s.Engine.Home.Folders() {
+			x := folder{Folder: f}
+			if f.Kind == "SHARE" {
+				x.NAS = sources.HostID(nas.Host{Host: f.Host, Port: f.Port})
+			}
+			folders = append(folders, x)
+		}
+		answer(w, struct {
+			home.Prefs
+			Folders []folder `json:"folders"`
+		}{home.Load(s.Engine.Config.Dir()), folders})
+	})
 	do("POST /api/home", func(r *http.Request) error {
-		var q HomePrefs
-		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.Order) > 2000 || len(q.Styles) > 2000 || len(q.Hidden) > 2000 || len(q.Dismissed) > 200 {
+		var q home.Prefs
+		if json.NewDecoder(r.Body).Decode(&q) != nil || !q.Valid() {
 			return apierr.BadRequest
 		}
-		for k, st := range q.Styles {
-			if n := []rune(strings.TrimSpace(st.Name)); len(n) > 120 {
-				st.Name = string(n[:120])
-			}
-			if len(st.Icon) > 32 || len(st.Color) > 16 {
-				return apierr.BadRequest
-			}
-			q.Styles[k] = st
-		}
-		homeMu.Lock()
-		defer homeMu.Unlock()
-		b, _ := json.MarshalIndent(q, "", " ")
-		return os.WriteFile(filepath.Join(s.Engine.Config.Dir(), "accueil.json"), b, 0o600)
+		return s.Engine.Home.Window(q)
 	})
 	// « Coller un lien » : {"url": "…", "here": true si sur ce PC}. Rend {"tv"|"player"} une fois lancé, {"list": true} pour
 	// une liste de chaînes, {"page": true} pour une page web (la fenêtre l'ouvre dans son navigateur, qui repère ses vidéos).
@@ -116,17 +108,6 @@ func (s *Server) homeRoutes(mux *http.ServeMux, do func(string, func(*http.Reque
 		}
 		answer(w, out)
 	})
-}
-
-func (s *Server) homePrefs() HomePrefs {
-	p := HomePrefs{Order: []string{}, Styles: map[string]FavStyle{}, Hidden: []string{}, Dismissed: []string{}}
-	if b, err := os.ReadFile(filepath.Join(s.Engine.Config.Dir(), "accueil.json")); err == nil {
-		_ = json.Unmarshal(b, &p)
-	}
-	if p.Styles == nil {
-		p.Styles = map[string]FavStyle{}
-	}
-	return p
 }
 
 type linked struct {

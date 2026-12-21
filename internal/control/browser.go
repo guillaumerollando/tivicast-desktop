@@ -7,14 +7,12 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"path"
-	"path/filepath"
 	"strings"
-	"sync"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/lang"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
@@ -30,22 +28,13 @@ type WebVideo struct {
 	Headers                 map[string]string
 }
 
-// Favorite : un site gardé dans les favoris du navigateur.
-type Favorite struct {
-	URL   string `json:"url"`
-	Title string `json:"title"`
-	Icon  string `json:"icon,omitempty"`  // logo déclaré par la page
-	Image string `json:"image,omitempty"` // image de la page (affiche, vignette d'épisode)
-}
+// Favorite : un site gardé dans les favoris du navigateur (internal/home : en commun avec les téléphones).
+type Favorite = home.Favorite
 
 var webRefused = &apierr.Error{Status: http.StatusBadRequest, Code: "adresse_refusee", Message: "Cette adresse ne peut pas être lue."}
 
 // Les seuls en-têtes transmis : ceux que les sites vérifient avant de servir une vidéo.
 var webHeaders = []string{"Referer", "Origin", "User-Agent", "Cookie"}
-
-const maxFavorites = 200
-
-var favMu sync.Mutex
 
 func (s *Server) browserRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
 	e := s.Engine
@@ -90,53 +79,36 @@ func (s *Server) browserRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 		if json.NewDecoder(r.Body).Decode(&q) != nil || webAddress(q.URL) == nil {
 			return apierr.BadRequest
 		}
-		favMu.Lock()
-		defer favMu.Unlock()
 		title := []rune(strings.TrimSpace(q.Title))
 		if len(title) > 120 {
 			title = title[:120]
 		}
-		list := []Favorite{}
-		for _, f := range s.favorites() {
-			if f.URL != q.URL {
-				list = append(list, f)
-			} else if q.Rename && len(title) > 0 {
-				f.Title = string(title)
-				list = append(list, f)
+		return e.Home.EditSites(func(old []Favorite) []Favorite {
+			list := []Favorite{}
+			for _, f := range old {
+				if f.URL != q.URL {
+					list = append(list, f)
+				} else if q.Rename && len(title) > 0 {
+					f.Title = string(title)
+					list = append(list, f)
+				}
 			}
-		}
-		if !q.Remove && !q.Rename {
-			f := Favorite{URL: q.URL, Title: string(title)}
-			if webAddress(q.Icon) != nil && len(q.Icon) < 2048 {
-				f.Icon = q.Icon
+			if !q.Remove && !q.Rename {
+				f := Favorite{URL: q.URL, Title: string(title)}
+				if webAddress(q.Icon) != nil && len(q.Icon) < 2048 {
+					f.Icon = q.Icon
+				}
+				if webAddress(q.Image) != nil && len(q.Image) < 2048 {
+					f.Image = q.Image
+				}
+				list = append([]Favorite{f}, list...) // le dernier ajouté en premier
 			}
-			if webAddress(q.Image) != nil && len(q.Image) < 2048 {
-				f.Image = q.Image
-			}
-			list = append([]Favorite{f}, list...) // le dernier ajouté en premier
-		}
-		if len(list) > maxFavorites {
-			list = list[:maxFavorites]
-		}
-		b, _ := json.MarshalIndent(list, "", " ")
-		if err := os.WriteFile(s.favoritesFile(), b, 0o600); err != nil { // adresses visitées : réservé à l'utilisateur
-			return err
-		}
-		return nil
+			return list
+		})
 	})
 }
 
-func (s *Server) favoritesFile() string {
-	return filepath.Join(s.Engine.Config.Dir(), "favoris-web.json")
-}
-
-func (s *Server) favorites() []Favorite {
-	list := []Favorite{}
-	if b, err := os.ReadFile(s.favoritesFile()); err == nil {
-		_ = json.Unmarshal(b, &list)
-	}
-	return list
-}
+func (s *Server) favorites() []Favorite { return home.Sites(s.Engine.Config.Dir()) }
 
 // watchWeb lit une vidéo d'une page sur la télé choisie, sinon dans un lecteur de ce PC.
 func (s *Server) watchWeb(ctx context.Context, q WebVideo) (watched, error) {

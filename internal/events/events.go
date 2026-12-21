@@ -22,6 +22,7 @@ const (
 	HistoryChanged    = "history_changed"
 	CastChanged       = "cast_changed"    // ce que ce PC passe sur une télé : relire /v1/cast
 	SourcesChanged    = "sources_changed" // une source ajoutée, changée ou retirée sur le PC : relire /v1/sources
+	HomeChanged       = "home_changed"    // un favori de l'accueil changé sur le PC : relire /v1/home
 	PCSleeping        = "pc_sleeping"
 	PCStopping        = "pc_stopping"
 )

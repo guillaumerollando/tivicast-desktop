@@ -21,6 +21,20 @@ const st = () => T.sources;
 function openLists() { srcOpen("lists"); }
 function openNetwork() { srcOpen("network"); }
 
+// networkFavorites : les dossiers du réseau mis en favori (sur le téléphone ou ici), pour « Mes favoris » de l'accueil.
+// Seuls les dossiers partagés s'ouvrent depuis ce PC.
+function networkFavorites() {
+  const list = typeof H !== "undefined" && H.prefs && H.prefs.folders || [];
+  return list.filter(f => f.nas).map(f => ({ id: f.key, name: f.title, nas: f.nas, device: f.device, ref: f.ref }));
+}
+
+// openNetworkFolder : un favori de l'accueil ouvert directement dans « Réseau ».
+function openNetworkFolder(f) {
+  srcOpen("network");
+  SRC.place = { host: f.nas, name: f.device || f.name, path: (f.ref || "").split("/").filter(Boolean) };
+  srcBrowse();
+}
+
 function srcOpen(kind) {
   if (!T) return;
   SRC.kind = kind;

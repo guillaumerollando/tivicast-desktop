@@ -75,6 +75,8 @@ var (
 	}}
 )
 
+var dismissMu sync.Mutex
+
 func (s *Server) websiteRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
 	mux.HandleFunc("GET /api/browser/home", func(w http.ResponseWriter, _ *http.Request) {
 		answer(w, map[string]any{"starters": starters, "favorites": s.favorites(), "dismissed": s.dismissed()})
@@ -85,8 +87,8 @@ func (s *Server) websiteRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 		if json.NewDecoder(r.Body).Decode(&q) != nil || q.Host == "" || len(q.Host) > 255 {
 			return apierr.BadRequest
 		}
-		favMu.Lock()
-		defer favMu.Unlock()
+		dismissMu.Lock()
+		defer dismissMu.Unlock()
 		list := s.dismissed()
 		for _, h := range list {
 			if h == q.Host {
