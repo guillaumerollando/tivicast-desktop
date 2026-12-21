@@ -59,7 +59,7 @@
  "sharing": "Berbagi",
  "library": "Koleksiku",
  "search": "Cari film, serial…",
- "byFolder": "Per folder",
+ "byFolder": "Folder",
  "byName": "A sampai Z",
  "byRating": "Nilai tertinggi",
  "byYear": "Terbaru",
@@ -155,5 +155,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "Perang",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Buka folder",
+ "showFile": "Tampilkan di folder"
 }

@@ -3,6 +3,8 @@ package system
 import (
 	"errors"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -214,3 +216,18 @@ func TrayAvailable() bool { return true }
 
 // MenuEntry : rien à faire ici, l'icône est dans le programme.
 func MenuEntry([]byte, string) error { return nil }
+
+// Reveal montre un fichier, ou ouvre un dossier, dans l'Explorateur.
+func Reveal(path string, dir bool) error {
+	line := `explorer.exe /select,"` + path + `"` // un nom de fichier Windows ne contient jamais de guillemet
+	if dir {
+		line = `explorer.exe "` + path + `"`
+	}
+	c := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"))
+	c.SysProcAttr = &syscall.SysProcAttr{CmdLine: line}
+	if err := c.Start(); err != nil {
+		return err
+	}
+	go func() { _ = c.Wait() }() // l'Explorateur rend une erreur même quand tout va bien
+	return nil
+}

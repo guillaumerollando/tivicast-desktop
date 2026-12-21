@@ -60,7 +60,7 @@
  "sharing": "Partage",
  "library": "Ma collection",
  "search": "Chercher un film, une série…",
- "byFolder": "Par dossier",
+ "byFolder": "Dossiers",
  "byName": "De A à Z",
  "byRating": "Les mieux notés",
  "byYear": "Les plus récents",
@@ -158,5 +158,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "Guerre",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Ouvrir le dossier",
+ "showFile": "Afficher dans le dossier"
 }

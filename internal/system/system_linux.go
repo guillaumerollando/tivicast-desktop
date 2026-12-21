@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -254,4 +255,23 @@ func TrayAvailable() bool {
 	var ok bool
 	err = conn.BusObject().Call("org.freedesktop.DBus.NameHasOwner", 0, "org.kde.StatusNotifierWatcher").Store(&ok)
 	return err == nil && ok
+}
+
+// Reveal montre un fichier, ou ouvre un dossier, dans le gestionnaire de fichiers. On s'adresse à lui directement : le
+// programme par défaut des dossiers est parfois un éditeur de code ou un lecteur de musique.
+func Reveal(path string, dir bool) error {
+	method := "org.freedesktop.FileManager1.ShowItems"
+	if dir {
+		method = "org.freedesktop.FileManager1.ShowFolders"
+	}
+	if conn, err := dbus.SessionBus(); err == nil {
+		u := (&url.URL{Scheme: "file", Path: path}).String()
+		if conn.Object("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1").Call(method, 0, []string{u}, "").Err == nil {
+			return nil
+		}
+	}
+	if !dir {
+		path = filepath.Dir(path)
+	}
+	return OpenURL(path)
 }

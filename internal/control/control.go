@@ -43,6 +43,8 @@ type Server struct {
 	Tray func() bool
 	// Open ouvre une vidéo dans un lecteur et rend son nom ; system.PlayVideo si rien n'est donné.
 	Open func(player, file, mime string) (string, error)
+	// Reveal montre un fichier ou un dossier ; system.Reveal si rien n'est donné.
+	Reveal func(path string, dir bool) error
 
 	qr       qrCache
 	settings atomic.Bool // demande d'ouvrir les réglages, à effacer par la fenêtre
@@ -170,7 +172,7 @@ func (s *Server) handler() http.Handler {
 			}
 		}
 		if q.Lang != nil {
-			if lang.Raw(*q.Lang) == nil {
+			if *q.Lang != "" && lang.Raw(*q.Lang) == nil { // vide : celle du système
 				return apierr.BadRequest
 			}
 			if err := e.Config.Update(func(c *config.Data) error { c.Lang = *q.Lang; return nil }); err != nil {
@@ -272,6 +274,39 @@ func (s *Server) handler() http.Handler {
 			return
 		}
 		answer(w, map[string]string{"player": name})
+	})
+	// Montrer une vidéo ou un dossier dans le gestionnaire de fichiers. Tivicast lui-même ne touche jamais aux fichiers.
+	do("POST /api/reveal", func(r *http.Request) error {
+		var q struct{ ID, Folder, Dir string }
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		reveal := s.Reveal
+		if reveal == nil {
+			reveal = system.Reveal
+		}
+		if q.ID != "" {
+			it, root, err := e.Catalog.Find(q.ID)
+			if err != nil {
+				return err
+			}
+			f, _, err := safefs.Open(root, it.Path)
+			if err != nil {
+				return err
+			}
+			f.Close()
+			return reveal(filepath.Join(root, filepath.FromSlash(it.Path)), false)
+		}
+		for _, f := range e.Config.Get().Folders {
+			if f.ID == q.Folder {
+				p, err := safefs.Dir(f.Path, q.Dir)
+				if err != nil {
+					return err
+				}
+				return reveal(p, true)
+			}
+		}
+		return apierr.FolderNotFound
 	})
 	do("DELETE /api/view", func(*http.Request) error { s.settings.Store(false); return nil })
 	do("POST /api/show", func(*http.Request) error { s.Show(); return nil })

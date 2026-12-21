@@ -59,7 +59,7 @@
  "sharing": "分享",
  "library": "我的收藏",
  "search": "搜尋電影、影集…",
- "byFolder": "依資料夾",
+ "byFolder": "資料夾",
  "byName": "依名稱",
  "byRating": "評分最高",
  "byYear": "最新上映",
@@ -155,5 +155,7 @@
  "genres.thriller": "驚悚",
  "genres.war": "戰爭",
  "genres.western": "西部",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "開啟資料夾",
+ "showFile": "在資料夾中顯示"
 }

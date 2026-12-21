@@ -60,7 +60,7 @@
  "sharing": "Delen",
  "library": "Mijn collectie",
  "search": "Zoek een film, een serie…",
- "byFolder": "Per map",
+ "byFolder": "Mappen",
  "byName": "Van A tot Z",
  "byRating": "Best beoordeeld",
  "byYear": "Nieuwste",
@@ -158,5 +158,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "Oorlog",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Map openen",
+ "showFile": "In map tonen"
 }

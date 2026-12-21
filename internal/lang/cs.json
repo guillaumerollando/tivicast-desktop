@@ -62,7 +62,7 @@
  "sharing": "Sdílení",
  "library": "Moje sbírka",
  "search": "Hledat film, seriál…",
- "byFolder": "Podle složek",
+ "byFolder": "Složky",
  "byName": "Od A do Z",
  "byRating": "Nejlépe hodnocené",
  "byYear": "Nejnovější",
@@ -164,5 +164,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "Válečný",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Otevřít složku",
+ "showFile": "Zobrazit ve složce"
 }

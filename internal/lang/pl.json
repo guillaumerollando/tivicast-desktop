@@ -62,7 +62,7 @@
  "sharing": "Udostępnianie",
  "library": "Moja kolekcja",
  "search": "Szukaj filmu, serialu…",
- "byFolder": "Według folderów",
+ "byFolder": "Foldery",
  "byName": "Od A do Z",
  "byRating": "Najwyżej oceniane",
  "byYear": "Najnowsze",
@@ -164,5 +164,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "Wojenny",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Otwórz folder",
+ "showFile": "Pokaż w folderze"
 }

@@ -60,7 +60,7 @@
  "sharing": "Доступ",
  "library": "Моя коллекция",
  "search": "Найти фильм, сериал…",
- "byFolder": "По папкам",
+ "byFolder": "Папки",
  "byName": "От А до Я",
  "byRating": "С высоким рейтингом",
  "byYear": "Самые новые",
@@ -162,5 +162,7 @@
  "genres.thriller": "Триллер",
  "genres.war": "Военный",
  "genres.western": "Вестерн",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Открыть папку",
+ "showFile": "Показать в папке"
 }

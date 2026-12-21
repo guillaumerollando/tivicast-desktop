@@ -144,6 +144,19 @@ func TestCollection(t *testing.T) {
 	if code, _ := send(t, c, "POST", "/api/settings", `{"player":"/bin/sh"}`); code != 400 {
 		t.Error("programme quelconque accepté :", code)
 	}
+	var shown string
+	s.Reveal = func(p string, dir bool) error { shown = p + map[bool]string{true: " dossier"}[dir]; return nil }
+	id := st.Folders[0].ID
+	for body, want := range map[string]string{`{"id":"` + p.Items[0].ID + `"}`: film, `{"folder":"` + id + `"}`: films + " dossier",
+		`{"folder":"` + id + `","dir":".."}`: "", `{"folder":"` + id + `","dir":"absent"}`: "", `{"folder":"x"}`: ""} {
+		shown = ""
+		if code, _ := send(t, c, "POST", "/api/reveal", body); shown != want || (code == 204) != (want != "") {
+			t.Error(body, code, shown)
+		}
+	}
+	if code, _ := send(t, c, "POST", "/api/settings", `{"lang":""}`); code != 204 || get(t, c, "").Chosen != "" {
+		t.Error("langue automatique refusée")
+	}
 	for _, id := range []string{"inconnu", "..%2F..%2Fetc%2Fpasswd"} {
 		if code, _ := send(t, c, "POST", "/api/watch/"+id, ""); code != 404 {
 			t.Error(id, code)

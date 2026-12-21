@@ -59,7 +59,7 @@
  "sharing": "Chia sẻ",
  "library": "Bộ sưu tập",
  "search": "Tìm phim lẻ, phim bộ…",
- "byFolder": "Theo thư mục",
+ "byFolder": "Thư mục",
  "byName": "Từ A đến Z",
  "byRating": "Điểm cao nhất",
  "byYear": "Mới nhất",
@@ -155,5 +155,7 @@
  "genres.thriller": "Giật gân",
  "genres.war": "Chiến tranh",
  "genres.western": "Miền Tây",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Mở thư mục",
+ "showFile": "Hiện trong thư mục"
 }

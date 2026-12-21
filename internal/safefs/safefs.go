@@ -96,3 +96,23 @@ func HiddenName(name string) bool {
 	}
 	return false
 }
+
+// Dir vérifie qu'un sous-dossier est bien dans le dossier partagé, sans lien qui en sorte, et rend son chemin complet.
+func Dir(root, rel string) (string, error) {
+	if rel == "" {
+		rel = "."
+	}
+	if !filepath.IsLocal(filepath.FromSlash(rel)) || path.Clean(rel) != rel {
+		return "", apierr.FolderNotFound
+	}
+	r, err := os.OpenRoot(root)
+	if err != nil {
+		return "", RootError(root, err)
+	}
+	defer r.Close()
+	i, err := r.Stat(filepath.FromSlash(rel))
+	if err != nil || !i.IsDir() {
+		return "", apierr.FolderNotFound
+	}
+	return filepath.Join(root, filepath.FromSlash(rel)), nil
+}

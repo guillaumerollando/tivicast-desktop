@@ -103,3 +103,11 @@ func TrayAvailable() bool { return true }
 
 // MenuEntry : rien à faire ici, l'icône est dans le programme.
 func MenuEntry([]byte, string) error { return nil }
+
+// Reveal montre un fichier, ou ouvre un dossier, dans le Finder.
+func Reveal(path string, dir bool) error {
+	if dir {
+		return exec.Command("/usr/bin/open", "-a", "Finder", path).Run()
+	}
+	return exec.Command("/usr/bin/open", "-R", path).Run()
+}

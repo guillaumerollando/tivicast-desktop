@@ -60,7 +60,7 @@
  "sharing": "Compartir",
  "library": "Mi colección",
  "search": "Buscar una película, una serie…",
- "byFolder": "Por carpeta",
+ "byFolder": "Carpetas",
  "byName": "De la A a la Z",
  "byRating": "Mejor valoradas",
  "byYear": "Más recientes",
@@ -158,5 +158,7 @@
  "genres.thriller": "Suspense",
  "genres.war": "Bélica",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Abrir la carpeta",
+ "showFile": "Mostrar en la carpeta"
 }

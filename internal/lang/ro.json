@@ -61,7 +61,7 @@
  "sharing": "Partajare",
  "library": "Colecția mea",
  "search": "Caută un film, un serial…",
- "byFolder": "După dosar",
+ "byFolder": "Dosare",
  "byName": "De la A la Z",
  "byRating": "Cele mai apreciate",
  "byYear": "Cele mai noi",
@@ -161,5 +161,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "Război",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Deschide dosarul",
+ "showFile": "Arată în dosar"
 }

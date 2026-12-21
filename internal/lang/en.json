@@ -60,7 +60,7 @@
  "sharing": "Sharing",
  "library": "My collection",
  "search": "Search movies, series…",
- "byFolder": "By folder",
+ "byFolder": "Folders",
  "byName": "A to Z",
  "byRating": "Best rated",
  "byYear": "Newest",
@@ -158,5 +158,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "War",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Open folder",
+ "showFile": "Show in folder"
 }

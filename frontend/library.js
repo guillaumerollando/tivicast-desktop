@@ -5,7 +5,7 @@
 const L = {
   epoch: "", seq: 0, items: new Map(), metas: new Map(), titlesSeq: 0, titlesKey: "", pending: false, offline: false, lang: "",
   tab: "home", query: "", sort: "added", genre: "", movies: [], shows: [], others: [],
-  list: [], shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
+  list: [], place: null, shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
 };
 const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
 const ROW = 20;   // au-delà, « Tout voir »
@@ -32,6 +32,7 @@ const ICONS = {
   next: "M9.3 6.7 14.6 12l-5.3 5.3 1.4 1.400L17.4 12l-6.7-6.700z",
   prev: "M14.7 6.7 9.4 12l5.3 5.3-1.4 1.400L6.6 12l6.7-6.700z",
   star: "M12 17.3 18.2 21l-1.6-7L22 9.200l-7.2-.6L12 2 9.2 8.6 2 9.2 7.5 14l-1.7 7z",
+  folder: "M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z",
   dice: "M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM7.500 18a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm0-9a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm4.500 4.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm4.500 4.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm0-9a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z",
   movie: "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4z",
   series: "M4 6H2v14a2 2 0 0 0 2 2h14v-2H4zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-8 12.500v-9l6 4.500z",
@@ -101,14 +102,12 @@ async function loadLibrary() {
 // build regroupe les fichiers : un film et ses versions, une série et ses épisodes, le reste en « Autres vidéos ».
 function build() {
   const on = new Map(S.folders.map((f, i) => [f.id, { ...f, rank: i }]));
-  const places = new Set();
   const groups = new Map();
   L.waiting = 0;
   for (const it of L.items.values()) {
     const f = on.get(it.folder), g = it.guess;
     if (!f) continue;
     it.off = !f.available;
-    places.add(it.folder + "/" + it.dir);
     const m = L.metas.get(g.key);
     if (!m && L.pending) L.waiting++;
     let type = "video", key = "v" + it.id;
@@ -128,7 +127,6 @@ function build() {
     t.date = Math.max(t.date, it.modified);
     t.search += " " + it.key;
   }
-  L.nested = places.size > 1; // tout au même endroit : l'onglet « Par dossier » n'apprendrait rien
   const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
   L.movies = []; L.shows = []; L.others = [];
   for (const t of groups.values()) {
@@ -170,10 +168,7 @@ function arrange(keep) {
     L.list = [];
     nodes.push(...homeRows());
   } else if (L.tab === "folders") {
-    const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
-    const order = new Map(S.folders.map((f, i) => [f.id, i]));
-    L.list = all.flatMap(t => t.items.map(it => ({ ...t, file: it })));
-    L.list.sort((a, b) => order.get(a.file.folder) - order.get(b.file.folder) || c.compare(a.file.dir, b.file.dir) || c.compare(a.file.name, b.file.name));
+    nodes.push(...browse(all));
   } else {
     const l = L.tab === "movies" ? L.movies : L.tab === "shows" ? L.shows : L.others;
     L.list = l.filter(t => !L.genre || (t.meta && t.meta.genres || []).includes(L.genre)).sort(SORTS[L.sort] || SORTS.added);
@@ -199,6 +194,49 @@ function homeRows() {
   const day = Math.floor(Date.now() / 86400000);
   const stars = known.filter(t => t.meta.backdrop && !t.off).sort((a, b) => a.key < b.key ? -1 : 1);
   return stars.length ? [hero(stars[day % stars.length]), ...rows] : rows;
+}
+
+// ---------------------------------------------------------------- dossiers
+
+// browse montre un dossier comme il est sur le disque : le chemin, ses sous-dossiers, puis ses vidéos.
+function browse(all) {
+  const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
+  const files = all.flatMap(t => t.items.map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
+  const inside = (f, p) => f.file.folder === p.folder && (!p.dir || f.file.dir === p.dir || f.file.dir.startsWith(p.dir + "/"));
+  // Le dossier ouvert a pu disparaître : on remonte jusqu'à un dossier qui existe.
+  while (L.place && !files.some(f => inside(f, L.place))) L.place = L.place.dir ? { ...L.place, dir: L.place.dir.split("/").slice(0, -1).join("/") } : null;
+  const only = S.folders.length === 1;
+  const at = L.place || (only ? { folder: S.folders[0].id, dir: "" } : null);
+  const open = p => { L.place = p; arrange(); };
+  const subs = new Map();
+  L.list = [];
+  if (!at) for (const f of S.folders) subs.set(f.id, { name: f.name, place: { folder: f.id, dir: "" }, files: files.filter(x => x.file.folder === f.id) });
+  else for (const f of files) {
+    if (!inside(f, at)) continue;
+    const rest = at.dir ? f.file.dir.slice(at.dir.length + 1) : f.file.dir;
+    if (!rest) { L.list.push(f); continue; }
+    const name = rest.split("/")[0];
+    if (!subs.has(name)) subs.set(name, { name, place: { folder: at.folder, dir: at.dir ? at.dir + "/" + name : name }, files: [] });
+    subs.get(name).files.push(f);
+  }
+  const steps = only ? [] : [[T.byFolder, null]];
+  if (at) {
+    steps.push([S.folders.find(f => f.id === at.folder).name, { folder: at.folder, dir: "" }]);
+    const parts = at.dir.split("/").filter(Boolean);
+    parts.forEach((p, i) => steps.push([p, { folder: at.folder, dir: parts.slice(0, i + 1).join("/") }]));
+  }
+  const path = el("nav", { class: "path" }, ...steps.flatMap(([name, p], i) => {
+    const last = i === steps.length - 1;
+    return [i ? icon(ICONS.next) : "", last ? el("span", { class: "name" }, name) : button(name, () => open(p), "quiet")];
+  }));
+  const out = [el("div", { class: "place" }, path, at ? button(T.openFolder, () => send("POST", "/api/reveal", at)) : "")];
+  if (subs.size) out.push(el("div", { class: "grid wide" }, ...[...subs.values()].filter(s => s.files.length).sort((a, b) => at ? c.compare(a.name, b.name) : 0).map(s => {
+    const covers = [...new Map(s.files.filter(f => f.meta && f.meta.poster).map(f => [f.meta.poster, f])).values()].slice(0, 3);
+    return el("button", { class: "tile wide folder" + (s.files.every(f => f.file.off) ? " off" : ""), type: "button", title: s.name, onclick: () => open(s.place) },
+      el("span", { class: "art" }, covers.length ? el("span", { class: "covers" }, ...covers.map(f => el("span", {}, picture(art("w185", f.meta.poster))))) : el("span", { class: "blank" }, icon(ICONS.folder))),
+      el("span", { class: "folder-name" }, icon(ICONS.folder), el("span", {}, s.name)), el("span", { class: "small soft" }, T.videos(s.files.length)));
+  })));
+  return out;
 }
 
 // ---------------------------------------------------------------- cartes
@@ -248,13 +286,11 @@ function row(id, title, list, tab, genre) {
 row.at = new Map(); // place de chaque rangée, gardée quand une affiche arrive
 
 function more() {
-  const names = new Map(S.folders.map(f => [f.id, f.name]));
   for (const t of L.list.slice(L.shown, L.shown + BATCH)) {
     const wide = t.type === "video" || !!t.file;
     const dir = t.file ? t.file.folder + "/" + t.file.dir : wide ? "wide" : "";
     if (!L.grid || dir !== L.dir) {
       L.dir = dir;
-      if (t.file) L.root.append(el("h2", { class: "section folder" }, [names.get(t.file.folder), ...t.file.dir.split("/").filter(Boolean)].join(" › ")));
       L.grid = el("div", { class: "grid" + (wide ? " wide" : "") });
       L.root.append(L.grid);
     }
@@ -415,7 +451,8 @@ function files(t) {
     ...t.items.map(it => el("div", { class: "row" },
       el("div", {}, el("p", { class: "name", title: it.path }, it.path.slice(it.path.lastIndexOf("/") + 1)),
         el("p", { class: "small soft" }, [size(it.size), [names.get(it.folder), ...it.dir.split("/").filter(Boolean)].join(" › ")].join("  ·  "))),
-      t.items.length > 1 ? button(T.play, () => watchFile(t, it)) : null)));
+      el("span", { class: "row-buttons" }, button(T.showFile, () => send("POST", "/api/reveal", { id: it.id }), "quiet"),
+        t.items.length > 1 ? button(T.play, () => watchFile(t, it)) : ""))));
 }
 
 function seasons(t, d) {
@@ -550,7 +587,7 @@ surprise.seen = new Set();
 // ---------------------------------------------------------------- écran
 
 function drawTools() {
-  const tabs = [["home", T.all], ["movies", T.movies, L.movies.length], ["shows", T.shows, L.shows.length], ["others", T.others, L.others.length], ["folders", T.byFolder, L.nested ? L.items.size : 0]]
+  const tabs = [["home", T.all], ["movies", T.movies, L.movies.length], ["shows", T.shows, L.shows.length], ["others", T.others, L.others.length], ["folders", T.byFolder, L.items.size]]
     .filter(([, , n]) => n !== 0);
   if (!tabs.some(([k]) => k === L.tab)) L.tab = "home";
   const genres = [...new Set(L.movies.flatMap(t => t.meta.genres || []))].filter(g => T.genres[g]).sort((a, b) => T.genres[a].localeCompare(T.genres[b], S.lang));
@@ -562,7 +599,7 @@ function drawTools() {
   L.tools = key;
   const pickOne = (label, value, options, change) => picker(label, options, value, v => { change(v); arrange(); }, "chip");
   $("sections").replaceChildren(...tabs.map(([k, text]) => {
-    const b = button(text, () => { L.tab = k; L.genre = ""; L.query = $("search").value = ""; arrange(); }, "chip");
+    const b = button(text, () => { L.tab = k; L.place = null; L.genre = ""; L.query = $("search").value = ""; arrange(); }, "chip");
     b.setAttribute("aria-pressed", !L.query && L.tab === k);
     return b;
   }));

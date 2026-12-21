@@ -60,7 +60,7 @@
  "sharing": "Paylaşım",
  "library": "Koleksiyonum",
  "search": "Film veya dizi ara…",
- "byFolder": "Klasöre göre",
+ "byFolder": "Klasörler",
  "byName": "A’dan Z’ye",
  "byRating": "En yüksek puanlılar",
  "byYear": "En yeniler",
@@ -158,5 +158,7 @@
  "genres.thriller": "Gerilim",
  "genres.war": "Savaş",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Klasörü aç",
+ "showFile": "Klasörde göster"
 }

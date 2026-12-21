@@ -59,7 +59,7 @@
  "sharing": "共有",
  "library": "マイコレクション",
  "search": "映画やシリーズを検索…",
- "byFolder": "フォルダー別",
+ "byFolder": "フォルダー",
  "byName": "名前順",
  "byRating": "評価の高い順",
  "byYear": "新しい順",
@@ -155,5 +155,7 @@
  "genres.thriller": "スリラー",
  "genres.war": "戦争",
  "genres.western": "西部劇",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "フォルダーを開く",
+ "showFile": "フォルダーに表示"
 }

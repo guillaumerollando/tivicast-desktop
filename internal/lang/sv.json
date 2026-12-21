@@ -60,7 +60,7 @@
  "sharing": "Delning",
  "library": "Min samling",
  "search": "Sök en film, en serie…",
- "byFolder": "Efter mapp",
+ "byFolder": "Mappar",
  "byName": "A till Ö",
  "byRating": "Högst betyg",
  "byYear": "Nyaste",
@@ -158,5 +158,7 @@
  "genres.thriller": "Thriller",
  "genres.war": "Krig",
  "genres.western": "Western",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Öppna mappen",
+ "showFile": "Visa i mappen"
 }

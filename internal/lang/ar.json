@@ -63,7 +63,7 @@
  "sharing": "المشاركة",
  "library": "مجموعتي",
  "search": "ابحث عن فيلم أو مسلسل…",
- "byFolder": "حسب المجلد",
+ "byFolder": "المجلدات",
  "byName": "أبجديًا",
  "byRating": "الأعلى تقييمًا",
  "byYear": "الأحدث",
@@ -167,5 +167,7 @@
  "genres.thriller": "إثارة",
  "genres.war": "حرب",
  "genres.western": "غربي",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "فتح المجلد",
+ "showFile": "إظهار في المجلد"
 }

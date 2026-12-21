@@ -55,6 +55,8 @@ type State struct {
 	OS        string        `json:"os"`
 	Name      string        `json:"name"`
 	Lang      string        `json:"lang"`
+	Chosen    string        `json:"chosen"`   // langue choisie ; vide : automatique
+	Detected  string        `json:"detected"` // langue du système
 	Status    string        `json:"status"`
 	Firewall  string        `json:"firewall"`
 	Folders   []Folder      `json:"folders"`
@@ -108,7 +110,7 @@ func (s *Server) state() State {
 	e := s.Engine
 	v, _ := e.Changed()
 	c := e.Config.Get()
-	st := State{Version: v, App: engine.Version, OS: runtime.GOOS, Name: c.Name, Lang: s.lang(), Folders: []Folder{}, Devices: []Device{},
+	st := State{Version: v, App: engine.Version, OS: runtime.GOOS, Name: c.Name, Lang: s.lang(), Chosen: c.Lang, Detected: Lang(""), Folders: []Folder{}, Devices: []Device{},
 		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Titles: s.titles.Seq(), Posters: !c.NoTitles, Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
 	paths := map[string]string{}
 	for _, f := range c.Folders {

@@ -59,7 +59,7 @@
  "sharing": "공유",
  "library": "내 컬렉션",
  "search": "영화, 시리즈 검색…",
- "byFolder": "폴더별",
+ "byFolder": "폴더",
  "byName": "이름순",
  "byRating": "평점 높은 순",
  "byYear": "최신순",
@@ -155,5 +155,7 @@
  "genres.thriller": "스릴러",
  "genres.war": "전쟁",
  "genres.western": "서부",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "폴더 열기",
+ "showFile": "폴더에서 보기"
 }

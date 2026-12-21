@@ -60,7 +60,7 @@
  "sharing": "Доступ",
  "library": "Моя колекція",
  "search": "Знайти фільм, серіал…",
- "byFolder": "За папками",
+ "byFolder": "Папки",
  "byName": "Від А до Я",
  "byRating": "З найвищим рейтингом",
  "byYear": "Найновіші",
@@ -162,5 +162,7 @@
  "genres.thriller": "Трилер",
  "genres.war": "Воєнний",
  "genres.western": "Вестерн",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "Відкрити папку",
+ "showFile": "Показати в папці"
 }

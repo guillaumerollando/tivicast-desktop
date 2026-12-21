@@ -59,7 +59,7 @@
  "sharing": "共享",
  "library": "我的收藏",
  "search": "搜索电影、剧集…",
- "byFolder": "按文件夹",
+ "byFolder": "文件夹",
  "byName": "按名称",
  "byRating": "评分最高",
  "byYear": "最新上映",
@@ -155,5 +155,7 @@
  "genres.thriller": "惊悚",
  "genres.war": "战争",
  "genres.western": "西部",
- "ep": "S{0} E{1}"
+ "ep": "S{0} E{1}",
+ "openFolder": "打开文件夹",
+ "showFile": "在文件夹中显示"
 }
