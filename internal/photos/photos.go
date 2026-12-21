@@ -1,5 +1,5 @@
-// Package photos montre les photos que l'utilisateur a choisies, comme le sélecteur du téléphone : des fichiers, ou un
-// dossier entier. Seules ces photos sont servies. Le choix est gardé pour la prochaine fois (une liste de chemins dans
+// Package photos tient l'album : les photos et vidéos que l'utilisateur a choisies, comme le sélecteur du téléphone.
+// Seuls ces fichiers sont servis. Le choix est gardé pour la prochaine fois (une liste de chemins dans
 // le dossier de données, lisible par l'utilisateur seul). Les images envoyées sont des copies réduites, gardées dans le
 // dossier de données ; les photos elles-mêmes ne sont jamais modifiées.
 package photos
@@ -10,12 +10,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -30,24 +28,27 @@ import (
 )
 
 const (
-	ThumbSide = 400   // vignettes, au plus grand côté
-	FullSide  = 1920  // photo montrée en grand ou sur la télé
-	maxSeen   = 20000 // noms lus au plus dans un dossier choisi et ses sous-dossiers
-	maxPhotos = 5000  // photos gardées au plus dans un choix
-	maxDepth  = 8
-	keepFull  = 40 // grandes copies gardées : elles ne servent que le temps de les regarder
+	ThumbSide = 400  // vignettes, au plus grand côté
+	FullSide  = 1920 // photo montrée en grand ou sur la télé
+	maxPhotos = 5000 // photos gardées au plus dans un choix
+	keepFull  = 40   // grandes copies gardées : elles ne servent que le temps de les regarder
 )
 
 // Les formats que le programme sait lire. HEIC n'en fait pas partie : aucun décodeur sans code C, ces photos sont ignorées.
 var kinds = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".webp": true}
 
-// Photo est une image choisie.
+// Les vidéos que l'album accepte aussi (comme le sélecteur du téléphone, photos et vidéos), et leur format.
+var videos = map[string]string{".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".mkv": "video/x-matroska",
+	".webm": "video/webm", ".avi": "video/x-msvideo", ".3gp": "video/3gpp"}
+
+// Photo est une image ou une vidéo choisie.
 type Photo struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Date   int64  `json:"date"` // date du fichier (ms)
 	Width  int    `json:"width,omitempty"`
 	Height int    `json:"height,omitempty"`
+	Video  bool   `json:"video,omitempty"` // lue en entier, puis l'album passe à la suite
 }
 
 // Store garde le choix et fabrique les copies réduites.
@@ -76,18 +77,19 @@ func short(s string) string {
 	return hex.EncodeToString(h[:6])
 }
 
-// isPhoto : un fichier d'image que le programme sait lire.
-func isPhoto(name string) bool {
-	return !safefs.HiddenName(name) && kinds[strings.ToLower(filepath.Ext(name))]
+// isMedia : une image que le programme sait lire, ou une vidéo.
+func isMedia(name string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	return !safefs.HiddenName(name) && (kinds[ext] || videos[ext] != "")
 }
 
-// look : la photo de ce chemin, si c'est toujours un vrai fichier d'image (jamais un lien), et sa taille en octets.
+// look : l'élément de ce chemin, si c'est toujours un vrai fichier d'image ou de vidéo (jamais un lien), et sa taille.
 func look(p string) (Photo, int64, bool) {
 	i, err := os.Lstat(p)
-	if err != nil || !i.Mode().IsRegular() || !isPhoto(i.Name()) {
+	if err != nil || !i.Mode().IsRegular() || !isMedia(i.Name()) {
 		return Photo{}, 0, false
 	}
-	return Photo{ID: short(p), Name: i.Name(), Date: i.ModTime().UnixMilli()}, i.Size(), true
+	return Photo{ID: short(p), Name: i.Name(), Date: i.ModTime().UnixMilli(), Video: videos[strings.ToLower(filepath.Ext(p))] != ""}, i.Size(), true
 }
 
 type saved struct {
@@ -140,7 +142,7 @@ func (s *Store) Selection() []Photo {
 	return out
 }
 
-// Choose garde ces fichiers, dans cet ordre, sans les doublons ni ce qui n'est pas une photo lisible. S'il n'y a rien de
+// Choose garde ces fichiers, dans cet ordre, sans les doublons ni ce qui n'est ni une photo lisible ni une vidéo. S'il n'y a rien de
 // lisible, le choix d'avant reste et la liste rendue est vide.
 func (s *Store) Choose(paths []string) ([]Photo, error) {
 	var keep []string
@@ -157,48 +159,6 @@ func (s *Store) Choose(paths []string) ([]Photo, error) {
 			keep = append(keep, p)
 		}
 	}
-	return s.set(keep)
-}
-
-// ChooseFolder garde les photos d'un dossier et de ses sous-dossiers, dans l'ordre des noms. Les liens ne sont jamais
-// suivis, les dossiers cachés jamais ouverts, et la recherche s'arrête après quelques milliers de noms.
-func (s *Store) ChooseFolder(dir string) ([]Photo, error) {
-	if !filepath.IsAbs(dir) {
-		return nil, apierr.BadRequest
-	}
-	dir = filepath.Clean(dir)
-	if i, err := os.Stat(dir); err != nil {
-		return nil, safefs.RootError(dir, err)
-	} else if !i.IsDir() {
-		return nil, apierr.FolderNotFound
-	}
-	var keep []string
-	budget := maxSeen
-	var walk func(d string, depth int)
-	walk = func(d string, depth int) {
-		list, err := os.ReadDir(d)
-		if err != nil {
-			return
-		}
-		var dirs []string
-		for _, e := range list {
-			if budget--; budget < 0 || len(keep) >= maxPhotos {
-				return
-			}
-			switch name := e.Name(); {
-			case e.IsDir() && !safefs.HiddenName(name):
-				dirs = append(dirs, filepath.Join(d, name))
-			case e.Type().IsRegular() && isPhoto(name):
-				keep = append(keep, filepath.Join(d, name))
-			}
-		}
-		if depth < maxDepth {
-			for _, sub := range dirs {
-				walk(sub, depth+1)
-			}
-		}
-	}
-	walk(dir, 0)
 	return s.set(keep)
 }
 
@@ -223,20 +183,6 @@ func (s *Store) set(paths []string) ([]Photo, error) {
 	s.mu.Unlock()
 	s.forget()
 	return s.Selection(), nil
-}
-
-// Clear oublie le choix, et les copies réduites avec lui.
-func (s *Store) Clear() error {
-	s.choose.Lock()
-	defer s.choose.Unlock()
-	if err := os.Remove(s.file); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	s.mu.Lock()
-	s.use(nil)
-	s.mu.Unlock()
-	s.forget()
-	return nil
 }
 
 // forget efface les copies des photos qui ne sont plus choisies.
@@ -266,6 +212,19 @@ func (s *Store) path(id string) (string, error) {
 		return p, nil
 	}
 	return "", apierr.FileNotFound
+}
+
+// Video rend le chemin et le format d'une vidéo de l'album.
+func (s *Store) Video(id string) (string, string, error) {
+	p, err := s.path(id)
+	if err != nil {
+		return "", "", err
+	}
+	ph, _, ok := look(p)
+	if !ok || !ph.Video {
+		return "", "", apierr.FileNotFound
+	}
+	return p, videos[strings.ToLower(filepath.Ext(p))], nil
 }
 
 // Name rend le nom du fichier d'une photo.
@@ -306,7 +265,13 @@ func (s *Store) copy(ctx context.Context, id string, side int) (string, error) {
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
-	b, wh, err := shrink(filepath.Dir(p), filepath.Base(p), side)
+	var b []byte
+	var wh [2]int
+	if ph.Video {
+		b, wh, err = frame(ctx, p, side)
+	} else {
+		b, wh, err = shrink(filepath.Dir(p), filepath.Base(p), side)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -351,6 +316,20 @@ func shrink(dir, name string, side int) ([]byte, [2]int, error) {
 	}
 	var b bytes.Buffer
 	if err := jpeg.Encode(&b, small, &jpeg.Options{Quality: 85}); err != nil {
+		return nil, wh, err
+	}
+	return b.Bytes(), wh, nil
+}
+
+// frame : une image de la vidéo, réduite, en JPEG.
+func frame(ctx context.Context, p string, side int) ([]byte, [2]int, error) {
+	img, err := thumbs.Frame(ctx, p, videos[strings.ToLower(filepath.Ext(p))])
+	if err != nil {
+		return nil, [2]int{}, apierr.FileNotFound // le système ne sait pas en faire une image : la fenêtre montre une vignette vide
+	}
+	wh := [2]int{img.Bounds().Dx(), img.Bounds().Dy()}
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, thumbs.Shrink(img, side), &jpeg.Options{Quality: 85}); err != nil {
 		return nil, wh, err
 	}
 	return b.Bytes(), wh, nil

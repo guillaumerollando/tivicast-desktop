@@ -63,12 +63,19 @@ func TestChoix(t *testing.T) {
 	if list := s.Selection(); len(list) != 0 {
 		t.Fatal("choix au départ :", list)
 	}
-	// Des fichiers : dans l'ordre donné, sans doublon, sans ce qui n'est pas une photo lisible ni un lien.
+	// Des fichiers : dans l'ordre donné, sans doublon, sans ce qui n'est ni une photo lisible ni une vidéo, ni un lien.
 	vac := filepath.Join(root, "Vacances")
 	list, err := s.Choose([]string{filepath.Join(vac, "port.JPG"), filepath.Join(vac, "plage.jpg"), filepath.Join(vac, "port.JPG"),
-		filepath.Join(root, "film.mkv"), filepath.Join(root, "Noël", "lien.jpg"), "relatif.jpg"})
-	if err != nil || len(list) != 2 || list[0].Name != "port.JPG" || list[1].Name != "plage.jpg" {
+		filepath.Join(root, "film.mkv"), filepath.Join(root, "Noël", "lien.jpg"), filepath.Join(root, "Noël", "iphone.heic"), "relatif.jpg"})
+	if err != nil || len(list) != 3 || list[0].Name != "port.JPG" || list[1].Name != "plage.jpg" || list[0].Video || !list[2].Video {
 		t.Fatalf("fichiers : %+v %v", list, err)
+	}
+	// La vidéo de l'album se lit telle quelle ; une photo n'est pas une vidéo.
+	if p, mime, err := s.Video(list[2].ID); err != nil || p != filepath.Join(root, "film.mkv") || mime != "video/x-matroska" {
+		t.Fatal("vidéo :", p, mime, err)
+	}
+	if _, _, err := s.Video(list[0].ID); err == nil {
+		t.Fatal("une photo servie comme vidéo")
 	}
 	// La photo tournée de 90° sort debout : 20×40, et sa taille est connue ensuite.
 	full, err := s.Full(context.Background(), list[1].ID)
@@ -80,7 +87,7 @@ func TestChoix(t *testing.T) {
 	if err != nil || c.Width != 20 || c.Height != 40 {
 		t.Fatal("photo en grand :", c, err)
 	}
-	if list = s.Selection(); list[1].Width != 20 || list[1].Height != 40 {
+	if list = s.Selection(); len(list) != 3 || list[1].Width != 20 || list[1].Height != 40 {
 		t.Fatalf("taille : %+v", list[1])
 	}
 	if again, err := s.Full(context.Background(), list[1].ID); again != full || err != nil {
@@ -93,34 +100,19 @@ func TestChoix(t *testing.T) {
 	if i, err := os.Stat(file); err != nil || i.Mode().Perm() != 0o600 {
 		t.Fatal("fichier du choix :", i, err)
 	}
-	if again := New(filepath.Join(data, "photos"), file).Selection(); len(again) != 2 || again[0].ID != list[0].ID {
+	if again := New(filepath.Join(data, "photos"), file).Selection(); len(again) != 3 || again[0].ID != list[0].ID {
 		t.Fatalf("choix relu : %+v", again)
 	}
 	// Rien de lisible : le choix d'avant reste.
-	if empty, err := s.Choose([]string{filepath.Join(root, "film.mkv")}); err != nil || len(empty) != 0 || len(s.Selection()) != 2 {
+	if empty, err := s.Choose([]string{filepath.Join(root, "Noël", "iphone.heic")}); err != nil || len(empty) != 0 || len(s.Selection()) != 3 {
 		t.Fatal("choix vide :", empty, err)
 	}
-	// Un dossier : ses photos et celles de ses sous-dossiers, sauf les dossiers cachés et les liens.
-	if list, err = s.ChooseFolder(root); err != nil || len(list) != 5 {
-		t.Fatalf("dossier : %+v %v", list, err)
-	}
-	if _, err := s.ChooseFolder(filepath.Join(root, "absent")); err == nil {
-		t.Fatal("dossier absent accepté")
-	}
-	if _, err := os.Stat(full); err != nil || list[0].Name != "loin.jpg" || list[4].Name != "port.JPG" {
-		t.Fatalf("ordre, ou copie d'une photo encore choisie effacée : %+v %v", list, err)
-	}
-	if list, err = s.ChooseFolder(filepath.Join(root, "Noël")); err != nil || len(list) != 2 {
-		t.Fatalf("autre dossier : %+v %v", list, err)
+	// Un nouveau choix efface les copies des photos qui n'en sont plus.
+	if list, err = s.Choose([]string{filepath.Join(root, "Noël", "sapin.jpeg"), filepath.Join(root, "Noël", "dessin.png")}); err != nil || len(list) != 2 {
+		t.Fatalf("autre choix : %+v %v", list, err)
 	}
 	if _, err := os.Stat(full); err == nil {
 		t.Fatal("copie d'une photo qui n'est plus choisie gardée")
-	}
-	if err := s.Clear(); err != nil || len(s.Selection()) != 0 {
-		t.Fatal("vider :", err)
-	}
-	if _, err := os.Stat(file); err == nil {
-		t.Fatal("choix encore sur le disque")
 	}
 }
 

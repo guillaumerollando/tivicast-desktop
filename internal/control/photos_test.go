@@ -15,6 +15,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/rollandostudio/tivicast-desktop/internal/online"
+	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
@@ -68,18 +70,14 @@ func TestPhotos(t *testing.T) {
 	if code, _ := send(t, c, "GET", "/api/photos/inconnue/thumb", ""); code != 404 {
 		t.Fatal("photo inconnue :", code)
 	}
-	body, _ = json.Marshal(map[string]any{"folder": dir})
-	if _, b := send(t, c, "POST", "/api/photos/selection", string(body)); json.Unmarshal([]byte(b), &list) != nil || len(list) != 2 {
-		t.Fatal("dossier :", b)
-	}
 	// Sans télé : rien n'est envoyé. Avec : la télé reçoit une photo servie par le serveur vidéo.
 	show := `{"photo":"` + p + `"}`
-	if code, _ := send(t, c, "POST", "/api/photos/show", show); code != 204 || uri != "" {
+	if code, _ := send(t, c, "POST", "/api/photos/show", show); code != 200 || uri != "" {
 		t.Fatal("sans télé :", code, uri)
 	}
 	s.tv.Known(tv.Device{ID: "tv", Name: "Salon", Location: fake.URL})
 	send(t, c, "POST", "/api/tv", `{"id":"tv"}`)
-	if code, b := send(t, c, "POST", "/api/photos/show", show); code != 204 {
+	if code, b := send(t, c, "POST", "/api/photos/show", show); code != 200 || !strings.Contains(b, `"key":""`) {
 		t.Fatal(code, b)
 	}
 	mu.Lock()
@@ -93,10 +91,34 @@ func TestPhotos(t *testing.T) {
 		t.Fatal("photo servie à la télé :", err, res)
 	}
 	res.Body.Close()
-	if code, _ := send(t, c, "DELETE", "/api/photos/selection", ""); code != 204 {
-		t.Fatal("vider :", code)
+	// Une vidéo de l'album : servie à la fenêtre, et envoyée à la télé comme une vidéo.
+	_ = os.WriteFile(filepath.Join(dir, "plage.mp4"), []byte("pas vraiment une vidéo"), 0o600)
+	body, _ = json.Marshal(map[string]any{"paths": []string{filepath.Join(dir, "plage.mp4")}})
+	if _, b := send(t, c, "POST", "/api/photos/selection", string(body)); json.Unmarshal([]byte(b), &list) != nil || len(list) != 1 {
+		t.Fatal("vidéo choisie :", b)
 	}
-	if _, b := send(t, c, "GET", "/api/photos/selection", ""); strings.TrimSpace(b) != "[]" {
-		t.Fatal("après vider :", b)
+	if code, b := send(t, c, "GET", "/api/photos/"+list[0].ID+"/video", ""); code != 200 || b != "pas vraiment une vidéo" {
+		t.Fatal("vidéo servie :", code)
+	}
+	if code, _ := send(t, c, "GET", "/api/photos/"+p+"/video", ""); code != 404 {
+		t.Fatal("photo servie comme vidéo :", code)
+	}
+	// La fenêtre ne sait pas la lire : elle part dans le lecteur du PC.
+	var opened string
+	s.Open = func(_, f, _ string, _ system.Play) (string, error) { opened = f; return "VLC", nil }
+	if code, b := send(t, c, "POST", "/api/photos/play", `{"photo":"`+list[0].ID+`"}`); code != 200 || opened != filepath.Join(dir, "plage.mp4") {
+		t.Fatal("lecteur du PC :", code, b, opened)
+	}
+	if code, _ := send(t, c, "POST", "/api/photos/play", `{"photo":"`+p+`"}`); code != 404 {
+		t.Fatal("photo ouverte dans le lecteur :", code)
+	}
+	if _, b := send(t, c, "POST", "/api/photos/show", `{"photo":"`+list[0].ID+`"}`); !strings.Contains(b, online.Hash("album:"+list[0].ID)) {
+		t.Fatal("clé de la vidéo :", b)
+	}
+	mu.Lock()
+	got, info = uri, meta
+	mu.Unlock()
+	if !strings.Contains(info, "videoItem") || !strings.HasSuffix(got, ".mp4") {
+		t.Fatal("vidéo envoyée à la télé :", got, info)
 	}
 }

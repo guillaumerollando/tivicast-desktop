@@ -1,15 +1,10 @@
-/* Photos : l'écran de départ, les photos choisies en vignettes carrées et la visionneuse plein écran.
-   Couleurs, boutons et arrondis de style.css. */
-.photos-start { display: grid; justify-items: start; gap: 14px; max-width: 620px; }
-.photos-start .page-title, .titled > .page-title { margin: 0; }
-.photos-start p { max-width: 52ch; }
-.titled + .photo-grid { margin-top: 18px; }
-.photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.photo-grid .art { aspect-ratio: 1; }
-.photo-grid .tile { content-visibility: auto; contain-intrinsic-size: auto 160px auto 160px; }
+/* Album : la visionneuse plein écran des photos et vidéos choisies (photos.js). Couleurs, boutons et arrondis de
+   style.css ; la barre de l'album sous la photo est dans home.css. */
+.titled > .page-title { margin: 0; }
 
 .viewer { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #000; outline: 0; }
 .viewer-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer-img[hidden] { display: none; }
 .viewer-top { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: linear-gradient(rgb(0 0 0 / .6), transparent); }
 .viewer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
 .viewer .round { margin: 0; background: rgb(34 38 45 / .8); }

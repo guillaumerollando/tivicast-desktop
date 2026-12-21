@@ -327,7 +327,11 @@ async function pickFile() {
   const q = "?title=" + encodeURIComponent(T.home.filesTitle) + "&filter=" + encodeURIComponent(T.home.filesFilter);
   let path = "";
   try { ({ path } = await (await fetch("/window/pick-video" + q, { method: "POST" })).json()); } catch { return toast(T.error); }
-  if (!path) return;
+  if (path) playFile(path);
+}
+
+// playFile lit un fichier du PC : sur la télé choisie (ou ici, au choix), sinon dans le lecteur du PC.
+function playFile(path) {
   const name = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
   const play = async here => {
     toast(T.opening(name));
@@ -431,18 +435,20 @@ function newcomer() {
 
 // ---------------------------------------------------------------- Album
 
-// openAlbum : comme le téléphone, la case Album ouvre tout de suite le choix des photos du système, puis l'album
-// (photos.js) : sur la télé choisie, en diaporama dès qu'il y en a plusieurs.
+// openAlbum : comme le téléphone, la case Album ouvre tout de suite le choix des photos et vidéos du système, puis
+// l'album (photos.js) : sur la télé choisie, en diaporama dès qu'il y en a plusieurs. Une seule vidéo choisie se lit
+// comme une vidéo, pas en album.
 async function openAlbum(ev) {
   const b = ev && ev.currentTarget;
   if (b) b.disabled = true;
   try {
-    const q = "?title=" + encodeURIComponent(T.photos.choose) + "&filter=" + encodeURIComponent(T.photos.filter);
+    const q = "?title=" + encodeURIComponent(T.home.albumTitle) + "&filter=" + encodeURIComponent(T.home.albumFilter);
     const { paths } = await (await fetch("/window/pick-photos" + q, { method: "POST" })).json();
     if (!paths || !paths.length) return;
     const list = await send("POST", "/api/photos/selection", { paths });
     if (!list) return;
-    if (!list.length) return toast(T.photos.empty);
+    if (!list.length) return toast(T.home.albumEmpty);
+    if (list.length === 1 && list[0].video) return playFile(paths.find(p => p.split(/[\\/]/).pop() === list[0].name) || paths[0]);
     P.photos = list;
     openViewer(0, list.length > 1);
   } catch {

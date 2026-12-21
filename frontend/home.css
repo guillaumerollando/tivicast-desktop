@@ -84,3 +84,20 @@ body:has(#winctl:not([hidden])) .viewer-top { padding-inline-end: 150px; }
 .album-thumb img.on { opacity: 1; }
 .album-thumb.on { box-shadow: 0 0 0 3px var(--amber); }
 .album-strip .album-thumb:hover { filter: brightness(1.15); }
+/* Vidéos de l'album : la pastille « lecture » (sur la vignette, et sur la vidéo en grand), et sous la vidéo lecture /
+   pause, l'avancement et le temps, comme sur le téléphone. */
+.album-thumb { position: relative; }
+.album-badge { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(0 0 0 / .6); color: #fff; pointer-events: none; }
+.album-badge .icon { width: 16px; height: 16px; }
+.album-thumb .album-badge { position: absolute; inset-block-end: 4px; inset-inline-start: 4px; }
+.viewer > .album-badge { position: absolute; inset-block-start: 78px; inset-inline-start: 24px; width: 36px; height: 36px; }
+.viewer > .album-badge .icon { width: 26px; height: 26px; }
+.viewer > .album-badge[hidden] { display: none; }
+.album-video { display: flex; align-items: center; gap: 12px; }
+.album-video[hidden] { display: none; }
+.album-video .round { width: 48px; height: 48px; }
+.album-video .grow { display: grid; gap: 4px; }
+.album-progress { display: block; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .2); overflow: hidden; }
+.album-progress > span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .4s linear; }
+.viewer:has(.album-video:not([hidden])) { padding-bottom: 210px; }
+.viewer:has(.album-video:not([hidden])) .viewer-img { max-height: calc(100vh - 230px); }
