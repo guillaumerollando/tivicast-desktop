@@ -225,6 +225,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "méthode refusée", http.StatusMethodNotAllowed)
 		return
 	}
+	if g.TV {
+		s.log.Info("la télé vient chercher la vidéo", "méthode", r.Method, "morceau", r.Header.Get("Range"), "lecteur", r.UserAgent())
+	}
 	f, info, err := safefs.Open(g.Root, g.Path)
 	if err != nil {
 		s.log.Warn("vidéo illisible", "err", err)
