@@ -1,0 +1,53 @@
+# Architecture
+
+## Trois programmes
+| Programme | Rôle |
+|---|---|
+| `tivicast-desktop` | Reste allumé : partage et icône près de l'horloge |
+| `tivicast-window` | La fenêtre (Wails v3), lancée à la demande, terminée quand on la ferme |
+| `tivicast-engine` | Le partage seul, sans rien d'affiché (serveur, NAS, essais) |
+
+**Pourquoi la fenêtre est à part.** Mesuré le 2026-12-21 sur Ubuntu 26.04 (GNOME 50, Wayland) : une fenêtre Wails cachée garde
+environ 260 Mo, et Wails charge GTK et WebKit dès le lancement, même sans fenêtre. Séparé, ce qui reste allumé tient dans
+environ 17 Mo, sans aucun réveil du processeur au repos. L'icône utilise donc `fyne.io/systray`, sans bibliothèque graphique.
+
+La fenêtre et l'icône parlent au partage par un socket local du compte de l'utilisateur (`internal/control`), jamais par
+le réseau. La fenêtre attend le prochain changement (`/api/state?after=N`), elle n'interroge pas en boucle.
+
+**Wails en mode `purego` sous Linux.** Pas de paquets de développement GTK/WebKit, et pas de compilateur C. Ce mode est
+marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `scripts/build.sh` et installer
+`libgtk-4-dev` et `libwebkitgtk-6.0-dev`.
+
+## Dossiers du code
+| Dossier | Contenu |
+|---|---|
+| `internal/catalog` | Liste des vidéos, gardée sur le disque ; numéros de changement ; identifiants stables |
+| `internal/watch` | Surveillance par le système : inotify (Linux), tout l'arbre d'un coup (Windows), kqueue (macOS) |
+| `internal/pairing` | Certificat, QR code, code tapé à la main, clés des téléphones |
+| `internal/api` | Commandes en HTTPS et WebSocket |
+| `internal/media` | Vidéo en HTTP par lien temporaire, avance rapide, en-têtes DLNA |
+| `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
+| `internal/netx` | Filtre des adresses, annonce mDNS, changement de réseau |
+| `internal/system` | Démarrage avec la session, veille, pare-feu, par système |
+| `internal/engine` | Assemble tout |
+| `internal/control` | Fenêtre et icône ↔ partage |
+| `internal/client` | Imite l'appli : exemple à suivre pour Android et iPhone |
+| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil |
+
+## Choix à connaître
+- **Rien n'est ouvert sur le réseau avant le premier dossier** : c'est à ce moment que Windows pose sa question de pare-feu,
+  après que la fenêtre l'a expliquée.
+- **Un seul compteur** pour le catalogue et les événements. À chaque démarrage il saute d'un million : après une coupure de
+  courant, un numéro déjà donné ne resservira pas.
+- **Un film en cours de copie n'est pas montré** tant que sa date de modification bouge (2 s de calme).
+- **Un film renommé ou déplacé** dans le même dossier partagé (même taille, date et type) garde son identifiant, même si le
+  changement a été fait hors de l'appli.
+- **Disque débranché** : ses vidéos restent dans le catalogue, le dossier est marqué indisponible.
+- **Veille** : empêchée pendant la lecture, rendue 10 minutes après le dernier octet lu (télé restée en pause).
+- **Les liens (symboliques, raccourcis) ne sont jamais suivis** dans un dossier partagé.
+- **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
+
+## Pas encore fait
+- macOS : événement de mise en veille, FSEvents à la place de kqueue (gourmand au-delà de quelques milliers de fichiers).
+- Recherche d'une nouvelle version, bouton « Noter » : quand le dépôt et la page du projet existeront.
+- V2 : miniatures. V3 : tri depuis le téléphone. Idée validée pour après la V1 : catalogue visuel dans la fenêtre.

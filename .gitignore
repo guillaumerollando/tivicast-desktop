@@ -1,0 +1,5 @@
+.claude/
+build/
+node_modules/
+dist/
+*.syso
