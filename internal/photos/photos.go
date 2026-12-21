@@ -1,21 +1,22 @@
-// Package photos montre les photos du PC : le dossier Images de l'utilisateur et les dossiers partagés, chaque dossier
-// qui contient des images formant un album. Rien n'est surveillé : les dossiers sont relus quand on les demande, sans
-// jamais lire plus de quelques milliers de fichiers d'un coup. Les images envoyées sont des copies réduites, gardées
-// dans le dossier de données ; les photos elles-mêmes ne sont jamais modifiées.
+// Package photos montre les photos que l'utilisateur a choisies, comme le sélecteur du téléphone : des fichiers, ou un
+// dossier entier. Seules ces photos sont servies. Le choix est gardé pour la prochaine fois (une liste de chemins dans
+// le dossier de données, lisible par l'utilisateur seul). Les images envoyées sont des copies réduites, gardées dans le
+// dossier de données ; les photos elles-mêmes ne sont jamais modifiées.
 package photos
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
 	"io"
+	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -31,68 +32,44 @@ import (
 const (
 	ThumbSide = 400   // vignettes, au plus grand côté
 	FullSide  = 1920  // photo montrée en grand ou sur la télé
-	maxSeen   = 20000 // noms lus au plus pour trouver les albums (aucun fichier n'est ouvert pour ça)
-	maxPhotos = 5000  // photos gardées au plus par album (les plus récentes)
+	maxSeen   = 20000 // noms lus au plus dans un dossier choisi et ses sous-dossiers
+	maxPhotos = 5000  // photos gardées au plus dans un choix
 	maxDepth  = 8
-	keepFull  = 40              // grandes copies gardées : elles ne servent que le temps de les regarder
-	fresh     = 2 * time.Minute // au-delà, la liste est relue
+	keepFull  = 40 // grandes copies gardées : elles ne servent que le temps de les regarder
 )
 
 // Les formats que le programme sait lire. HEIC n'en fait pas partie : aucun décodeur sans code C, ces photos sont ignorées.
 var kinds = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".webp": true}
 
-// Root est un dossier où chercher des albums.
-type Root struct{ Path, Name string }
-
-// Album est un dossier qui contient des photos.
-type Album struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Count int    `json:"count"`
-	Cover string `json:"cover"` // la photo la plus récente
-	Date  int64  `json:"date"`  // sa date (ms)
-}
-
-// Photo est une image d'un album.
+// Photo est une image choisie.
 type Photo struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Date   int64  `json:"date"` // date du fichier (ms)
 	Width  int    `json:"width,omitempty"`
 	Height int    `json:"height,omitempty"`
-
-	size int64
 }
 
-type album struct {
-	Album
-	root, rel string // dossier de départ, et chemin de l'album dedans (séparé par des « / », « . » pour lui-même)
-	photos    []Photo
-	listed    time.Time
-}
-
-// Store trouve les albums et fabrique les copies réduites.
+// Store garde le choix et fabrique les copies réduites.
 type Store struct {
-	shared func() []Root // dossiers partagés, relus à chaque recherche
-	dir    string
-	turn   chan struct{} // deux fabrications à la fois au plus : une grande photo prend beaucoup de mémoire
-	scan   sync.Mutex    // une seule recherche d'albums à la fois
+	dir, file string        // dossier des copies, fichier du choix
+	turn      chan struct{} // deux fabrications à la fois au plus : une grande photo prend beaucoup de mémoire
+	choose    sync.Mutex    // un seul changement du choix à la fois
 
 	mu     sync.Mutex
-	albums []*album
-	found  time.Time
+	loaded bool
+	paths  []string          // les photos choisies, dans l'ordre
+	ids    map[string]string // identifiant → chemin
 	sizes  map[string][2]int // largeur et hauteur des photos déjà ouvertes
 }
 
-// New range les copies dans dir, créé au premier besoin. shared donne les dossiers partagés.
-func New(dir string, shared func() []Root) *Store {
-	return &Store{shared: shared, dir: dir, turn: make(chan struct{}, 2), sizes: map[string][2]int{}}
+// New range les copies dans dir et le choix dans file, créés au premier besoin.
+func New(dir, file string) *Store {
+	return &Store{dir: dir, file: file, turn: make(chan struct{}, 2), ids: map[string]string{}, sizes: map[string][2]int{}}
 }
 
 // Dir est le dossier des copies.
 func (s *Store) Dir() string { return s.dir }
-
-var picturesOnce = sync.OnceValue(pictures)
 
 func short(s string) string {
 	h := sha256.Sum256([]byte(s))
@@ -101,202 +78,223 @@ func short(s string) string {
 
 // isPhoto : un fichier d'image que le programme sait lire.
 func isPhoto(name string) bool {
-	return !safefs.HiddenName(name) && kinds[strings.ToLower(path.Ext(name))]
+	return !safefs.HiddenName(name) && kinds[strings.ToLower(filepath.Ext(name))]
 }
 
-// Albums rend les albums, les plus récents d'abord. again : relire les dossiers même si la liste est récente.
-func (s *Store) Albums(again bool) []Album {
-	s.scan.Lock()
-	defer s.scan.Unlock()
-	s.mu.Lock()
-	list, at := s.albums, s.found
-	s.mu.Unlock()
-	if again || list == nil || time.Since(at) > fresh {
-		list = s.find()
-		s.mu.Lock()
-		s.albums, s.found = list, time.Now()
-		s.mu.Unlock()
+// look : la photo de ce chemin, si c'est toujours un vrai fichier d'image (jamais un lien), et sa taille en octets.
+func look(p string) (Photo, int64, bool) {
+	i, err := os.Lstat(p)
+	if err != nil || !i.Mode().IsRegular() || !isPhoto(i.Name()) {
+		return Photo{}, 0, false
 	}
-	out := make([]Album, len(list))
-	for i, a := range list {
-		out[i] = a.Album
-	}
-	return out
+	return Photo{ID: short(p), Name: i.Name(), Date: i.ModTime().UnixMilli()}, i.Size(), true
 }
 
-func (s *Store) find() []*album {
-	roots := []Root{}
-	if p := picturesOnce(); p != "" {
-		roots = append(roots, Root{Path: p, Name: filepath.Base(p)})
-	}
-	roots = append(roots, s.shared()...)
-	seen, budget := map[string]bool{}, maxSeen
-	var out []*album
-	var walk func(r Root, rel string, depth int)
-	walk = func(r Root, rel string, depth int) {
-		full := filepath.Join(r.Path, filepath.FromSlash(rel))
-		if budget <= 0 || seen[full] {
-			return
-		}
-		seen[full] = true // un dossier Images dans un dossier partagé n'est compté qu'une fois
-		list, err := os.ReadDir(full)
-		if err != nil {
-			return
-		}
-		a := &album{root: r.Path, rel: rel}
-		var dirs []string
-		for _, e := range list {
-			if budget--; budget < 0 {
-				break
-			}
-			switch name := e.Name(); {
-			case e.IsDir() && !safefs.HiddenName(name): // les liens ne sont jamais suivis
-				dirs = append(dirs, name)
-			case e.Type().IsRegular() && isPhoto(name):
-				a.Count++
-				if i, err := e.Info(); err == nil && i.ModTime().UnixMilli() > a.Date {
-					a.Date, a.Cover = i.ModTime().UnixMilli(), short(name)
-				}
-			}
-		}
-		if a.Count > 0 {
-			a.ID, a.Name = short(full), path.Base(rel)
-			if rel == "." {
-				a.Name = r.Name
-			}
-			out = append(out, a)
-		}
-		if depth < maxDepth {
-			for _, d := range dirs {
-				walk(r, path.Join(rel, d), depth+1)
-			}
-		}
-	}
-	for _, r := range roots {
-		if filepath.IsAbs(r.Path) {
-			walk(r, ".", 0)
-		}
-	}
-	slices.SortStableFunc(out, func(a, b *album) int { return cmp.Compare(b.Date, a.Date) })
-	return out
+type saved struct {
+	Paths []string `json:"paths"`
 }
 
-func (s *Store) album(id string) (*album, error) {
-	s.mu.Lock()
-	known := s.albums != nil
-	s.mu.Unlock()
-	if !known {
-		s.Albums(false)
+// use met en place un choix ; à appeler avec mu tenu.
+func (s *Store) use(paths []string) {
+	s.paths, s.loaded = paths, true
+	s.ids = make(map[string]string, len(paths))
+	for _, p := range paths {
+		s.ids[short(p)] = p
 	}
+}
+
+// current rend le choix, lu sur le disque la première fois.
+func (s *Store) current() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, a := range s.albums {
-		if a.ID == id {
-			return a, nil
+	if !s.loaded {
+		var v saved
+		if b, err := os.ReadFile(s.file); err == nil {
+			_ = json.Unmarshal(b, &v)
 		}
+		var ok []string
+		for _, p := range v.Paths {
+			if filepath.IsAbs(p) && len(ok) < maxPhotos { // le fichier a pu être retouché à la main
+				ok = append(ok, filepath.Clean(p))
+			}
+		}
+		s.use(ok)
 	}
-	return nil, apierr.FolderNotFound
+	return s.paths
 }
 
-// Photos rend les photos d'un album, les plus récentes d'abord.
-func (s *Store) Photos(id string) ([]Photo, error) {
-	a, err := s.album(id)
-	if err != nil {
-		return nil, err
+// Selection rend les photos choisies qui sont encore là (un disque débranché les cache sans les oublier).
+func (s *Store) Selection() []Photo {
+	out := []Photo{}
+	for _, p := range s.current() {
+		if ph, _, ok := look(p); ok {
+			out = append(out, ph)
+		}
 	}
-	list, err := s.list(a)
-	if err != nil {
-		return nil, err
-	}
-	out := slices.Clone(list)
 	s.mu.Lock()
 	for i := range out {
-		wh := s.sizes[a.ID+out[i].ID]
+		wh := s.sizes[out[i].ID]
 		out[i].Width, out[i].Height = wh[0], wh[1]
 	}
 	s.mu.Unlock()
-	return out, nil
+	return out
 }
 
-// list rend les photos d'un album, relues si la liste n'est plus récente.
-func (s *Store) list(a *album) ([]Photo, error) {
-	s.mu.Lock()
-	list, at := a.photos, a.listed
-	s.mu.Unlock()
-	if list != nil && time.Since(at) < fresh {
-		return list, nil
-	}
-	list, err := read(a)
-	if err != nil {
-		return nil, err
-	}
-	s.mu.Lock()
-	a.photos, a.listed = list, time.Now()
-	s.mu.Unlock()
-	return list, nil
-}
-
-func read(a *album) ([]Photo, error) {
-	dir, err := safefs.Dir(a.root, a.rel)
-	if err != nil {
-		return nil, err
-	}
-	list, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, safefs.RootError(dir, err)
-	}
-	out := []Photo{}
-	for _, e := range list[:min(len(list), 4*maxPhotos)] {
-		if !e.Type().IsRegular() || !isPhoto(e.Name()) {
+// Choose garde ces fichiers, dans cet ordre, sans les doublons ni ce qui n'est pas une photo lisible. S'il n'y a rien de
+// lisible, le choix d'avant reste et la liste rendue est vide.
+func (s *Store) Choose(paths []string) ([]Photo, error) {
+	var keep []string
+	seen := map[string]bool{}
+	for _, p := range paths {
+		if len(keep) >= maxPhotos {
+			break
+		}
+		if p = filepath.Clean(p); !filepath.IsAbs(p) || seen[p] {
 			continue
 		}
-		if i, err := e.Info(); err == nil {
-			out = append(out, Photo{ID: short(e.Name()), Name: e.Name(), Date: i.ModTime().UnixMilli(), size: i.Size()})
+		seen[p] = true
+		if _, _, ok := look(p); ok {
+			keep = append(keep, p)
 		}
 	}
-	slices.SortStableFunc(out, func(x, y Photo) int { return cmp.Compare(y.Date, x.Date) })
-	return out[:min(len(out), maxPhotos)], nil
+	return s.set(keep)
 }
 
-// photo retrouve une photo et son album.
-func (s *Store) photo(albumID, photoID string) (*album, Photo, error) {
-	a, err := s.album(albumID)
+// ChooseFolder garde les photos d'un dossier et de ses sous-dossiers, dans l'ordre des noms. Les liens ne sont jamais
+// suivis, les dossiers cachés jamais ouverts, et la recherche s'arrête après quelques milliers de noms.
+func (s *Store) ChooseFolder(dir string) ([]Photo, error) {
+	if !filepath.IsAbs(dir) {
+		return nil, apierr.BadRequest
+	}
+	dir = filepath.Clean(dir)
+	if i, err := os.Stat(dir); err != nil {
+		return nil, safefs.RootError(dir, err)
+	} else if !i.IsDir() {
+		return nil, apierr.FolderNotFound
+	}
+	var keep []string
+	budget := maxSeen
+	var walk func(d string, depth int)
+	walk = func(d string, depth int) {
+		list, err := os.ReadDir(d)
+		if err != nil {
+			return
+		}
+		var dirs []string
+		for _, e := range list {
+			if budget--; budget < 0 || len(keep) >= maxPhotos {
+				return
+			}
+			switch name := e.Name(); {
+			case e.IsDir() && !safefs.HiddenName(name):
+				dirs = append(dirs, filepath.Join(d, name))
+			case e.Type().IsRegular() && isPhoto(name):
+				keep = append(keep, filepath.Join(d, name))
+			}
+		}
+		if depth < maxDepth {
+			for _, sub := range dirs {
+				walk(sub, depth+1)
+			}
+		}
+	}
+	walk(dir, 0)
+	return s.set(keep)
+}
+
+func (s *Store) set(paths []string) ([]Photo, error) {
+	if len(paths) == 0 {
+		return []Photo{}, nil
+	}
+	s.choose.Lock()
+	defer s.choose.Unlock()
+	b, err := json.MarshalIndent(saved{paths}, "", " ")
 	if err != nil {
-		return nil, Photo{}, err
+		return nil, err
 	}
-	list, err := s.list(a)
-	if err != nil {
-		return nil, Photo{}, err
+	if err := os.MkdirAll(filepath.Dir(s.file), 0o700); err != nil {
+		return nil, err
 	}
-	if i := slices.IndexFunc(list, func(p Photo) bool { return p.ID == photoID }); i >= 0 {
-		return a, list[i], nil
+	if err := config.WriteFile(s.file, b); err != nil {
+		return nil, err
 	}
-	return nil, Photo{}, apierr.FileNotFound
+	s.mu.Lock()
+	s.use(paths)
+	s.mu.Unlock()
+	s.forget()
+	return s.Selection(), nil
+}
+
+// Clear oublie le choix, et les copies réduites avec lui.
+func (s *Store) Clear() error {
+	s.choose.Lock()
+	defer s.choose.Unlock()
+	if err := os.Remove(s.file); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	s.mu.Lock()
+	s.use(nil)
+	s.mu.Unlock()
+	s.forget()
+	return nil
+}
+
+// forget efface les copies des photos qui ne sont plus choisies.
+func (s *Store) forget() {
+	s.mu.Lock()
+	ids := s.ids
+	for id := range s.sizes {
+		if ids[id] == "" {
+			delete(s.sizes, id)
+		}
+	}
+	s.mu.Unlock()
+	list, _ := filepath.Glob(filepath.Join(s.dir, "*.jpg"))
+	for _, f := range list {
+		if id, _, _ := strings.Cut(filepath.Base(f), "-"); ids[id] == "" {
+			_ = os.Remove(f)
+		}
+	}
+}
+
+// path rend le chemin d'une photo choisie ; aucune autre n'est jamais ouverte.
+func (s *Store) path(id string) (string, error) {
+	s.current()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p := s.ids[id]; p != "" {
+		return p, nil
+	}
+	return "", apierr.FileNotFound
 }
 
 // Name rend le nom du fichier d'une photo.
-func (s *Store) Name(albumID, photoID string) (string, error) {
-	_, p, err := s.photo(albumID, photoID)
-	return p.Name, err
+func (s *Store) Name(id string) (string, error) {
+	p, err := s.path(id)
+	return filepath.Base(p), err
 }
 
 // Thumb rend le fichier JPEG de la vignette d'une photo, faite au besoin.
-func (s *Store) Thumb(ctx context.Context, albumID, photoID string) (string, error) {
-	return s.copy(ctx, albumID, photoID, ThumbSide)
+func (s *Store) Thumb(ctx context.Context, id string) (string, error) {
+	return s.copy(ctx, id, ThumbSide)
 }
 
 // Full rend le fichier JPEG de la photo en grand (FullSide au plus), bien tournée.
-func (s *Store) Full(ctx context.Context, albumID, photoID string) (string, error) {
-	return s.copy(ctx, albumID, photoID, FullSide)
+func (s *Store) Full(ctx context.Context, id string) (string, error) {
+	return s.copy(ctx, id, FullSide)
 }
 
-func (s *Store) copy(ctx context.Context, albumID, photoID string, side int) (string, error) {
-	a, p, err := s.photo(albumID, photoID)
+func (s *Store) copy(ctx context.Context, id string, side int) (string, error) {
+	p, err := s.path(id)
 	if err != nil {
 		return "", err
 	}
-	prefix := fmt.Sprintf("%s-%s-%d-", albumID, photoID, side)
-	file := filepath.Join(s.dir, prefix+short(fmt.Sprint(p.Date, p.size))+".jpg")
+	ph, size, ok := look(p)
+	if !ok {
+		return "", apierr.FileNotFound
+	}
+	prefix := fmt.Sprintf("%s-%d-", id, side)
+	file := filepath.Join(s.dir, prefix+short(fmt.Sprint(ph.Date, size))+".jpg")
 	if i, err := os.Stat(file); err == nil && i.Size() > 0 {
 		now := time.Now()
 		_ = os.Chtimes(file, now, now) // reste parmi les grandes copies gardées
@@ -308,12 +306,12 @@ func (s *Store) copy(ctx context.Context, albumID, photoID string, side int) (st
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
-	b, wh, err := shrink(a.root, path.Join(a.rel, p.Name), side)
+	b, wh, err := shrink(filepath.Dir(p), filepath.Base(p), side)
 	if err != nil {
 		return "", err
 	}
 	s.mu.Lock()
-	s.sizes[albumID+photoID] = wh
+	s.sizes[id] = wh
 	s.mu.Unlock()
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return "", err
@@ -331,9 +329,9 @@ func (s *Store) copy(ctx context.Context, albumID, photoID string, side int) (st
 	return file, nil
 }
 
-// shrink lit une photo du dossier root, la réduit, la tourne selon l'EXIF et rend le JPEG, avec la taille de l'original.
-func shrink(root, rel string, side int) ([]byte, [2]int, error) {
-	f, _, err := safefs.Open(root, rel)
+// shrink lit la photo name du dossier dir, la réduit, la tourne selon l'EXIF et rend le JPEG, avec la taille de l'original.
+func shrink(dir, name string, side int) ([]byte, [2]int, error) {
+	f, _, err := safefs.Open(dir, name)
 	if err != nil {
 		return nil, [2]int{}, err
 	}

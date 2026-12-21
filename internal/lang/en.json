@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "Play on this computer",
  "nowPlaying.keys": "Space: play or pause · ← →: 10 seconds · Esc: close",
  "photos.title": "Photos",
+ "photos.intro": "Pick photos from your PC to show them on the TV, as a slideshow.",
+ "photos.choose": "Choose photos",
+ "photos.chooseFolder": "Choose a folder",
+ "photos.chooseMore": "Choose other photos",
+ "photos.clear": "Clear",
+ "photos.filter": "Images",
+ "photos.empty": "No readable photos here (JPG, PNG or WebP).",
  "photos.slideshow": "Slideshow",
  "photos.stop": "Stop slideshow",
- "photos.empty": "No photos: put some in your Pictures folder or in a shared folder.",
  "photos.count": {
   "one": "1 photo",
   "other": "{0} photos"

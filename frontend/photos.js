@@ -1,72 +1,100 @@
 "use strict";
-// Photos : les albums du PC (dossier Images et dossiers partagés), une visionneuse plein écran et un diaporama. Si une
-// télé est choisie, la photo regardée part aussi sur la télé.
+// Photos : comme sur le téléphone, on choisit des photos (ou un dossier) avec la fenêtre de choix du système, puis on
+// les regarde en grand ou en diaporama. Si une télé est choisie, la photo regardée part aussi sur la télé. Le dernier
+// choix est gardé par le programme pour la prochaine fois.
 
-const P = { albums: null, album: null, photos: [], shown: 0, grid: null, viewer: null, timer: 0, sending: false, queued: null };
+const P = { photos: null, shown: 0, grid: null, viewer: null, timer: 0, sending: false, queued: null };
 const PHOTO_STEP = 120; // vignettes ajoutées à la fois
 const SLIDE_EVERY = 5000;
 
 // photoURL : une vignette (thumb) ou la photo en grand (full) ; la date change l'adresse quand le fichier change.
-const photoURL = (album, p, size) => `/api/photos/${encodeURIComponent(album)}/${encodeURIComponent(p.id)}/${size}?v=${p.date}`;
+const photoURL = (p, size) => `/api/photos/${encodeURIComponent(p.id)}/${size}?v=${p.date}`;
 
-async function loadAlbums(fresh) {
-  const list = await send("GET", "/api/photos" + (fresh ? "?fresh" : ""));
+async function loadPhotos() {
+  const list = await send("GET", "/api/photos/selection");
   if (!list) return;
-  P.albums = list;
-  if (P.album && !list.some(a => a.id === P.album.id)) P.album = null;
-  if (view === "photos" && !P.album) drawPhotos(); // un album ouvert garde sa place
+  P.photos = list;
+  if (view === "photos" && !P.viewer) drawPhotos();
 }
 
-async function openAlbum(a) {
-  const list = await send("GET", "/api/photos/" + encodeURIComponent(a.id));
-  if (!list) return;
-  P.album = a;
-  P.photos = list;
-  drawPhotos();
-  $("main").scrollTo({ top: 0 });
+// choosePhotos : la fenêtre de choix de fichiers du système, plusieurs photos à la fois.
+async function choosePhotos(ev) {
+  await choose(ev, async () => {
+    const q = "?title=" + encodeURIComponent(T.photos.choose) + "&filter=" + encodeURIComponent(T.photos.filter);
+    const { paths } = await (await fetch("/window/pick-photos" + q, { method: "POST" })).json();
+    return paths && paths.length ? { paths } : null;
+  });
+}
+
+// choosePhotoFolder : un dossier entier, avec ses sous-dossiers.
+async function choosePhotoFolder(ev) {
+  await choose(ev, async () => {
+    const { path } = await (await fetch("/window/pick?title=" + encodeURIComponent(T.photos.chooseFolder), { method: "POST" })).json();
+    return path ? { folder: path } : null;
+  });
+}
+
+async function choose(ev, ask) {
+  const b = ev.currentTarget;
+  b.disabled = true;
+  try {
+    const body = await ask();
+    if (!body) return; // fenêtre de choix fermée sans rien choisir
+    const list = await send("POST", "/api/photos/selection", body);
+    if (!list) return;
+    if (!list.length) return toast(T.photos.empty); // rien de lisible : le choix d'avant reste
+    P.photos = list;
+    drawPhotos();
+    $("main").scrollTo({ top: 0 });
+  } catch {
+    toast(T.error);
+  } finally {
+    b.disabled = false;
+  }
+}
+
+async function clearPhotos() {
+  if (await send("DELETE", "/api/photos/selection")) {
+    P.photos = [];
+    drawPhotos();
+  }
 }
 
 // renderPhotos remplit la page : redessinée seulement quand on y arrive ou que la langue change.
 function renderPhotos(force) {
-  if (force) loadAlbums(true);
+  if (force || P.photos === null) loadPhotos();
   if (force || !drawn.startsWith("photos|" + S.lang + "|")) drawPhotos();
 }
 
 function drawPhotos() {
-  drawn = "photos|" + S.lang + "|" + (P.album ? P.album.id : "");
+  drawn = "photos|" + S.lang + "|";
   P.grid = null;
-  const m = $("main");
-  if (!P.album) {
-    const albums = P.albums || [];
-    m.replaceChildren(el("div", {}, el("h1", { class: "page-title" }, T.photos.title),
-      P.albums && !albums.length ? el("p", { class: "soft empty" }, T.photos.empty) : el("div", { class: "grid wide" }, ...albums.map(albumCard))));
+  const m = $("main"), list = P.photos;
+  if (list === null) return m.replaceChildren();
+  if (!list.length) {
+    // Rien de choisi : ce que fait cet écran, et de quoi choisir.
+    m.replaceChildren(el("div", { class: "photos-start" }, el("h1", { class: "page-title" }, T.photos.title),
+      el("p", { class: "soft" }, T.photos.intro),
+      el("div", { class: "actions" }, button(T.photos.choose, choosePhotos, "main big"), button(T.photos.chooseFolder, choosePhotoFolder, "glass"))));
     return;
   }
-  const a = P.album;
-  const path = el("nav", { class: "path" }, button(T.photos.title, () => { P.album = null; drawPhotos(); }, "quiet"), icon(ICONS.next), el("span", { class: "name" }, a.name));
   P.grid = el("div", { class: "grid photo-grid" });
   P.shown = 0;
-  m.replaceChildren(el("div", {}, titled(path, P.photos.length ? button(T.photos.slideshow, () => openViewer(0, true), "quiet") : ""),
-    el("p", { class: "soft small photo-count" }, T.photos.count(P.photos.length)), P.grid));
+  m.replaceChildren(el("div", {},
+    titled(el("h1", { class: "page-title" }, T.photos.count(list.length)), button(T.photos.slideshow, () => openViewer(0, true), "main"),
+      button(T.photos.chooseMore, choosePhotos, "glass"), button(T.photos.clear, clearPhotos, "quiet")),
+    P.grid));
   fillPhotos();
 }
 
-function albumCard(a) {
-  const b = el("button", { class: "tile wide", type: "button", title: a.name, onclick: () => openAlbum(a) },
-    el("span", { class: "art" }, el("span", { class: "blank" }, icon(RAIL.find(r => r[0] === "photos")[1])), picture(photoURL(a.id, { id: a.cover, date: a.date }, "thumb"))),
-    el("span", { class: "folder-name" }, el("span", {}, a.name)), el("span", { class: "small soft" }, T.photos.count(a.count)));
-  b.setAttribute("aria-label", a.name);
-  return b;
-}
-
-// fillPhotos ajoute des vignettes tant que le bas de la page est proche : un album de milliers de photos reste léger.
+// fillPhotos ajoute des vignettes tant que le bas de la page est proche : un choix de milliers de photos reste léger.
 function fillPhotos() {
   const m = $("main");
   while (view === "photos" && P.grid && P.grid.isConnected && P.shown < P.photos.length && m.scrollHeight - m.scrollTop - m.clientHeight < 900) {
     const from = P.shown;
     P.grid.append(...P.photos.slice(from, from + PHOTO_STEP).map((p, i) => {
       const b = el("button", { class: "tile photo", type: "button", title: p.name, onclick: () => openViewer(from + i, false) },
-        el("span", { class: "art" }, picture(photoURL(P.album.id, p, "thumb"))));
+        el("span", { class: "art" }, picture(photoURL(p, "thumb"))));
       b.setAttribute("aria-label", p.name);
       return b;
     }));
@@ -79,7 +107,7 @@ addEventListener("resize", fillPhotos);
 // ---------------------------------------------------------------- visionneuse
 
 function openViewer(at, slideshow) {
-  if (P.viewer || !P.photos.length) return;
+  if (P.viewer || !P.photos || !P.photos.length) return;
   const round = (d, label, onclick, cls) => {
     const b = el("button", { class: "round " + cls, type: "button", onclick }, icon(d));
     b.setAttribute("aria-label", label);
@@ -96,7 +124,7 @@ function openViewer(at, slideshow) {
     round(ICONS.next, T.photos.next, () => step(1), "viewer-next"));
   node.setAttribute("role", "dialog");
   node.setAttribute("aria-modal", "true");
-  node.setAttribute("aria-label", P.album.name);
+  node.setAttribute("aria-label", T.photos.title);
   P.viewer = { node, img, name, play, at, back: document.activeElement };
   document.body.append(node);
   addEventListener("keydown", viewerKeys, true);
@@ -104,7 +132,10 @@ function openViewer(at, slideshow) {
   showPhoto(at);
   if (slideshow) toggleSlideshow();
   else drawPlay();
+  // Diaporama sans télé : la photo prend tout l'écran du PC ; en sortir (Échap) ferme la visionneuse.
+  if (slideshow && !S.tv && node.requestFullscreen) node.requestFullscreen().then(() => { if (P.viewer) P.viewer.full = true; }, () => {});
 }
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && P.viewer && P.viewer.full) closeViewer(); });
 
 function closeViewer() {
   const v = P.viewer;
@@ -112,6 +143,7 @@ function closeViewer() {
   clearInterval(P.timer);
   P.timer = 0;
   P.viewer = null;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   v.node.remove();
   removeEventListener("keydown", viewerKeys, true);
   if (v.back && v.back.isConnected) v.back.focus({ preventScroll: true });
@@ -121,9 +153,9 @@ function showPhoto(i) {
   const v = P.viewer, n = P.photos.length;
   v.at = (i + n) % n;
   const p = P.photos[v.at];
-  v.img.src = photoURL(P.album.id, p, "full");
+  v.img.src = photoURL(p, "full");
   v.name.textContent = `${p.name} · ${v.at + 1} / ${n}`;
-  new Image().src = photoURL(P.album.id, P.photos[(v.at + 1) % n], "full"); // la suivante est prête à temps
+  new Image().src = photoURL(P.photos[(v.at + 1) % n], "full"); // la suivante est prête à temps
   if (S.tv) toTV(p);
 }
 
@@ -155,7 +187,7 @@ function drawPlay() {
 async function toTV(p) {
   if (P.sending) { P.queued = p; return; }
   P.sending = true;
-  await send("POST", "/api/photos/show", { album: P.album.id, photo: p.id }, { tele_refuse: () => toast(T.photos.refused) });
+  await send("POST", "/api/photos/show", { photo: p.id }, { tele_refuse: () => toast(T.photos.refused) });
   P.sending = false;
   const next = P.queued;
   P.queued = null;

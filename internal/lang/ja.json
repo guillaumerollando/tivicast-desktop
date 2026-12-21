@@ -227,9 +227,15 @@
  "nowPlaying.onPc": "このパソコンで再生",
  "nowPlaying.keys": "Space：再生／一時停止 · ← →：10秒 · Esc：閉じる",
  "photos.title": "写真",
+ "photos.intro": "PC の写真を選んで、テレビにスライドショーで表示します。",
+ "photos.choose": "写真を選ぶ",
+ "photos.chooseFolder": "フォルダーを選ぶ",
+ "photos.chooseMore": "ほかの写真を選ぶ",
+ "photos.clear": "クリア",
+ "photos.filter": "画像",
+ "photos.empty": "読み込める写真がありません（JPG、PNG、WebP）。",
  "photos.slideshow": "スライドショー",
  "photos.stop": "スライドショーを停止",
- "photos.empty": "写真がありません。ピクチャフォルダか共有フォルダに入れてください。",
  "photos.count": {
   "other": "写真 {0} 枚"
  },

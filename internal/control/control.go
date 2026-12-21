@@ -110,7 +110,7 @@ func (s *Server) Serve(dir string) error {
 		return err
 	}
 	s.thumbs = thumbs.New(s.Engine.Catalog, filepath.Join(dir, "miniatures"))
-	s.photos = photos.New(filepath.Join(dir, "photos"), s.sharedRoots)
+	s.photos = photos.New(filepath.Join(dir, "photos"), filepath.Join(dir, "photos-choisies.json"))
 	s.titles = titles.New(filepath.Join(dir, "affiches"), s.Engine.Log)
 	s.titles.Enabled = func() bool { return !s.Engine.Config.Get().NoTitles }
 	s.titles.OnChange = s.Engine.Touch

@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "Reproduzir neste computador",
  "nowPlaying.keys": "Espaço: reproduzir ou pausar · ← →: 10 segundos · Esc: fechar",
  "photos.title": "Fotos",
+ "photos.intro": "Escolha fotos do PC para mostrá-las na TV, em apresentação de slides.",
+ "photos.choose": "Escolher fotos",
+ "photos.chooseFolder": "Escolher uma pasta",
+ "photos.chooseMore": "Escolher outras fotos",
+ "photos.clear": "Limpar",
+ "photos.filter": "Imagens",
+ "photos.empty": "Nenhuma foto legível aqui (JPG, PNG ou WebP).",
  "photos.slideshow": "Apresentação",
  "photos.stop": "Parar a apresentação",
- "photos.empty": "Nenhuma foto: coloque algumas na sua pasta Imagens ou em uma pasta compartilhada.",
  "photos.count": {
   "one": "1 foto",
   "other": "{0} fotos"

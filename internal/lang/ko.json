@@ -227,9 +227,15 @@
  "nowPlaying.onPc": "이 컴퓨터에서 재생",
  "nowPlaying.keys": "스페이스: 재생 또는 일시정지 · ← →: 10초 · Esc: 닫기",
  "photos.title": "사진",
+ "photos.intro": "PC의 사진을 골라 TV에서 슬라이드쇼로 보여 줍니다.",
+ "photos.choose": "사진 선택",
+ "photos.chooseFolder": "폴더 선택",
+ "photos.chooseMore": "다른 사진 선택",
+ "photos.clear": "비우기",
+ "photos.filter": "이미지",
+ "photos.empty": "읽을 수 있는 사진이 없습니다(JPG, PNG, WebP).",
  "photos.slideshow": "슬라이드 쇼",
  "photos.stop": "슬라이드 쇼 중지",
- "photos.empty": "사진이 없습니다. 사진 폴더나 공유 폴더에 넣어 주세요.",
  "photos.count": {
   "other": "사진 {0}장"
  },

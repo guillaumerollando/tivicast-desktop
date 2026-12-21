@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "Bu bilgisayarda oynat",
  "nowPlaying.keys": "Boşluk: oynat veya duraklat · ← →: 10 saniye · Esc: kapat",
  "photos.title": "Fotoğraflar",
+ "photos.intro": "Bilgisayardaki fotoğrafları seç, televizyonda slayt gösterisi olarak göster.",
+ "photos.choose": "Fotoğraf seç",
+ "photos.chooseFolder": "Klasör seç",
+ "photos.chooseMore": "Başka fotoğraflar seç",
+ "photos.clear": "Temizle",
+ "photos.filter": "Görüntüler",
+ "photos.empty": "Burada okunabilir fotoğraf yok (JPG, PNG veya WebP).",
  "photos.slideshow": "Slayt gösterisi",
  "photos.stop": "Slayt gösterisini durdur",
- "photos.empty": "Fotoğraf yok: Resimler klasörüne ya da paylaşılan bir klasöre koy.",
  "photos.count": {
   "one": "1 fotoğraf",
   "other": "{0} fotoğraf"

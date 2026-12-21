@@ -1,5 +1,9 @@
-/* Photos : albums, vignettes carrées et visionneuse plein écran. Couleurs et arrondis de style.css. */
-.photo-count { margin: 2px 0 14px; }
+/* Photos : l'écran de départ, les photos choisies en vignettes carrées et la visionneuse plein écran.
+   Couleurs, boutons et arrondis de style.css. */
+.photos-start { display: grid; justify-items: start; gap: 14px; max-width: 620px; }
+.photos-start .page-title, .titled > .page-title { margin: 0; }
+.photos-start p { max-width: 52ch; }
+.titled + .photo-grid { margin-top: 18px; }
 .photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .photo-grid .art { aspect-ratio: 1; }
 .photo-grid .tile { content-visibility: auto; contain-intrinsic-size: auto 160px auto 160px; }

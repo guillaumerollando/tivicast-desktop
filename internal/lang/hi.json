@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "इस कंप्यूटर पर चलाएँ",
  "nowPlaying.keys": "स्पेस: चलाएँ या रोकें · ← →: 10 सेकंड · Esc: बंद करें",
  "photos.title": "फ़ोटो",
+ "photos.intro": "पीसी से फ़ोटो चुनें और उन्हें टीवी पर स्लाइडशो में दिखाएँ।",
+ "photos.choose": "फ़ोटो चुनें",
+ "photos.chooseFolder": "फ़ोल्डर चुनें",
+ "photos.chooseMore": "दूसरी फ़ोटो चुनें",
+ "photos.clear": "खाली करें",
+ "photos.filter": "चित्र",
+ "photos.empty": "यहाँ पढ़ने योग्य कोई फ़ोटो नहीं है (JPG, PNG या WebP)।",
  "photos.slideshow": "स्लाइडशो",
  "photos.stop": "स्लाइडशो रोकें",
- "photos.empty": "कोई फ़ोटो नहीं: अपने Pictures फ़ोल्डर या किसी साझा फ़ोल्डर में फ़ोटो रखें।",
  "photos.count": {
   "one": "{0} फ़ोटो",
   "other": "{0} फ़ोटो"

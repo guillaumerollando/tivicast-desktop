@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "Spela upp på den här datorn",
  "nowPlaying.keys": "Mellanslag: spela eller pausa · ← →: 10 sekunder · Esc: stäng",
  "photos.title": "Foton",
+ "photos.intro": "Välj foton från datorn för att visa dem på tv:n som ett bildspel.",
+ "photos.choose": "Välj foton",
+ "photos.chooseFolder": "Välj en mapp",
+ "photos.chooseMore": "Välj andra foton",
+ "photos.clear": "Töm",
+ "photos.filter": "Bilder",
+ "photos.empty": "Inga läsbara foton här (JPG, PNG eller WebP).",
  "photos.slideshow": "Bildspel",
  "photos.stop": "Stoppa bildspelet",
- "photos.empty": "Inga foton: lägg några i mappen Bilder eller i en delad mapp.",
  "photos.count": {
   "one": "1 foto",
   "other": "{0} foton"

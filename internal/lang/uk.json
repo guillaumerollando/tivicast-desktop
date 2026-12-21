@@ -234,9 +234,15 @@
  "nowPlaying.onPc": "Дивитися на цьому комп’ютері",
  "nowPlaying.keys": "Пробіл: відтворення або пауза · ← →: 10 секунд · Esc: закрити",
  "photos.title": "Фото",
+ "photos.intro": "Виберіть фото на ПК, щоб показати їх на телевізорі як слайд-шоу.",
+ "photos.choose": "Вибрати фото",
+ "photos.chooseFolder": "Вибрати папку",
+ "photos.chooseMore": "Вибрати інші фото",
+ "photos.clear": "Очистити",
+ "photos.filter": "Зображення",
+ "photos.empty": "Тут немає фото, які можна відкрити (JPG, PNG або WebP).",
  "photos.slideshow": "Слайд-шоу",
  "photos.stop": "Зупинити слайд-шоу",
- "photos.empty": "Немає фото: покладіть їх у папку «Зображення» або в спільну папку.",
  "photos.count": {
   "one": "{0} фото",
   "other": "{0} фото"

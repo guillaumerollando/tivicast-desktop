@@ -227,9 +227,15 @@
  "nowPlaying.onPc": "Putar di komputer ini",
  "nowPlaying.keys": "Spasi: putar atau jeda · ← →: 10 detik · Esc: tutup",
  "photos.title": "Foto",
+ "photos.intro": "Pilih foto dari PC untuk ditampilkan di TV sebagai tayangan slide.",
+ "photos.choose": "Pilih foto",
+ "photos.chooseFolder": "Pilih folder",
+ "photos.chooseMore": "Pilih foto lain",
+ "photos.clear": "Kosongkan",
+ "photos.filter": "Gambar",
+ "photos.empty": "Tidak ada foto yang bisa dibaca di sini (JPG, PNG, atau WebP).",
  "photos.slideshow": "Tayangan slide",
  "photos.stop": "Hentikan tayangan slide",
- "photos.empty": "Tidak ada foto: taruh di folder Gambar atau di folder yang dibagikan.",
  "photos.count": {
   "other": "{0} foto"
  },

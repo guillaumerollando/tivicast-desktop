@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "Afspelen op deze computer",
  "nowPlaying.keys": "Spatie: afspelen of pauzeren · ← →: 10 seconden · Esc: sluiten",
  "photos.title": "Foto’s",
+ "photos.intro": "Kies foto’s op je pc om ze als diavoorstelling op de tv te tonen.",
+ "photos.choose": "Foto’s kiezen",
+ "photos.chooseFolder": "Map kiezen",
+ "photos.chooseMore": "Andere foto’s kiezen",
+ "photos.clear": "Leegmaken",
+ "photos.filter": "Afbeeldingen",
+ "photos.empty": "Geen leesbare foto’s hier (JPG, PNG of WebP).",
  "photos.slideshow": "Diavoorstelling",
  "photos.stop": "Diavoorstelling stoppen",
- "photos.empty": "Geen foto’s: zet ze in je map Afbeeldingen of in een gedeelde map.",
  "photos.count": {
   "one": "1 foto",
   "other": "{0} foto’s"

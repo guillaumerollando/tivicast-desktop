@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "Lire sur cet ordinateur",
  "nowPlaying.keys": "Espace : lecture ou pause · ← → : 10 secondes · Échap : fermer",
  "photos.title": "Photos",
+ "photos.intro": "Choisis des photos du PC pour les montrer sur la télé, en diaporama.",
+ "photos.choose": "Choisir des photos",
+ "photos.chooseFolder": "Choisir un dossier",
+ "photos.chooseMore": "Choisir d’autres photos",
+ "photos.clear": "Vider",
+ "photos.filter": "Images",
+ "photos.empty": "Aucune photo lisible ici (JPG, PNG ou WebP).",
  "photos.slideshow": "Diaporama",
  "photos.stop": "Arrêter le diaporama",
- "photos.empty": "Aucune photo : mets-en dans ton dossier Images ou dans un dossier partagé.",
  "photos.count": {
   "one": "1 photo",
   "other": "{0} photos"

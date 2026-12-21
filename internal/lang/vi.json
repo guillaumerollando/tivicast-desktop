@@ -227,9 +227,15 @@
  "nowPlaying.onPc": "Phát trên máy tính này",
  "nowPlaying.keys": "Phím cách: phát hoặc tạm dừng · ← →: 10 giây · Esc: đóng",
  "photos.title": "Ảnh",
+ "photos.intro": "Chọn ảnh trên PC để chiếu lên TV dưới dạng trình chiếu.",
+ "photos.choose": "Chọn ảnh",
+ "photos.chooseFolder": "Chọn thư mục",
+ "photos.chooseMore": "Chọn ảnh khác",
+ "photos.clear": "Xóa hết",
+ "photos.filter": "Hình ảnh",
+ "photos.empty": "Không có ảnh đọc được ở đây (JPG, PNG hoặc WebP).",
  "photos.slideshow": "Trình chiếu",
  "photos.stop": "Dừng trình chiếu",
- "photos.empty": "Không có ảnh: hãy để ảnh vào thư mục Hình ảnh hoặc một thư mục được chia sẻ.",
  "photos.count": {
   "other": "{0} ảnh"
  },

@@ -230,9 +230,15 @@
  "nowPlaying.onPc": "Auf diesem Computer abspielen",
  "nowPlaying.keys": "Leertaste: Wiedergabe oder Pause · ← →: 10 Sekunden · Esc: schließen",
  "photos.title": "Fotos",
+ "photos.intro": "Wähle Fotos vom PC aus, um sie auf dem Fernseher als Diashow zu zeigen.",
+ "photos.choose": "Fotos wählen",
+ "photos.chooseFolder": "Ordner wählen",
+ "photos.chooseMore": "Andere Fotos wählen",
+ "photos.clear": "Leeren",
+ "photos.filter": "Bilder",
+ "photos.empty": "Hier gibt es keine lesbaren Fotos (JPG, PNG oder WebP).",
  "photos.slideshow": "Diashow",
  "photos.stop": "Diashow beenden",
- "photos.empty": "Keine Fotos: Lege welche in deinen Bilder-Ordner oder in einen freigegebenen Ordner.",
  "photos.count": {
   "one": "1 Foto",
   "other": "{0} Fotos"

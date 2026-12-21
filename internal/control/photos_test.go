@@ -15,15 +15,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
 func TestPhotos(t *testing.T) {
-	// Le dossier Images de la machine qui fait l'essai n'est pas lu.
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", home)
 	var mu sync.Mutex
 	uri, meta := "", ""
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,29 +46,34 @@ func TestPhotos(t *testing.T) {
 	}
 	_ = jpeg.Encode(f, image.NewRGBA(image.Rect(0, 0, 3000, 2000)), nil)
 	f.Close()
-	_ = s.Engine.Config.Update(func(d *config.Data) error { d.AutostartSet = true; return nil })
-	if err := s.Engine.AddFolder(dir); err != nil {
-		t.Fatal(err)
-	}
+	_ = os.WriteFile(filepath.Join(dir, "autre.jpg"), []byte("x"), 0o600)
 
-	var albums []struct{ ID, Name, Cover string }
-	_, b := send(t, c, "GET", "/api/photos?fresh", "")
-	if json.Unmarshal([]byte(b), &albums) != nil || len(albums) != 1 || albums[0].Name != "Mer" {
-		t.Fatal("albums :", b)
+	var list []struct{ ID, Name string }
+	if _, b := send(t, c, "GET", "/api/photos/selection", ""); strings.TrimSpace(b) != "[]" {
+		t.Fatal("choix au départ :", b)
 	}
-	a, p := albums[0].ID, albums[0].Cover
-	if code, b := send(t, c, "GET", "/api/photos/"+a, ""); code != 200 || !strings.Contains(b, "vague.jpg") {
-		t.Fatal(code, b)
+	if code, _ := send(t, c, "POST", "/api/photos/selection", `{}`); code != 400 {
+		t.Fatal("choix sans rien :", code)
 	}
-	code, b := send(t, c, "GET", "/api/photos/"+a+"/"+p+"/full", "")
+	body, _ := json.Marshal(map[string]any{"paths": []string{filepath.Join(dir, "Mer", "vague.jpg")}})
+	code, b := send(t, c, "POST", "/api/photos/selection", string(body))
+	if json.Unmarshal([]byte(b), &list) != nil || code != 200 || len(list) != 1 || list[0].Name != "vague.jpg" {
+		t.Fatal("choix :", code, b)
+	}
+	p := list[0].ID
+	code, b = send(t, c, "GET", "/api/photos/"+p+"/full", "")
 	if img, err := jpeg.DecodeConfig(strings.NewReader(b)); code != 200 || err != nil || img.Width != 1920 {
 		t.Fatal("en grand :", code, err, img)
 	}
-	if code, _ := send(t, c, "GET", "/api/photos/"+a+"/inconnue/thumb", ""); code != 404 {
+	if code, _ := send(t, c, "GET", "/api/photos/inconnue/thumb", ""); code != 404 {
 		t.Fatal("photo inconnue :", code)
 	}
+	body, _ = json.Marshal(map[string]any{"folder": dir})
+	if _, b := send(t, c, "POST", "/api/photos/selection", string(body)); json.Unmarshal([]byte(b), &list) != nil || len(list) != 2 {
+		t.Fatal("dossier :", b)
+	}
 	// Sans télé : rien n'est envoyé. Avec : la télé reçoit une photo servie par le serveur vidéo.
-	show := `{"album":"` + a + `","photo":"` + p + `"}`
+	show := `{"photo":"` + p + `"}`
 	if code, _ := send(t, c, "POST", "/api/photos/show", show); code != 204 || uri != "" {
 		t.Fatal("sans télé :", code, uri)
 	}
@@ -93,4 +93,10 @@ func TestPhotos(t *testing.T) {
 		t.Fatal("photo servie à la télé :", err, res)
 	}
 	res.Body.Close()
+	if code, _ := send(t, c, "DELETE", "/api/photos/selection", ""); code != 204 {
+		t.Fatal("vider :", code)
+	}
+	if _, b := send(t, c, "GET", "/api/photos/selection", ""); strings.TrimSpace(b) != "[]" {
+		t.Fatal("après vider :", b)
+	}
 }

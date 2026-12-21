@@ -227,9 +227,15 @@
  "nowPlaying.onPc": "在这台电脑上播放",
  "nowPlaying.keys": "空格：播放或暂停 · ← →：10 秒 · Esc：关闭",
  "photos.title": "照片",
+ "photos.intro": "选择电脑上的照片，以幻灯片形式在电视上播放。",
+ "photos.choose": "选择照片",
+ "photos.chooseFolder": "选择文件夹",
+ "photos.chooseMore": "选择其他照片",
+ "photos.clear": "清空",
+ "photos.filter": "图片",
+ "photos.empty": "这里没有可读取的照片（JPG、PNG 或 WebP）。",
  "photos.slideshow": "幻灯片",
  "photos.stop": "停止幻灯片",
- "photos.empty": "没有照片：请放到“图片”文件夹或共享文件夹中。",
  "photos.count": {
   "other": "{0} 张照片"
  },

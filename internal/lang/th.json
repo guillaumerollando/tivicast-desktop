@@ -227,9 +227,15 @@
  "nowPlaying.onPc": "เล่นบนคอมพิวเตอร์นี้",
  "nowPlaying.keys": "Space: เล่นหรือหยุดชั่วคราว · ← →: 10 วินาที · Esc: ปิด",
  "photos.title": "รูปภาพ",
+ "photos.intro": "เลือกรูปภาพจากพีซีเพื่อแสดงบนทีวีแบบสไลด์โชว์",
+ "photos.choose": "เลือกรูปภาพ",
+ "photos.chooseFolder": "เลือกโฟลเดอร์",
+ "photos.chooseMore": "เลือกรูปภาพอื่น",
+ "photos.clear": "ล้าง",
+ "photos.filter": "รูปภาพ",
+ "photos.empty": "ไม่มีรูปภาพที่อ่านได้ที่นี่ (JPG, PNG หรือ WebP)",
  "photos.slideshow": "สไลด์โชว์",
  "photos.stop": "หยุดสไลด์โชว์",
- "photos.empty": "ไม่มีรูปภาพ: ใส่รูปไว้ในโฟลเดอร์รูปภาพหรือในโฟลเดอร์ที่แชร์",
  "photos.count": {
   "other": "{0} รูป"
  },
