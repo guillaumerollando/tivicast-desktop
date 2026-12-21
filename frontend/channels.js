@@ -75,6 +75,14 @@ function channelCard(c) {
   return node;
 }
 
+// channelRows : sur l'accueil, comme sur le téléphone et la télé : les chaînes favorites, puis les dernières regardées.
+function channelRows() {
+  const favs = C.all.filter(c => c.fav), seen = C.all.filter(c => c.seen && !c.fav).sort((a, b) => b.seen - a.seen);
+  const all = () => go("channels");
+  return [favs.length ? shelf("favs", T.favorites, favs.slice(0, 20).map(channelCard), all, "channels") : "",
+    seen.length ? shelf("seen", T.channels, seen.slice(0, 20).map(channelCard), all, "channels") : ""];
+}
+
 function arrangeChannels(keep) {
   if (!C.root) return;
   const top = $("main").scrollTop, had = keep ? C.shown : 0;
@@ -86,10 +94,10 @@ function arrangeChannels(keep) {
   const favs = words.length || C.group ? [] : C.all.filter(x => x.fav);
   C.list = C.all.filter(x => words.every(w => x.search.includes(w)) && (!C.group || x.groups.includes(C.group)) && !(favs.length && x.fav));
   const nodes = [];
-  if (favs.length) nodes.push(el("section", { class: "shelf" }, el("h2", { class: "section" }, T.favorites), el("div", { class: "grid channels" }, ...favs.map(channelCard))));
+  if (favs.length) nodes.push(el("section", { class: "shelf" }, titled(T.favorites), el("div", { class: "grid channels" }, ...favs.map(channelCard))));
   if (!C.list.length && !favs.length) nodes.push(el("p", { class: "soft empty" }, C.key ? T.noMatch(C.query) : ""));
   C.grid = el("div", { class: "grid channels" });
-  C.root.replaceChildren(...nodes, el("section", { class: "shelf" }, favs.length && C.list.length ? el("h2", { class: "section" }, T.allChannels) : null, C.grid));
+  C.root.replaceChildren(...nodes, el("section", { class: "shelf" }, favs.length && C.list.length ? titled(T.allChannels) : null, C.grid));
   C.shown = 0;
   do moreChannels(); while (C.shown < Math.min(had, C.list.length));
   $("main").scrollTop = keep ? top : 0;
@@ -116,7 +124,9 @@ function renderChannels(force) {
     } });
     search.setAttribute("aria-label", T.searchChannel);
     C.root = el("div", { class: "library" });
-    $("main").replaceChildren(el("div", {}, el("div", { class: "tools" }, el("div", { id: "groups", class: "chips" }), el("span", { class: "grow" }), search), C.root));
+    const empty = !S.channels ? el("p", { class: "soft empty" }, T.channelsHint || T.phoneHint) : "";
+    $("main").replaceChildren(el("div", {}, el("h1", { class: "page-title" }, T.channels), el("label", { class: "search-bar" }, icon(RAIL[1][1]), search), el("div", { class: "tools" }, el("div", { id: "groups", class: "chips" })), empty, C.root));
+    search.classList.add("big-search");
     arrangeChannels();
   }
   loadChannels();

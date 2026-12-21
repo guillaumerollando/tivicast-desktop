@@ -4,6 +4,7 @@
 /* Couleurs, arrondis et textes : ceux de l'appli (ui-common/Theme.kt). */
 :root {
   color-scheme: dark;
+  --rail: 76px; --head: 76px; --edge: 40px;
   --bg: #0f1115; --card: #1a1d23; --high: #22262d; --line: #3a3e46;
   --text: #ece7e1; --soft: #bdb6ad; --amber: #ffb86b; --on-amber: #3a2000; --teal: #7dd3c8; --error: #ffb4ab; --star: #ffc94d;
   font: 15px/1.5 Inter, "Segoe UI", Cantarell, "Ubuntu Sans", Ubuntu, system-ui, sans-serif;
@@ -13,9 +14,9 @@
 ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--line) content-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
-body { overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--text); cursor: default; user-select: none; }
-/* Le halo est une image à part : le défilement n'a pas à le redessiner. */
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: 420px; z-index: -1; pointer-events: none; background: radial-gradient(1100px 420px at 0 0, #1b3a36 0, transparent 70%); }
+/* La fenêtre : le menu d'icônes à gauche (comme sur la télé), la page à droite. */
+body { overflow: hidden; display: flex; background: var(--bg); color: var(--text); cursor: default; user-select: none; }
+#page { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 h1, h2, p { margin: 0; }
 h1 { font: 800 24px/1.2 "Inter Display"; letter-spacing: -.02em; }
 h1 span { color: var(--amber); }
@@ -25,13 +26,32 @@ h2 { font: 800 20px/1.3 "Inter Display"; letter-spacing: -.01em; }
 .grow { flex: 1; }
 .select { user-select: text; cursor: text; }
 
-/* Trois colonnes, les deux du bord de même largeur : les onglets restent au milieu quels que soient les boutons. */
-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 16px 24px; min-height: 76px; }
-.brand, .buttons { display: flex; align-items: center; gap: 12px; min-width: 0; white-space: nowrap; }
-.brand { grid-area: 1 / 1; }
-.buttons { grid-area: 1 / 3; justify-content: flex-end; gap: 4px; }
-header img { display: block; }
-#notice { margin: 0 24px 16px; padding: 12px 16px; border-radius: 12px; background: #3d3520; color: #ffe6a8; }
+/* Menu de gauche : des icônes ; le nom apparaît au survol, à côté. */
+#rail { flex: none; width: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 92px 0 20px; background: #0b0d10; z-index: 7; }
+.rail-item { position: relative; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 14px; background: none; color: var(--soft); transition: background .15s, color .15s; }
+.rail-item .icon { width: 24px; height: 24px; }
+.rail-item:hover { background: var(--high); color: var(--text); }
+.rail-item[aria-current=page] { background: rgb(255 184 107 / .16); color: var(--amber); }
+.rail-item.end { margin-top: auto; }
+.rail-label { position: absolute; inset-inline-start: calc(100% + 10px); top: 50%; translate: -4px -50%; padding: 6px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s, translate .12s; }
+.rail-item:hover .rail-label, .rail-item:focus-visible .rail-label { opacity: 1; translate: 0 -50%; }
+
+/* En-tête : le nom, les dossiers partagés et le téléphone relié, puis la télé et le partage. Il flotte sur le film mis en
+   avant, et prend un fond quand la page défile dessous. */
+header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 24px; padding: 14px var(--edge); height: var(--head); transition: background .2s, box-shadow .2s; }
+.scrolled header { background: rgb(15 17 21 / .96); box-shadow: 0 1px 0 var(--line); }
+.buttons { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#links { display: flex; gap: 8px; min-width: 0; }
+.link { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 300px; padding: 6px 16px 6px 12px; border-radius: 14px; background: rgb(34 38 45 / .8); text-align: start; font-weight: 400; }
+.link:hover { background: #2b2f37; }
+.link .mark { width: 22px; height: 22px; color: var(--amber); }
+.link-text { display: grid; min-width: 0; line-height: 1.3; }
+.link-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 99px; background: rgb(34 38 45 / .8); color: var(--text); }
+.pill:hover { background: #2b2f37; }
+.share { padding: 0 6px 0 0; }
+.share .share-name { height: 40px; padding: 0 10px 0 16px; background: none; }
+#notice { position: relative; z-index: 3; margin: var(--head) var(--edge) 0; padding: 12px 16px; border-radius: 12px; background: #3d3520; color: #ffe6a8; }
 
 button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radius: 99px; padding: 10px 18px; background: var(--high); cursor: pointer; }
 button:hover { background: #2b2f37; }
@@ -44,7 +64,10 @@ button.danger:hover { color: var(--error); }
 button.big { padding: 14px 28px; font-size: 16px; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-main { flex: 1; min-height: 0; overflow-y: scroll; padding: 8px 24px 24px; }
+main { flex: 1; min-height: 0; overflow-y: scroll; padding: calc(var(--head) + 8px) var(--edge) 40px; }
+[data-view=home] main { padding-top: 0; }
+#notice:not([hidden]) + main { padding-top: 16px; }
+.page-title { font: 800 30px/1.2 "Inter Display"; letter-spacing: -.02em; margin-bottom: 20px; }
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
 .card { background: var(--card); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .head { display: flex; align-items: center; gap: 12px; }
@@ -89,20 +112,20 @@ dialog p { margin-bottom: 20px; }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 .offscreen { position: fixed; left: -999px; }
 
-#tabs { --count: 2; --at: 0; position: relative; grid-area: 1 / 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 99px; background: rgb(42 60 58 / .6); }
-#tabs::before { content: ""; position: absolute; inset-block: 4px; inset-inline-start: 4px; width: calc((100% - 8px) / var(--count)); transform: translateX(calc(100% * var(--at))); border-radius: 99px; background: var(--amber); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-#tabs.none::before { opacity: 0; }
-#tabs button { position: relative; background: none; color: var(--soft); padding: 7px 18px; transition: color .2s; }
-#tabs button:hover { color: var(--text); }
-#tabs button[aria-current=page] { color: var(--on-amber); }
-
-
 .section { font: 800 20px/1.3 "Inter Display"; letter-spacing: -.01em; }
 .icon { width: 1.35em; height: 1.35em; fill: currentColor; flex: none; }
 input[type=search] { font: inherit; color: inherit; background: rgb(34 38 45 / .9); border: 1px solid transparent; border-radius: 99px; padding: 9px 18px; flex: 1 1 150px; min-width: 0; max-width: 270px; user-select: text; }
 input[type=search]:focus { border-color: var(--amber); outline: 0; }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 18px; }
-.tools #searching { margin-inline-start: auto; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 22px; }
+.tools:empty { display: none; }
+/* La recherche : une grande barre en haut à gauche de son écran. */
+.search-bar { display: flex; align-items: center; gap: 12px; max-width: 640px; height: 54px; padding: 0 20px; margin-bottom: 16px; border-radius: 99px; background: var(--high); border: 1.5px solid transparent; cursor: text; }
+.search-bar:focus-within { border-color: var(--amber); }
+.search-bar .icon { width: 24px; height: 24px; color: var(--soft); }
+.search-bar input { flex: 1; max-width: none; height: 100%; padding: 0; font-size: 17px; background: none; border: 0; }
+/* Un titre et ses boutons, collés à lui. */
+.titled { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; min-height: 40px; }
+.titled .quiet { padding: 6px 12px; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .chip { padding: 7px 16px; background: rgb(34 38 45 / .9); color: var(--soft); }
 .chip[aria-pressed=true] { background: #5b3a12; color: #ffddba; }
@@ -127,11 +150,12 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .tile-name { margin-top: 6px; line-height: 1.35; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
 .grid.wide { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px 12px; }
-.strip-box { position: relative; margin: 0 -24px; }
-.strip { display: flex; gap: 10px; overflow-x: auto; padding: 0 24px; scroll-padding: 0 24px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.strip-box { position: relative; margin: 6px calc(-1 * var(--edge)) 0; }
+.strip { display: flex; gap: 14px; overflow-x: auto; padding: 4px var(--edge); scroll-padding: 0 var(--edge); scrollbar-width: none; scroll-snap-type: x proximity; }
 .strip::-webkit-scrollbar { display: none; }
-.strip .tile { flex: 0 0 156px; }
-.strip .tile.wide { flex-basis: 236px; }
+.strip .tile { flex: 0 0 164px; }
+.strip .tile.wide { flex-basis: 244px; }
+.strip.wide .tile.wide { flex-basis: 330px; }
 .arrow { position: absolute; top: 0; bottom: 0; width: 56px; padding: 0; display: grid; place-items: center; border-radius: 0; opacity: 0; transition: opacity .15s; }
 .arrow.left { left: 0; background: linear-gradient(90deg, var(--bg) 20%, transparent); }
 .arrow.right { right: 0; background: linear-gradient(-90deg, var(--bg) 20%, transparent); }
@@ -139,7 +163,7 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .strip-box:hover .arrow { opacity: 1; }
 
 /* Titre mis en avant et fiche : le fond du film à droite, fondu dans la nuit, comme sur la télé. */
-.star { position: relative; margin: 0 -24px; padding: 28px 24px 12px; min-height: 340px; display: flex; align-items: flex-end; overflow: hidden; }
+.star { position: relative; margin: 0 calc(-1 * var(--edge)) 8px; padding: calc(var(--head) + 40px) var(--edge) 20px; min-height: min(62vh, 560px); display: flex; align-items: flex-end; overflow: hidden; }
 .hero-text { position: relative; max-width: 560px; display: grid; gap: 14px; }
 .backdrop { position: absolute; top: 0; right: 0; width: 74%; height: 100%; object-fit: cover; object-position: 50% 20%; opacity: 0; transition: opacity .4s;
   -webkit-mask: linear-gradient(90deg, transparent, #000 60%), linear-gradient(#000 55%, transparent); -webkit-mask-composite: source-in;
@@ -160,7 +184,7 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .play { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px 13px 20px; font-size: 16px; }
 .play .icon { width: 24px; height: 24px; }
 .glass { background: rgb(60 64 72 / .75); padding: 13px 22px; }
-.sheet { position: fixed; inset: 0; z-index: 5; overflow-y: auto; background: var(--bg); padding: 20px 40px 40px; animation: rise .18s ease-out; }
+.sheet { position: fixed; inset: 0 0 0 var(--rail); z-index: 5; overflow-y: auto; background: var(--bg); padding: 20px 40px 40px; animation: rise .18s ease-out; }
 .sheet .backdrop { height: min(72vh, 640px); }
 .sheet-top { position: sticky; top: 0; z-index: 2; height: 44px; }
 .round { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: rgb(34 38 45 / .96); margin-inline-start: -12px; }
@@ -168,6 +192,7 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .sheet-extra { position: relative; display: grid; gap: 32px; margin-top: 36px; }
 .sheet-extra > section { min-width: 0; display: grid; gap: 12px; }
 .sheet-open main, .sheet-open header { visibility: hidden; }
+.welcome { display: grid; justify-items: start; gap: 16px; max-width: 620px; padding: calc(var(--head) + 60px) 0 20px; }
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 18px 8px; }
 .person { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .face { position: relative; width: 84px; height: 84px; margin-bottom: 6px; border-radius: 50%; overflow: hidden; background: var(--high); }
@@ -187,9 +212,8 @@ dialog.fix[open] { display: grid; gap: 16px; }
 .credit { max-width: 52ch; text-align: center; margin-top: 12px; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
-@media (max-width: 1120px) {
-  #tabs { grid-area: 2 / 1 / 3 / 4; justify-self: center; }
-}
+@media (max-width: 1200px) { #links .link-text .small { display: none; } }
+@media (max-width: 980px) { #links { display: none; } :root { --edge: 24px; } }
 @media (max-width: 900px) {
   .backdrop { width: 100%; }
   .backdrop.on { opacity: .45; }
@@ -243,11 +267,8 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .surprise .close { position: absolute; top: 12px; inset-inline-end: 12px; width: 36px; height: 36px; margin: 0; background: none; color: var(--soft); }
 .surprise .close:hover { background: var(--line); color: var(--text); }
 .draw-text > p:first-child { padding-inline-end: 28px; }
-#random { flex: none; }
 
 /* Dossiers */
-.place { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.place > button { flex: none; }
 .path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; font: 800 20px/1.3 "Inter Display"; }
 .path button { font: inherit; padding: 4px 8px; margin-inline-start: -8px; }
 .path .icon { color: var(--soft); width: 22px; margin-inline-end: 8px; }
@@ -320,20 +341,6 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height:
 input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::-webkit-slider-thumb { transform: none; }
 [dir=rtl] input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(-90deg, var(--amber) var(--done, 0%), var(--line) 0); }
 
-/* Accueil : dossiers et téléphones en deux cartes discrètes, au-dessus de « Reprendre ». */
-.minis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.mini { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 14px; border-radius: 16px; background: var(--card); text-align: start; font-weight: 400; }
-button.mini:hover { background: var(--high); }
-#filters:has(.minis) { flex: 1 1 420px; }
-#filters .minis { flex: 1; }
-#filters .mini { padding: 8px 14px; }
-.mini > .icon { color: var(--soft); transition: transform .15s; }
-button.mini:hover > .icon:last-child { transform: translateX(3px); color: var(--text); }
-.mini .mark { width: 24px; height: 24px; color: var(--amber); }
-.mini-text { flex: 1; min-width: 0; display: grid; }
-button.mini .mini-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mini.invite { padding: 18px; }
-.mini.invite button { flex: none; }
 .sharing { display: grid; gap: 20px; }
 .sharing .round { margin-inline-start: 0; }
 #sharing > span { white-space: nowrap; }
@@ -352,7 +359,7 @@ button.mini .mini-text span { overflow: hidden; text-overflow: ellipsis; white-s
 .glass.mark .icon { width: 18px; height: 18px; color: var(--soft); }
 .glass.mark.on .icon { color: var(--teal); }
 .strip.channels .tile { flex-basis: 148px; }
-@media (max-width: 900px) { .cast-end .sound { display: none; } #cast { grid-template-columns: 1fr minmax(240px, 380px) auto; gap: 14px; } #filters:has(.minis) { flex-basis: 100%; } }
+@media (max-width: 900px) { .cast-end .sound { display: none; } #cast { grid-template-columns: 1fr minmax(240px, 380px) auto; gap: 14px; } }
 @media (prefers-reduced-motion: reduce) { #cast { animation: none; } }
 
 /* Longues listes : ce qui est hors de l'écran ne coûte rien, et les images arrivent sans fondu. */
@@ -360,5 +367,3 @@ button.mini .mini-text span { overflow: hidden; text-overflow: ellipsis; white-s
 .grid.wide .tile { contain-intrinsic-size: auto 230px auto 180px; }
 .grid.channels .tile { contain-intrinsic-size: auto 160px auto 130px; }
 .grid .art img { transition: none; }
-[dir=rtl] .mini > .icon:last-child { transform: scaleX(-1); }
-@media (max-width: 640px) { .minis { grid-template-columns: 1fr; } }

@@ -7,21 +7,20 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="brand">
-    <img src="icon.png" alt="" width="36" height="36">
+<nav id="rail"></nav>
+<div id="page">
+  <header>
     <h1 id="title">Tivi<span>cast</span></h1>
-  </div>
-  <nav id="tabs" hidden></nav>
-  <div class="buttons">
-    <button id="tv" class="quiet tv" type="button" aria-haspopup="dialog" aria-expanded="false"></button>
-    <label id="sharing" class="switch"><span></span><input type="checkbox"></label>
-    <button id="settings" class="quiet round-quiet" type="button"></button>
-  </div>
-</header>
-<p id="notice" role="alert" hidden></p>
-<main id="main"></main>
-<section id="cast" hidden></section>
+    <div id="links"></div>
+    <div class="buttons">
+      <button id="tv" class="pill tv" type="button" aria-haspopup="dialog" aria-expanded="false"></button>
+      <div id="sharing" class="pill share"><button class="share-name" type="button"></button><input type="checkbox"></div>
+    </div>
+  </header>
+  <p id="notice" role="alert" hidden></p>
+  <main id="main"></main>
+  <section id="cast" hidden></section>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="library.js"></script>
 <script src="channels.js"></script>

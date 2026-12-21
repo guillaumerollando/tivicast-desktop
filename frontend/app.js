@@ -20,9 +20,8 @@ function texts(json, lang) {
 let S = null;          // dernier état reçu
 let T = null;         // phrases de la langue choisie
 let spoken = "";
-let view = "home";     // home, movies, shows, channels, folders, sharing, pair, paired, settings
+let view = "home";     // home, search, channels, folders, photos, sharing, pair, paired, settings
 let known = null;      // appareils connus à l'ouverture de l'écran « Relier »
-let back = "home";     // écran à retrouver en quittant les réglages
 let newPhone = "";
 let drawn = "";
 const GEAR = "M19.100 12.900a7 7 0 0 0 0-1.900l2-1.600a.5.5 0 0 0 .1-.6l-1.900-3.300a.5.5 0 0 0-.6-.2l-2.400 1a7 7 0 0 0-1.600-1l-.4-2.500a.5.5 0 0 0-.5-.4h-3.800a.5.5 0 0 0-.5.4l-.4 2.500a7 7 0 0 0-1.600 1l-2.400-1a.5.5 0 0 0-.6.2L2.700 8.800a.5.5 0 0 0 .1.6l2 1.600a7 7 0 0 0 0 1.900l-2 1.600a.5.5 0 0 0-.1.6l1.900 3.300c.1.2.4.3.6.2l2.400-1a7 7 0 0 0 1.600 1l.4 2.500c0 .2.200.4.500.4h3.800c.2 0 .5-.2.500-.4l.4-2.500a7 7 0 0 0 1.600-1l2.400 1c.2.1.5 0 .6-.2l1.900-3.300a.5.5 0 0 0-.1-.6zM12 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z";
@@ -194,6 +193,7 @@ function go(v) {
   L.genre = "";
   L.place = null;
   view = v;
+  document.body.classList.remove("scrolled");
   render(true);
   if (moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
     $("main").animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
@@ -220,17 +220,15 @@ function sharing() {
       el("p", { class: "name" }, d.name),
       d.online ? el("p", { class: "small live" }, T.online) : el("p", { class: "small soft" }, T.seen(ago(d.lastSeen)))),
     button(T.remove, () => ask(T.confirmPhone(d.name), T.remove, () => send("DELETE", "/api/devices/" + encodeURIComponent(d.id))), "quiet danger")));
-  const back = el("button", { class: "round", type: "button", onclick: () => go("home") }, icon(ICONS.back));
-  back.setAttribute("aria-label", T.back);
   return el("div", { class: "sharing" },
-    el("div", { class: "head" }, back, el("h2", {}, T.sharing)),
+    el("h1", { class: "page-title" }, T.sharing),
     ...S.playing.slice(0, 1).map(n => el("p", { class: "playing" }, T.playing(n))),
     el("div", { class: "columns" },
       el("section", { class: "card" },
-        el("div", { class: "head" }, el("h2", { class: "grow" }, T.folders), button(folders.length ? T.addFolder : T.choose, pickFolder, folders.length ? "" : "main")),
+        titled(T.folders, button(folders.length ? T.addFolder : T.choose, pickFolder, folders.length ? "quiet" : "main")),
         folders.length ? el("div", {}, ...folders) : el("p", { class: "soft" }, T.foldersHint)),
       el("section", { class: "card" },
-        el("div", { class: "head" }, el("h2", { class: "grow" }, T.phones), button(T.addPhone, startPairing, phones.length ? "" : "main")),
+        titled(T.phones, button(T.addPhone, startPairing, phones.length ? "quiet" : "main")),
         phones.length ? el("div", {}, ...phones) : el("p", { class: "soft" }, T.phoneHint))));
 }
 
@@ -274,14 +272,17 @@ function settings() {
   const name = el("input", { type: "text", value: S.name, maxLength: 40, onchange: () => send("POST", "/api/settings", { name: name.value }) });
   const lang = picker(T.language, [["", `${T.playerAuto} (${LANGS.find(l => l[0] === S.detected)[1]})`], ...LANGS], S.chosen, v => send("POST", "/api/settings", { lang: v }), "end");
   const auto = el("input", { type: "checkbox", checked: S.autostart, onchange: () => send("POST", "/api/settings", { autostart: auto.checked }) });
+  const free = el("input", { type: "checkbox", checked: S.free, onchange: () => send("POST", "/api/settings", { free: free.checked }) });
   const posters = el("input", { type: "checkbox", checked: S.posters, onchange: () => { L.epoch = ""; send("POST", "/api/settings", { posters: posters.checked }); } });
   const player = picker(T.player, [["", T.playerAuto]], "", v => send("POST", "/api/settings", { player: v }), "end");
   players().then(p => player.set([["", T.playerAuto], ...p.players.map(x => [x.id, x.name || T.playerSystem])], p.current));
   const share = async () => toast(await copy(T.shareMessage) ? T.shared : T.error);
   return el("div", { class: "settings" },
+    el("h1", { class: "page-title" }, T.settings),
     el("section", { class: "card" },
       line(T.autostart, T.autostartText, auto, "label"),
       line(T.posters, T.postersText, posters, "label"),
+      line(T.free, T.freeText, free, "label"),
       line(T.player, T.playerText, player),
       line(T.pcName, T.pcNameText, name, "label"),
       line(T.language, "", lang)),
@@ -298,48 +299,58 @@ function settings() {
       button("themoviedb.org", () => send("POST", "/api/open/tmdb"), "quiet")));
 }
 
-const TABS = [["home", () => T.all], ["movies", () => T.movies], ["shows", () => T.shows], ["channels", () => T.channels], ["folders", () => T.byFolder]];
-const LISTS = ["home", "movies", "shows", "folders"]; // écrans de library.js
+// Le menu de gauche, comme sur la télé : des icônes, le nom au survol.
+const RAIL = [
+  ["home", "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z", () => T.all],
+  ["search", "M15.500 14h-.8l-.3-.3A6.500 6.500 0 1 0 9.500 16a6.500 6.500 0 0 0 4.200-1.600l.3.3v.8l5 5 1.500-1.500zm-6 0a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9z", () => T.find],
+  ["channels", "M21 6h-7.600l3.300-3.300L16 2l-4 4-4-4-.7.7L10.600 6H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 14H3V8h18zM9 10v8l7-4z", () => T.channels],
+  ["folders", ICONS.folder, () => T.byFolder],
+  ["photos", "M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.500 13.500l2.500 3 3.500-4.500 4.500 6H5z", () => T.photos && T.photos.title || "Photos"],
+  ["browser", "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.900 6h-2.900a15.700 15.700 0 0 0-1.400-3.600A8 8 0 0 1 18.900 8zM12 4c.8 1.200 1.500 2.500 1.900 4h-3.800c.4-1.500 1.100-2.800 1.900-4zM4.300 14a8.200 8.200 0 0 1 0-4h3.400a16.500 16.500 0 0 0 0 4zm.8 2h2.900c.3 1.300.8 2.500 1.400 3.600A8 8 0 0 1 5.100 16zM8 8H5.100a8 8 0 0 1 4.300-3.600C8.800 5.500 8.400 6.700 8 8zm4 12c-.8-1.200-1.500-2.500-1.900-4h3.800c-.4 1.500-1.100 2.800-1.900 4zm2.300-6H9.700a14.700 14.700 0 0 1 0-4h4.700a14.700 14.700 0 0 1 0 4zm.3 5.600c.6-1.100 1.100-2.300 1.400-3.600h2.900a8 8 0 0 1-4.300 3.600zm1.800-5.600a16.500 16.500 0 0 0 0-4h3.400a8.200 8.200 0 0 1 0 4z", () => T.browser && T.browser.title || "Navigateur"],
+];
+const LISTS = ["home", "search", "folders"]; // écrans de library.js
 
-// drawTabs ne montre que ce qui existe : pas d'onglet vide.
-function drawTabs() {
-  const any = { shows: L.shows.length, channels: S.channels, folders: S.folders.length + L.remoteFolders.length };
-  const shown = TABS.filter(([v]) => any[v] !== 0 || v === view);
-  const key = JSON.stringify([S.lang, shown.map(t => t[0])]), box = $("tabs");
+function drawRail() {
+  const box = $("rail"), key = S.lang + typeof openBrowser + typeof renderPhotos;
   if (box.key !== key) {
     box.key = key;
-    box.replaceChildren(...shown.map(([v, text]) => Object.assign(button(text(), () => (view !== v || L.query) && go(v)), { view: v })));
-    box.style.setProperty("--count", shown.length);
+    const entry = (v, d, text, end) => {
+      const b = el("button", { type: "button", class: "rail-item" + (end ? " end" : ""), onclick: () => v === "browser" ? openBrowser() : view === v && !L.query ? toTop() : go(v) }, icon(d), el("span", { class: "rail-label" }, text));
+      b.setAttribute("aria-label", text);
+      b.view = v;
+      return b;
+    };
+    const usable = ([v]) => v !== "photos" && v !== "browser" || (v === "photos" ? typeof renderPhotos === "function" : typeof openBrowser === "function");
+    box.replaceChildren(...RAIL.filter(usable).map(([v, d, text]) => entry(v, d, text())), entry("settings", GEAR, T.settings, true));
   }
-  const at = shown.findIndex(([v]) => v === view);
-  box.classList.toggle("none", at < 0);
-  if (at >= 0) box.style.setProperty("--at", at);
-  for (const b of box.children) b.setAttribute("aria-current", b.view === view ? "page" : "false");
+  const here = view === "sharing" || view === "pair" || view === "paired" ? "" : view;
+  for (const b of box.children) b.setAttribute("aria-current", b.view === here ? "page" : "false");
 }
+// drawLinks : dans l'en-tête, les dossiers partagés et le téléphone relié (redessinés seulement s'ils changent).
+function drawLinks() {
+  const box = $("links"), key = JSON.stringify([S.lang, S.folders, S.devices, S.playing, S.pausedShare, Math.floor(Date.now() / 60000)]);
+  if (box.key === key) return;
+  box.key = key;
+  box.replaceChildren(...links());
+}
+const toTop = () => $("main").scrollTo({ top: 0, behavior: "smooth" });
 
 function render(force) {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
-  if (view === "channels" && !S.channels) view = "home";
+  document.body.dataset.view = view;
   $("title").setAttribute("aria-label", T.title);
-  const plain = view === "pair" || view === "paired" || view === "settings";
-  $("tabs").hidden = plain;
-  drawTabs();
-  $("tv").hidden = plain;
+  drawRail();
+  drawLinks();
   drawTVButton();
   drawBar();
-  const share = $("sharing"), box = share.lastElementChild;
-  share.hidden = plain || !S.folders.length;
-  share.firstElementChild.textContent = T.sharing;
-  share.title = S.pausedShare ? T.paused : T.ready;
+  // Partage : son nom ouvre la page du partage, l'interrupteur le coupe ou le remet.
+  const share = $("sharing"), name = share.firstElementChild, box = share.lastElementChild;
+  name.textContent = T.sharing;
+  name.title = S.folders.length ? (S.pausedShare ? T.paused : T.ready) : T.foldersHint;
+  box.hidden = !S.folders.length;
+  box.setAttribute("aria-label", T.sharing);
   if (!share.busy) box.checked = !S.pausedShare;
-  const set = $("settings"), text = view === "settings" ? T.back : T.settings;
-  set.hidden = view === "pair" || view === "paired";
-  if (set.title !== text) {
-    set.title = text;
-    set.setAttribute("aria-label", text);
-    set.replaceChildren(icon(view === "settings" ? CLOSE : GEAR));
-  }
   const note = S.status === "no_network" ? T.noticeNetwork : S.status === "blocked" ? T.noticeBlocked
     : S.firewall === "maybe" && S.folders.length && S.devices.length === 0 && S.os !== "windows" ? T.noticeMaybe : "";
   $("notice").hidden = !note;
@@ -351,6 +362,7 @@ function render(force) {
   L.root = null;
   closeSheet();
   if (view === "channels") return renderChannels(force);
+  if (view === "photos" && typeof renderPhotos === "function") return renderPhotos(force);
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
   const { version, catalog, titles, channels, channelsKey, online, history, tvs, tv, tvSearching, cast, ...rest } = S;
@@ -410,6 +422,7 @@ async function listen() {
   }
 }
 
+$("sharing").firstElementChild.addEventListener("click", () => go("sharing"));
 $("sharing").lastElementChild.addEventListener("change", async e => {
   const share = $("sharing");
   share.busy = true;
@@ -419,11 +432,8 @@ $("sharing").lastElementChild.addEventListener("change", async e => {
   else toast(e.target.checked ? T.shareOn : T.shareOff);
 });
 $("tv").addEventListener("click", tvMenu);
-$("settings").addEventListener("click", () => {
-  if (view === "settings") return go(back);
-  back = view;
-  go("settings");
-});
+// L'en-tête prend un fond dès que la page défile sous lui.
+$("main").addEventListener("scroll", () => document.body.classList.toggle("scrolled", $("main").scrollTop > 8), { passive: true });
 for (const f of [fill, fillChannels]) {
   $("main").addEventListener("scroll", f, { passive: true });
   addEventListener("resize", f);
