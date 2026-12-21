@@ -225,5 +225,17 @@
  "nowPlaying.paused": "Gepauzeerd",
  "nowPlaying.failed": "Afspelen lukt niet",
  "nowPlaying.onPc": "Afspelen op deze computer",
- "nowPlaying.keys": "Spatie: afspelen of pauzeren · ← →: 10 seconden · Esc: sluiten"
+ "nowPlaying.keys": "Spatie: afspelen of pauzeren · ← →: 10 seconden · Esc: sluiten",
+ "photos.title": "Foto’s",
+ "photos.slideshow": "Diavoorstelling",
+ "photos.stop": "Diavoorstelling stoppen",
+ "photos.empty": "Geen foto’s: zet ze in je map Afbeeldingen of in een gedeelde map.",
+ "photos.count": {
+  "one": "1 foto",
+  "other": "{0} foto’s"
+ },
+ "photos.previous": "Vorige foto",
+ "photos.next": "Volgende foto",
+ "photos.close": "Sluiten",
+ "photos.refused": "De tv kan deze foto niet tonen."
 }

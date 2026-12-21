@@ -222,5 +222,16 @@
  "nowPlaying.paused": "已暫停",
  "nowPlaying.failed": "無法播放",
  "nowPlaying.onPc": "在這台電腦上播放",
- "nowPlaying.keys": "空白鍵：播放或暫停 · ← →：10 秒 · Esc：關閉"
+ "nowPlaying.keys": "空白鍵：播放或暫停 · ← →：10 秒 · Esc：關閉",
+ "photos.title": "相片",
+ "photos.slideshow": "投影片",
+ "photos.stop": "停止投影片",
+ "photos.empty": "沒有相片：請放到「圖片」資料夾或共用資料夾中。",
+ "photos.count": {
+  "other": "{0} 張相片"
+ },
+ "photos.previous": "上一張",
+ "photos.next": "下一張",
+ "photos.close": "關閉",
+ "photos.refused": "電視無法顯示這張相片。"
 }

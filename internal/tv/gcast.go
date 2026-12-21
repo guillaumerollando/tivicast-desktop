@@ -313,11 +313,14 @@ func (g *gcast) play(ctx context.Context, m Media, base string) error {
 	if err != nil {
 		return err
 	}
-	kind := "BUFFERED"
-	if m.Live {
+	kind, metaType := "BUFFERED", 0
+	switch {
+	case m.Live:
 		kind = "LIVE"
+	case m.photo():
+		kind, metaType = "NONE", 4 // photo : rien à faire défiler
 	}
-	meta := map[string]any{"metadataType": 0, "title": m.Title}
+	meta := map[string]any{"metadataType": metaType, "title": m.Title}
 	if m.Poster != "" {
 		meta["images"] = []map[string]string{{"url": m.Poster}}
 	}
@@ -327,7 +330,7 @@ func (g *gcast) play(ctx context.Context, m Media, base string) error {
 	}
 	load := map[string]any{"type": "LOAD", "autoplay": true, "currentTime": m.Start,
 		"media": map[string]any{"contentId": address, "contentType": mime, "streamType": kind, "metadata": meta}}
-	if m.Live {
+	if m.Live || m.photo() {
 		delete(load, "currentTime")
 	}
 	r, err = g.ask(ctx, transport, nsMedia, 40*time.Second, load)
@@ -336,6 +339,9 @@ func (g *gcast) play(ctx context.Context, m Media, base string) error {
 	}
 	if r.Type != "MEDIA_STATUS" {
 		return errors.New("le lecteur Cast refuse la vidéo : " + r.Type)
+	}
+	if m.photo() { // une photo ne « joue » pas : acceptée, elle est à l'écran
+		return nil
 	}
 	// Un format refusé ne se voit parfois qu'après : la lecture retombe aussitôt à l'arrêt.
 	for range 16 {

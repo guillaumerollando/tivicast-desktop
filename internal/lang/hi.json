@@ -225,5 +225,17 @@
  "nowPlaying.paused": "रुका हुआ",
  "nowPlaying.failed": "चलाया नहीं जा सका",
  "nowPlaying.onPc": "इस कंप्यूटर पर चलाएँ",
- "nowPlaying.keys": "स्पेस: चलाएँ या रोकें · ← →: 10 सेकंड · Esc: बंद करें"
+ "nowPlaying.keys": "स्पेस: चलाएँ या रोकें · ← →: 10 सेकंड · Esc: बंद करें",
+ "photos.title": "फ़ोटो",
+ "photos.slideshow": "स्लाइडशो",
+ "photos.stop": "स्लाइडशो रोकें",
+ "photos.empty": "कोई फ़ोटो नहीं: अपने Pictures फ़ोल्डर या किसी साझा फ़ोल्डर में फ़ोटो रखें।",
+ "photos.count": {
+  "one": "{0} फ़ोटो",
+  "other": "{0} फ़ोटो"
+ },
+ "photos.previous": "पिछली फ़ोटो",
+ "photos.next": "अगली फ़ोटो",
+ "photos.close": "बंद करें",
+ "photos.refused": "टीवी यह फ़ोटो नहीं दिखा पा रहा है।"
 }

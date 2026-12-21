@@ -95,5 +95,5 @@ func runThumbnailer(ctx context.Context, args []string, file string) (image.Imag
 		return nil, err
 	}
 	defer f.Close()
-	return read(f)
+	return Decode(f)
 }

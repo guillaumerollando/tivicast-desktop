@@ -222,5 +222,16 @@
  "nowPlaying.paused": "일시정지됨",
  "nowPlaying.failed": "재생할 수 없음",
  "nowPlaying.onPc": "이 컴퓨터에서 재생",
- "nowPlaying.keys": "스페이스: 재생 또는 일시정지 · ← →: 10초 · Esc: 닫기"
+ "nowPlaying.keys": "스페이스: 재생 또는 일시정지 · ← →: 10초 · Esc: 닫기",
+ "photos.title": "사진",
+ "photos.slideshow": "슬라이드 쇼",
+ "photos.stop": "슬라이드 쇼 중지",
+ "photos.empty": "사진이 없습니다. 사진 폴더나 공유 폴더에 넣어 주세요.",
+ "photos.count": {
+  "other": "사진 {0}장"
+ },
+ "photos.previous": "이전 사진",
+ "photos.next": "다음 사진",
+ "photos.close": "닫기",
+ "photos.refused": "TV에서 이 사진을 표시할 수 없습니다."
 }

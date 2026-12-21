@@ -21,6 +21,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 	"github.com/rollandostudio/tivicast-desktop/internal/lang"
+	"github.com/rollandostudio/tivicast-desktop/internal/photos"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
@@ -56,6 +57,7 @@ type Server struct {
 	settings atomic.Bool // demande d'ouvrir les réglages, à effacer par la fenêtre
 	srv      *http.Server
 	thumbs   *thumbs.Store
+	photos   *photos.Store
 	titles   *titles.Store
 	relay    relay.Relay
 	tv       *tv.Manager
@@ -108,6 +110,7 @@ func (s *Server) Serve(dir string) error {
 		return err
 	}
 	s.thumbs = thumbs.New(s.Engine.Catalog, filepath.Join(dir, "miniatures"))
+	s.photos = photos.New(filepath.Join(dir, "photos"), s.sharedRoots)
 	s.titles = titles.New(filepath.Join(dir, "affiches"), s.Engine.Log)
 	s.titles.Enabled = func() bool { return !s.Engine.Config.Get().NoTitles }
 	s.titles.OnChange = s.Engine.Touch
@@ -273,6 +276,7 @@ func (s *Server) handler() http.Handler {
 	s.titleRoutes(mux, do)
 	s.channelRoutes(mux)
 	s.watchRoutes(mux, do)
+	s.photoRoutes(mux, do)
 	mux.HandleFunc("GET /api/lang/{code}", func(w http.ResponseWriter, r *http.Request) {
 		b := lang.Raw(r.PathValue("code"))
 		if b == nil {

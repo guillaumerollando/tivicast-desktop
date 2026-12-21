@@ -222,5 +222,16 @@
  "nowPlaying.paused": "已暂停",
  "nowPlaying.failed": "无法播放",
  "nowPlaying.onPc": "在这台电脑上播放",
- "nowPlaying.keys": "空格：播放或暂停 · ← →：10 秒 · Esc：关闭"
+ "nowPlaying.keys": "空格：播放或暂停 · ← →：10 秒 · Esc：关闭",
+ "photos.title": "照片",
+ "photos.slideshow": "幻灯片",
+ "photos.stop": "停止幻灯片",
+ "photos.empty": "没有照片：请放到“图片”文件夹或共享文件夹中。",
+ "photos.count": {
+  "other": "{0} 张照片"
+ },
+ "photos.previous": "上一张",
+ "photos.next": "下一张",
+ "photos.close": "关闭",
+ "photos.refused": "电视无法显示这张照片。"
 }

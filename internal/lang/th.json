@@ -222,5 +222,16 @@
  "nowPlaying.paused": "หยุดชั่วคราว",
  "nowPlaying.failed": "เล่นไม่ได้",
  "nowPlaying.onPc": "เล่นบนคอมพิวเตอร์นี้",
- "nowPlaying.keys": "Space: เล่นหรือหยุดชั่วคราว · ← →: 10 วินาที · Esc: ปิด"
+ "nowPlaying.keys": "Space: เล่นหรือหยุดชั่วคราว · ← →: 10 วินาที · Esc: ปิด",
+ "photos.title": "รูปภาพ",
+ "photos.slideshow": "สไลด์โชว์",
+ "photos.stop": "หยุดสไลด์โชว์",
+ "photos.empty": "ไม่มีรูปภาพ: ใส่รูปไว้ในโฟลเดอร์รูปภาพหรือในโฟลเดอร์ที่แชร์",
+ "photos.count": {
+  "other": "{0} รูป"
+ },
+ "photos.previous": "รูปก่อนหน้า",
+ "photos.next": "รูปถัดไป",
+ "photos.close": "ปิด",
+ "photos.refused": "ทีวีแสดงรูปนี้ไม่ได้"
 }

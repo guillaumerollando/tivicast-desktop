@@ -225,5 +225,17 @@
  "nowPlaying.paused": "Pausad",
  "nowPlaying.failed": "Kan inte spelas upp",
  "nowPlaying.onPc": "Spela upp på den här datorn",
- "nowPlaying.keys": "Mellanslag: spela eller pausa · ← →: 10 sekunder · Esc: stäng"
+ "nowPlaying.keys": "Mellanslag: spela eller pausa · ← →: 10 sekunder · Esc: stäng",
+ "photos.title": "Foton",
+ "photos.slideshow": "Bildspel",
+ "photos.stop": "Stoppa bildspelet",
+ "photos.empty": "Inga foton: lägg några i mappen Bilder eller i en delad mapp.",
+ "photos.count": {
+  "one": "1 foto",
+  "other": "{0} foton"
+ },
+ "photos.previous": "Föregående foto",
+ "photos.next": "Nästa foto",
+ "photos.close": "Stäng",
+ "photos.refused": "Tv:n kan inte visa det här fotot."
 }

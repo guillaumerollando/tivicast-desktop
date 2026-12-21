@@ -229,5 +229,17 @@
  "nowPlaying.paused": "Пауза",
  "nowPlaying.failed": "Не вдається відтворити",
  "nowPlaying.onPc": "Дивитися на цьому комп’ютері",
- "nowPlaying.keys": "Пробіл: відтворення або пауза · ← →: 10 секунд · Esc: закрити"
+ "nowPlaying.keys": "Пробіл: відтворення або пауза · ← →: 10 секунд · Esc: закрити",
+ "photos.title": "Фото",
+ "photos.slideshow": "Слайд-шоу",
+ "photos.stop": "Зупинити слайд-шоу",
+ "photos.empty": "Немає фото: покладіть їх у папку «Зображення» або в спільну папку.",
+ "photos.count": {
+  "one": "{0} фото",
+  "other": "{0} фото"
+ },
+ "photos.previous": "Попереднє фото",
+ "photos.next": "Наступне фото",
+ "photos.close": "Закрити",
+ "photos.refused": "Телевізор не може показати це фото."
 }

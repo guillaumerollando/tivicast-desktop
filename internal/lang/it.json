@@ -225,5 +225,17 @@
  "nowPlaying.paused": "In pausa",
  "nowPlaying.failed": "Riproduzione impossibile",
  "nowPlaying.onPc": "Riproduci su questo computer",
- "nowPlaying.keys": "Spazio: riproduci o pausa · ← →: 10 secondi · Esc: chiudi"
+ "nowPlaying.keys": "Spazio: riproduci o pausa · ← →: 10 secondi · Esc: chiudi",
+ "photos.title": "Foto",
+ "photos.slideshow": "Presentazione",
+ "photos.stop": "Ferma la presentazione",
+ "photos.empty": "Nessuna foto: mettine nella cartella Immagini o in una cartella condivisa.",
+ "photos.count": {
+  "one": "1 foto",
+  "other": "{0} foto"
+ },
+ "photos.previous": "Foto precedente",
+ "photos.next": "Foto successiva",
+ "photos.close": "Chiudi",
+ "photos.refused": "La TV non riesce a mostrare questa foto."
 }

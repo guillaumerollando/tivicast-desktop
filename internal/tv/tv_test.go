@@ -252,6 +252,14 @@ func TestCast(t *testing.T) {
 	if err := m.Order(context.Background(), "stop", 0); err != nil || m.Now() != nil {
 		t.Fatal("arrêt", err)
 	}
+	if err := m.ShowImage(context.Background(), "c", Media{Title: "Plage", Path: "/m/x/plage.jpg", Mime: "image/jpeg"}); err != nil {
+		t.Fatal("photo", err)
+	}
+	mu.Lock()
+	if !strings.Contains(loaded, `"contentType":"image/jpeg"`) || !strings.Contains(loaded, `"streamType":"NONE"`) || strings.Contains(loaded, "currentTime") {
+		t.Fatal(loaded)
+	}
+	mu.Unlock()
 }
 
 // pes fabrique un paquet qui porte une heure.
@@ -310,5 +318,27 @@ func TestLan(t *testing.T) {
 		if lan(a) != want {
 			t.Error(a)
 		}
+	}
+}
+
+func TestShowImage(t *testing.T) {
+	f := &fakeTV{state: "NO_MEDIA_PRESENT"}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	m, _ := manager(t)
+	m.Known(Device{ID: "tv", Name: "Salon", Location: srv.URL + "/d.xml"})
+	if err := m.ShowImage(context.Background(), "tv", Media{Title: "Plage", Path: "/m/x/plage.jpg", Mime: "image/jpeg"}); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.uri != "http://127.0.0.1:1/m/x/plage.jpg" || !strings.Contains(f.meta, "object.item.imageItem.photo") || !strings.Contains(f.meta, "image/jpeg:DLNA.ORG_PN=JPEG_LRG") || f.state != "PLAYING" {
+		t.Fatalf("envoyé : %s %s %s", f.uri, f.meta, f.state)
+	}
+	if m.Now() != nil {
+		t.Fatal("une photo n'a pas de barre de lecture")
+	}
+	if err := m.ShowImage(context.Background(), "ailleurs", Media{Path: "/x", Mime: "image/jpeg"}); err != ErrGone {
+		t.Fatal(err)
 	}
 }

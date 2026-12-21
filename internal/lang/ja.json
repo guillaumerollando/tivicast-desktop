@@ -222,5 +222,16 @@
  "nowPlaying.paused": "一時停止中",
  "nowPlaying.failed": "再生できません",
  "nowPlaying.onPc": "このパソコンで再生",
- "nowPlaying.keys": "Space：再生／一時停止 · ← →：10秒 · Esc：閉じる"
+ "nowPlaying.keys": "Space：再生／一時停止 · ← →：10秒 · Esc：閉じる",
+ "photos.title": "写真",
+ "photos.slideshow": "スライドショー",
+ "photos.stop": "スライドショーを停止",
+ "photos.empty": "写真がありません。ピクチャフォルダか共有フォルダに入れてください。",
+ "photos.count": {
+  "other": "写真 {0} 枚"
+ },
+ "photos.previous": "前の写真",
+ "photos.next": "次の写真",
+ "photos.close": "閉じる",
+ "photos.refused": "テレビでこの写真を表示できません。"
 }

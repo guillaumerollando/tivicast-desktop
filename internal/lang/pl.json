@@ -231,5 +231,19 @@
  "nowPlaying.paused": "Wstrzymano",
  "nowPlaying.failed": "Nie można odtworzyć",
  "nowPlaying.onPc": "Odtwórz na tym komputerze",
- "nowPlaying.keys": "Spacja: odtwórz lub wstrzymaj · ← →: 10 sekund · Esc: zamknij"
+ "nowPlaying.keys": "Spacja: odtwórz lub wstrzymaj · ← →: 10 sekund · Esc: zamknij",
+ "photos.title": "Zdjęcia",
+ "photos.slideshow": "Pokaz slajdów",
+ "photos.stop": "Zatrzymaj pokaz slajdów",
+ "photos.empty": "Brak zdjęć: umieść je w folderze Obrazy lub w udostępnionym folderze.",
+ "photos.count": {
+  "one": "1 zdjęcie",
+  "few": "{0} zdjęcia",
+  "many": "{0} zdjęć",
+  "other": "{0} zdjęcia"
+ },
+ "photos.previous": "Poprzednie zdjęcie",
+ "photos.next": "Następne zdjęcie",
+ "photos.close": "Zamknij",
+ "photos.refused": "Telewizor nie może wyświetlić tego zdjęcia."
 }

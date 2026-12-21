@@ -222,5 +222,16 @@
  "nowPlaying.paused": "Đã tạm dừng",
  "nowPlaying.failed": "Không phát được",
  "nowPlaying.onPc": "Phát trên máy tính này",
- "nowPlaying.keys": "Phím cách: phát hoặc tạm dừng · ← →: 10 giây · Esc: đóng"
+ "nowPlaying.keys": "Phím cách: phát hoặc tạm dừng · ← →: 10 giây · Esc: đóng",
+ "photos.title": "Ảnh",
+ "photos.slideshow": "Trình chiếu",
+ "photos.stop": "Dừng trình chiếu",
+ "photos.empty": "Không có ảnh: hãy để ảnh vào thư mục Hình ảnh hoặc một thư mục được chia sẻ.",
+ "photos.count": {
+  "other": "{0} ảnh"
+ },
+ "photos.previous": "Ảnh trước",
+ "photos.next": "Ảnh tiếp theo",
+ "photos.close": "Đóng",
+ "photos.refused": "TV không hiển thị được ảnh này."
 }

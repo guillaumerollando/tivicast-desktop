@@ -180,8 +180,13 @@ func (s *Server) media(v video, start float64) tv.Media {
 	return m
 }
 
+// cast envoie une vidéo, ou une photo (Mime image/…), à la télé.
 func (s *Server) cast(ctx context.Context, id string, m tv.Media) error {
-	err := s.tv.Play(ctx, id, m)
+	send := s.tv.Play
+	if strings.HasPrefix(m.Mime, "image/") {
+		send = s.tv.ShowImage
+	}
+	err := send(ctx, id, m)
 	switch {
 	case errors.Is(err, tv.ErrGone):
 		go s.tv.Search(true) // elle a pu changer d'adresse

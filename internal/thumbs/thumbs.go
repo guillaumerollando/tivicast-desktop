@@ -91,7 +91,7 @@ func (s *Store) File(ctx context.Context, id string) (string, error) {
 		return "", ErrNone
 	}
 	var b bytes.Buffer
-	if err := jpeg.Encode(&b, shrink(img), &jpeg.Options{Quality: 82}); err != nil {
+	if err := jpeg.Encode(&b, Shrink(img, size), &jpeg.Options{Quality: 82}); err != nil {
 		return "", err
 	}
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
@@ -156,10 +156,11 @@ func decode(root, rel string) (image.Image, error) {
 		return nil, err
 	}
 	defer f.Close()
-	return read(f)
+	return Decode(f)
 }
 
-func read(f io.ReadSeeker) (image.Image, error) {
+// Decode lit une image JPEG, PNG ou WebP, sauf si elle prendrait trop de mémoire.
+func Decode(f io.ReadSeeker) (image.Image, error) {
 	c, _, err := image.DecodeConfig(io.LimitReader(f, maxBytes))
 	if err != nil {
 		return nil, err
@@ -174,11 +175,12 @@ func read(f io.ReadSeeker) (image.Image, error) {
 	return img, err
 }
 
-func shrink(img image.Image) image.Image {
+// Shrink réduit une image à side pixels au plus grand côté (jamais agrandie), sur fond noir.
+func Shrink(img image.Image, side int) image.Image {
 	b := img.Bounds()
 	w, h := b.Dx(), b.Dy()
-	if big := max(w, h); big > size {
-		w, h = max(1, w*size/big), max(1, h*size/big)
+	if big := max(w, h); big > side {
+		w, h = max(1, w*side/big), max(1, h*side/big)
 	}
 	out := image.NewRGBA(image.Rect(0, 0, w, h))
 	draw.Draw(out, out.Bounds(), image.Black, image.Point{}, draw.Src) // le JPEG n'a pas de transparence
@@ -186,7 +188,6 @@ func shrink(img image.Image) image.Image {
 	return out
 }
 
-// prune efface les miniatures des vidéos qui ne sont plus partagées.
 // Prune efface les miniatures des vidéos qui ne sont plus dans la collection.
 func (s *Store) Prune() {
 	list, err := os.ReadDir(s.dir)

@@ -225,5 +225,17 @@
  "nowPlaying.paused": "Paused",
  "nowPlaying.failed": "Can’t play",
  "nowPlaying.onPc": "Play on this computer",
- "nowPlaying.keys": "Space: play or pause · ← →: 10 seconds · Esc: close"
+ "nowPlaying.keys": "Space: play or pause · ← →: 10 seconds · Esc: close",
+ "photos.title": "Photos",
+ "photos.slideshow": "Slideshow",
+ "photos.stop": "Stop slideshow",
+ "photos.empty": "No photos: put some in your Pictures folder or in a shared folder.",
+ "photos.count": {
+  "one": "1 photo",
+  "other": "{0} photos"
+ },
+ "photos.previous": "Previous photo",
+ "photos.next": "Next photo",
+ "photos.close": "Close",
+ "photos.refused": "The TV can’t show this photo."
 }

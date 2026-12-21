@@ -24,5 +24,5 @@ func fromSystem(ctx context.Context, file, _ string) (image.Image, error) {
 		return nil, err
 	}
 	defer f.Close()
-	return read(f)
+	return Decode(f)
 }

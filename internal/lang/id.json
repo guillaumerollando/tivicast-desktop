@@ -222,5 +222,16 @@
  "nowPlaying.paused": "Dijeda",
  "nowPlaying.failed": "Tidak dapat diputar",
  "nowPlaying.onPc": "Putar di komputer ini",
- "nowPlaying.keys": "Spasi: putar atau jeda · ← →: 10 detik · Esc: tutup"
+ "nowPlaying.keys": "Spasi: putar atau jeda · ← →: 10 detik · Esc: tutup",
+ "photos.title": "Foto",
+ "photos.slideshow": "Tayangan slide",
+ "photos.stop": "Hentikan tayangan slide",
+ "photos.empty": "Tidak ada foto: taruh di folder Gambar atau di folder yang dibagikan.",
+ "photos.count": {
+  "other": "{0} foto"
+ },
+ "photos.previous": "Foto sebelumnya",
+ "photos.next": "Foto berikutnya",
+ "photos.close": "Tutup",
+ "photos.refused": "TV tidak bisa menampilkan foto ini."
 }

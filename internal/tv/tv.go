@@ -35,6 +35,9 @@ type Media struct {
 	Live               bool
 }
 
+// photo : une image à montrer, pas une vidéo à lire.
+func (m Media) photo() bool { return strings.HasPrefix(m.Mime, "image/") }
+
 // Status est l'état donné par la télé.
 type Status struct {
 	State  string
@@ -304,11 +307,51 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 		}
 	}
 	m.end(now)
+	return gone(first)
+}
+
+// gone : une télé qui ne répond pas du tout n'a pas refusé, elle est injoignable.
+func gone(err error) error {
 	var ne net.Error
-	if errors.As(first, &ne) {
+	if errors.As(err, &ne) {
 		return ErrGone
 	}
-	return first
+	return err
+}
+
+// ShowImage montre une photo (Mime image/…) sur la télé et rend quand elle l'a acceptée. Une photo ne se suit pas : la
+// vidéo qui passait n'est plus suivie, et la barre de lecture s'en va.
+func (m *Manager) ShowImage(ctx context.Context, id string, x Media) error {
+	list := m.players(ctx, id, x)
+	if len(list) == 0 {
+		return ErrGone
+	}
+	d, _ := m.Find(id)
+	m.mu.Lock()
+	if m.cancel != nil {
+		m.cancel()
+		m.cancel = nil
+	}
+	was := m.now != nil
+	m.now, m.playing = nil, nil
+	m.mu.Unlock()
+	if was {
+		m.OnChange()
+	}
+	var first error
+	for _, p := range list {
+		base, err := m.Base(localFor(p.host()))
+		if err == nil {
+			if err = p.play(ctx, x, base); err == nil {
+				return nil
+			}
+		}
+		m.Log.Warn("la télé ne montre pas la photo", "télé", d.Name, "err", err)
+		if first == nil {
+			first = err
+		}
+	}
+	return gone(first)
 }
 
 func (m *Manager) end(now *Now) {

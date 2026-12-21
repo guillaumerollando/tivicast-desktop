@@ -225,5 +225,17 @@
  "nowPlaying.paused": "En pause",
  "nowPlaying.failed": "Lecture impossible",
  "nowPlaying.onPc": "Lire sur cet ordinateur",
- "nowPlaying.keys": "Espace : lecture ou pause · ← → : 10 secondes · Échap : fermer"
+ "nowPlaying.keys": "Espace : lecture ou pause · ← → : 10 secondes · Échap : fermer",
+ "photos.title": "Photos",
+ "photos.slideshow": "Diaporama",
+ "photos.stop": "Arrêter le diaporama",
+ "photos.empty": "Aucune photo : mets-en dans ton dossier Images ou dans un dossier partagé.",
+ "photos.count": {
+  "one": "1 photo",
+  "other": "{0} photos"
+ },
+ "photos.previous": "Photo précédente",
+ "photos.next": "Photo suivante",
+ "photos.close": "Fermer",
+ "photos.refused": "La télé n’arrive pas à montrer cette photo."
 }

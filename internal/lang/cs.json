@@ -231,5 +231,19 @@
  "nowPlaying.paused": "Pozastaveno",
  "nowPlaying.failed": "Nelze přehrát",
  "nowPlaying.onPc": "Přehrát na tomto počítači",
- "nowPlaying.keys": "Mezerník: přehrát nebo pozastavit · ← →: 10 sekund · Esc: zavřít"
+ "nowPlaying.keys": "Mezerník: přehrát nebo pozastavit · ← →: 10 sekund · Esc: zavřít",
+ "photos.title": "Fotky",
+ "photos.slideshow": "Prezentace",
+ "photos.stop": "Zastavit prezentaci",
+ "photos.empty": "Žádné fotky: dej je do složky Obrázky nebo do sdílené složky.",
+ "photos.count": {
+  "one": "1 fotka",
+  "few": "{0} fotky",
+  "many": "{0} fotky",
+  "other": "{0} fotek"
+ },
+ "photos.previous": "Předchozí fotka",
+ "photos.next": "Další fotka",
+ "photos.close": "Zavřít",
+ "photos.refused": "Televize tuto fotku nedokáže zobrazit."
 }

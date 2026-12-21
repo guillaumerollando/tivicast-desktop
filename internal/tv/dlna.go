@@ -319,10 +319,14 @@ func didl(m Media, address, mime, subtitle string) string {
 	if m.Live {
 		op = "00"
 	}
+	class, info := "object.item.videoItem", "http-get:*:"+mime+":DLNA.ORG_OP="+op+";DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+	if m.photo() { // comme le téléphone : une grande photo JPEG, ni avance ni lecture continue
+		class, info = "object.item.imageItem.photo", "http-get:*:image/jpeg:DLNA.ORG_PN=JPEG_LRG;DLNA.ORG_OP=00;DLNA.ORG_FLAGS=00900000000000000000000000000000"
+	}
 	var b strings.Builder
 	b.WriteString(`<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:dlna="urn:schemas-dlna-org:metadata-1-0/" xmlns:sec="http://www.sec.co.kr/"><item id="tivicast" parentID="0" restricted="1">`)
-	b.WriteString("<dc:title>" + e(m.Title) + "</dc:title><upnp:class>object.item.videoItem</upnp:class><dc:creator>Tivicast</dc:creator>")
-	b.WriteString(`<res protocolInfo="http-get:*:` + mime + `:DLNA.ORG_OP=` + op + `;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000">` + e(address) + "</res>")
+	b.WriteString("<dc:title>" + e(m.Title) + "</dc:title><upnp:class>" + class + "</upnp:class><dc:creator>Tivicast</dc:creator>")
+	b.WriteString(`<res protocolInfo="` + info + `">` + e(address) + "</res>")
 	if subtitle != "" {
 		s := e(subtitle)
 		b.WriteString(`<res protocolInfo="http-get:*:text/srt:*">` + s + `</res><sec:CaptionInfoEx sec:type="srt">` + s + `</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">` + s + `</sec:CaptionInfo>`)

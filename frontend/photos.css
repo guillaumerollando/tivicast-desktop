@@ -1,0 +1,16 @@
+/* Photos : albums, vignettes carrées et visionneuse plein écran. Couleurs et arrondis de style.css. */
+.photo-count { margin: 2px 0 14px; }
+.photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.photo-grid .art { aspect-ratio: 1; }
+.photo-grid .tile { content-visibility: auto; contain-intrinsic-size: auto 160px auto 160px; }
+
+.viewer { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / .96); outline: 0; }
+.viewer-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer-top { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: linear-gradient(rgb(0 0 0 / .6), transparent); }
+.viewer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
+.viewer .round { margin: 0; background: rgb(34 38 45 / .8); }
+.viewer .round:hover { background: var(--high); }
+.viewer-prev, .viewer-next { position: absolute; top: 50%; transform: translateY(-50%); }
+.viewer-prev { inset-inline-start: 24px; }
+.viewer-next { inset-inline-end: 24px; }
+body:has(.viewer) #toast { z-index: 51; } /* une télé qui refuse se dit aussi par-dessus la photo */

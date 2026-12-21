@@ -225,5 +225,17 @@
  "nowPlaying.paused": "Pausiert",
  "nowPlaying.failed": "Wiedergabe nicht möglich",
  "nowPlaying.onPc": "Auf diesem Computer abspielen",
- "nowPlaying.keys": "Leertaste: Wiedergabe oder Pause · ← →: 10 Sekunden · Esc: schließen"
+ "nowPlaying.keys": "Leertaste: Wiedergabe oder Pause · ← →: 10 Sekunden · Esc: schließen",
+ "photos.title": "Fotos",
+ "photos.slideshow": "Diashow",
+ "photos.stop": "Diashow beenden",
+ "photos.empty": "Keine Fotos: Lege welche in deinen Bilder-Ordner oder in einen freigegebenen Ordner.",
+ "photos.count": {
+  "one": "1 Foto",
+  "other": "{0} Fotos"
+ },
+ "photos.previous": "Vorheriges Foto",
+ "photos.next": "Nächstes Foto",
+ "photos.close": "Schließen",
+ "photos.refused": "Der Fernseher kann dieses Foto nicht anzeigen."
 }

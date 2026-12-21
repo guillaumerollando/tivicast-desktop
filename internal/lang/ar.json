@@ -234,5 +234,21 @@
  "nowPlaying.paused": "متوقف مؤقتًا",
  "nowPlaying.failed": "تعذّر التشغيل",
  "nowPlaying.onPc": "التشغيل على هذا الكمبيوتر",
- "nowPlaying.keys": "المسافة: تشغيل أو إيقاف مؤقت · ← →: 10 ثوانٍ · Esc: إغلاق"
+ "nowPlaying.keys": "المسافة: تشغيل أو إيقاف مؤقت · ← →: 10 ثوانٍ · Esc: إغلاق",
+ "photos.title": "الصور",
+ "photos.slideshow": "عرض شرائح",
+ "photos.stop": "إيقاف عرض الشرائح",
+ "photos.empty": "لا توجد صور: ضع بعضها في مجلد الصور أو في مجلد مشترك.",
+ "photos.count": {
+  "zero": "لا توجد صور",
+  "one": "صورة واحدة",
+  "two": "صورتان",
+  "few": "{0} صور",
+  "many": "{0} صورة",
+  "other": "{0} صورة"
+ },
+ "photos.previous": "الصورة السابقة",
+ "photos.next": "الصورة التالية",
+ "photos.close": "إغلاق",
+ "photos.refused": "لا يستطيع التلفاز عرض هذه الصورة."
 }
