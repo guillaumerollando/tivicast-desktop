@@ -33,6 +33,7 @@ var (
 	DiskMissing    = add(http.StatusServiceUnavailable, "disque_absent", "Le disque de ce dossier n'est pas branché.")
 	AccessDenied   = add(http.StatusForbidden, "acces_refuse", "Le PC n'a pas le droit de lire ce fichier ou ce dossier.")
 	Paused         = add(http.StatusServiceUnavailable, "partage_en_pause", "Le partage est en pause sur le PC.")
+	TVGone         = add(http.StatusBadGateway, "tele_injoignable", "La télé ne répond pas.")
 	VersionTooOld  = add(http.StatusUpgradeRequired, "version_trop_ancienne", "L'appli est trop ancienne pour ce PC.")
 	FolderShared   = add(http.StatusConflict, "dossier_deja_partage", "Ce dossier est déjà partagé, ou contenu dans un dossier partagé.")
 	FolderTooBroad = add(http.StatusBadRequest, "dossier_trop_large", "Choisis un dossier précis, pas tout le disque du système.")

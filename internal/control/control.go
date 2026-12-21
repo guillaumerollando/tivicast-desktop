@@ -114,7 +114,8 @@ func (s *Server) Serve(dir string) error {
 	go s.titles.Prune()
 	go s.Engine.Online.Prune()
 	s.names = map[string][2]string{}
-	s.tv = &tv.Manager{Log: s.Engine.Log, Base: s.Engine.VideoBase, OnChange: s.Engine.Touch, OnProgress: s.progress}
+	s.tv = s.Engine.TV
+	s.tv.OnProgress = s.progress
 	if t := s.Engine.Config.Get().TV; t.ID != "" {
 		s.tv.Known(tv.Device{ID: t.ID, Name: t.Name, Location: t.Location, Cast: t.Cast})
 	}

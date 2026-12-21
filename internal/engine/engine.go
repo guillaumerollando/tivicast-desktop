@@ -70,7 +70,9 @@ type Engine struct {
 	// Streams et Relay : ce qui vient d'Internet, servi aux télés de la maison.
 	Streams *tv.Streams
 	Relay   *relay.Relay
-	Log     *slog.Logger
+	// TV : la lecture sur une télé, lancée par la fenêtre et pilotable aussi par les téléphones.
+	TV  *tv.Manager
+	Log *slog.Logger
 
 	APIPort, VideoPort int
 
@@ -112,8 +114,9 @@ func Start(o Options) (*Engine, error) {
 	e.Media.OnPlaying = e.playing
 	e.Media.OnMissing = func() { e.Catalog.Verify(0) }
 
-	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History, Log: o.Log,
-		OnDevices: e.Touch, Forget: e.RemoveDevice}
+	e.TV = &tv.Manager{Log: o.Log, Base: e.VideoBase, OnChange: e.tvChanged, OnProgress: func(string, float64, float64, bool) {}}
+	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History,
+		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice}
 	e.opt, e.cert = o, cert
 	folders := cfg.Get().Folders
 	if len(folders) > 0 || len(cfg.Get().Devices) > 0 {
@@ -265,6 +268,12 @@ func (e *Engine) sleeping(on bool) {
 		return
 	}
 	e.Catalog.Verify(0)
+}
+
+// tvChanged réveille la fenêtre, et prévient les téléphones si ce qui passe sur la télé a changé pour eux.
+func (e *Engine) tvChanged() {
+	e.Touch()
+	e.API.CastChanged()
 }
 
 // Touch réveille la fenêtre et l'icône.

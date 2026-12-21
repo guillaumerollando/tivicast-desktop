@@ -33,7 +33,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/history` | Où l'on en est de chaque vidéo, en commun avec les téléphones reliés |
 | `internal/online` | Films et séries d'abonnement, des disques réseau et des sources libres |
 | `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo |
-| `internal/tv` | Télés DLNA et Google Cast : recherche, lecture, pause, avance, volume |
+| `internal/tv` | Télés DLNA et Google Cast : recherche, lecture, pause, avance, volume ; un seul `Manager`, tenu par `engine`, partagé par la fenêtre et l'API |
 | `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
 | `internal/netx` | Filtre des adresses, annonce mDNS, changement de réseau |
@@ -73,6 +73,9 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 
 - **Clés communes de l'historique** : `pc:<identifiant>` pour un fichier de ce PC, `smb:<appareil>/<chemin>` pour un partage,
   sinon l'adresse. Le relevé le plus récent gagne. Seul le profil principal du téléphone y participe.
+- **Télé lancée depuis le PC, pilotée par le téléphone** : `GET /v1/cast` (titre, état, place, volume, nom de la télé ; jamais
+  l'adresse de la vidéo) et `POST /v1/cast/{toggle|seek|stop|volume}`. L'événement `cast_changed` ne part que si le téléphone ne
+  peut pas le deviner (autre vidéo, état, volume, saut) : entre deux, il fait avancer la place lui-même. Marche aussi en pause du partage.
 - **Position dans le lecteur** : lue par MPRIS sous Linux, par la page locale de VLC sous Windows ; inconnue sous macOS.
 - **Longues listes** : `content-visibility` sur les vignettes, sans fondu d'image. À remesurer avant d'y toucher.
 

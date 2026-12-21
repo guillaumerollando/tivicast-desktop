@@ -20,6 +20,7 @@ const (
 	SharingResumed    = "sharing_resumed"
 	DeviceRemoved     = "device_removed"
 	HistoryChanged    = "history_changed"
+	CastChanged       = "cast_changed" // ce que ce PC passe sur une télé : relire /v1/cast
 	PCSleeping        = "pc_sleeping"
 	PCStopping        = "pc_stopping"
 )

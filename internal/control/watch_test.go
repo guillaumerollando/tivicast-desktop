@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rollandostudio/tivicast-desktop/internal/client"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
+	"github.com/rollandostudio/tivicast-desktop/internal/events"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
@@ -101,6 +104,31 @@ func TestTeleEtReprise(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	// Le téléphone relié voit ce qui passe et le pilote, sans jamais recevoir l'adresse de la vidéo.
+	phone := pairPhone(t, s)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ev, closeEv, err := phone.Events(ctx, -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeEv()
+	waitEvent(t, ev, events.Hello)
+	var cast map[string]any
+	if err := phone.Do("GET", "/v1/cast", nil, &cast); err != nil || cast["playing"] != true || cast["tv"] != "Salon" ||
+		cast["state"] != tv.Playing || !strings.Contains(fmt.Sprint(cast["title"]), "Dune") {
+		t.Fatal(cast, err)
+	}
+	if b, _ := json.Marshal(cast); strings.Contains(string(b), "/m/") || strings.Contains(string(b), "http") {
+		t.Fatal("adresse donnée au téléphone", string(b))
+	}
+	if err := phone.Do("POST", "/v1/cast/toggle", map[string]any{}, &cast); err != nil || cast["state"] != tv.Paused {
+		t.Fatal(cast, err)
+	}
+	waitEvent(t, ev, events.CastChanged)
+	if err := phone.Do("POST", "/v1/cast/avance", nil, nil); err == nil {
+		t.Fatal("ordre inconnu accepté")
+	}
 	send(t, c, "POST", "/api/cast/stop", "{}")
 	time.Sleep(100 * time.Millisecond)
 	_, b := send(t, c, "GET", "/api/history", "")
@@ -119,5 +147,38 @@ func TestTeleEtReprise(t *testing.T) {
 	send(t, c, "POST", "/api/settings", `{"free":true}`)
 	if _, b = send(t, c, "GET", "/api/online", ""); !strings.Contains(b, "Big Buck Bunny") || strings.Contains(b, "archive.org") {
 		t.Fatal("films libres")
+	}
+}
+
+// pairPhone relie un téléphone d'essai, joint par ce PC lui-même (une machine de test n'a pas toujours de réseau local).
+func pairPhone(t *testing.T, s *Server) *client.PC {
+	t.Helper()
+	if err := s.Engine.StartPairing(); err != nil {
+		t.Fatal(err)
+	}
+	link := s.Engine.PairLink(s.Engine.Pairing.Start())
+	i, j := strings.Index(link, "&a="), strings.Index(link, "&p=")
+	pc, err := client.PairLink(link[:i]+"&a=127.0.0.1"+link[j:], "Essai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pc
+}
+
+func waitEvent(t *testing.T, ch <-chan events.Event, typ string) {
+	t.Helper()
+	limit := time.After(10 * time.Second)
+	for {
+		select {
+		case e, ok := <-ch:
+			if !ok {
+				t.Fatalf("connexion coupée avant %s", typ)
+			}
+			if e.Type == typ {
+				return
+			}
+		case <-limit:
+			t.Fatalf("pas de %s", typ)
+		}
 	}
 }

@@ -26,7 +26,7 @@ import (
 )
 
 var (
-	tvGone    = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_injoignable", Message: "La télé ne répond pas."}
+	tvGone    = apierr.TVGone
 	tvRefused = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_refuse", Message: "La télé ne sait pas lire cette vidéo."}
 	nasGone   = &apierr.Error{Status: http.StatusBadGateway, Code: "source_injoignable", Message: "La source de cette vidéo ne répond pas."}
 	tvPage    = &apierr.Error{Status: http.StatusConflict, Code: "chaine_page", Message: "Cette chaîne n'existe que sur sa page web."}

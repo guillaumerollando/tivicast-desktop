@@ -27,6 +27,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
+	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
 const (
@@ -51,6 +52,7 @@ type Server struct {
 	Channels  *channels.Store
 	Online    *online.Store
 	History   *history.Store
+	TV        *tv.Manager // ce que ce PC passe sur une télé
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -58,8 +60,9 @@ type Server struct {
 	// Forget retire un appareil et coupe tout ce qu'il a en cours.
 	Forget func(id string) error
 
-	mu    sync.Mutex
-	conns map[string]map[chan struct{}]struct{} // téléphones à l'écoute ; fermer le canal les congédie
+	mu       sync.Mutex
+	conns    map[string]map[chan struct{}]struct{} // téléphones à l'écoute ; fermer le canal les congédie
+	lastCast castReply                             // dernier état de la télé annoncé aux téléphones
 }
 
 // Route est une adresse de l'API.
@@ -83,6 +86,8 @@ var Routes = []Route{
 	{Method: "GET", Path: "/v1/library", handle: (*Server).libraryHash},
 	{Method: "PUT", Path: "/v1/library", list: true, handle: (*Server).putLibrary},
 	{Method: "POST", Path: "/v1/history", list: true, handle: (*Server).history},
+	{Method: "GET", Path: "/v1/cast", paused: true, handle: (*Server).cast}, // la pause coupe le partage, pas la télé du PC
+	{Method: "POST", Path: "/v1/cast/{what}", paused: true, handle: (*Server).castOrder},
 	{Method: "GET", Path: "/v1/events", paused: true, handle: (*Server).events},
 }
 
@@ -171,7 +176,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast"}})
 }
 
 type pairReply struct {

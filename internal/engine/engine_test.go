@@ -404,6 +404,14 @@ func TestContrat(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("PlayReply", play)
+	var cast map[string]any
+	if err := pc.Do("GET", "/v1/cast", nil, &cast); err != nil || cast["playing"] != false {
+		t.Fatal(cast, err)
+	}
+	check("Cast", cast)
+	if err := pc.Do("POST", "/v1/cast/toggle", nil, nil); err == nil {
+		t.Fatal("ordre accepté sans rien sur la télé")
+	}
 	paused := false
 	b, _ := json.Marshal(events.Event{Type: "hello", Folder: "x", Code: "x", Epoch: "x", Paused: &paused})
 	if err := json.Unmarshal(b, &ev); err != nil {

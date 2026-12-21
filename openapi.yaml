@@ -159,6 +159,28 @@ paths:
       responses:
         "200": { description: Relevés plus récents sur le PC., content: { application/json: { schema: { $ref: "#/components/schemas/History" } } } }
         default: { $ref: "#/components/responses/Erreur" }
+  /v1/cast:
+    get:
+      summary: Ce que ce PC passe sur une télé
+      description: |
+        Pour montrer et piloter sur le téléphone une lecture lancée depuis le PC. À relire à la liaison et à l'événement
+        `cast_changed`. Entre deux, la place avance d'elle-même quand `state` vaut `playing` : `pos` + (maintenant − `at`).
+        Jamais l'adresse de la vidéo. Seulement si `features` contient `cast`.
+      responses:
+        "200": { description: "`playing` faux : rien sur la télé.", content: { application/json: { schema: { $ref: "#/components/schemas/Cast" } } } }
+        default: { $ref: "#/components/responses/Erreur" }
+  /v1/cast/{what}:
+    post:
+      summary: Piloter la lecture sur la télé
+      parameters:
+        - { name: what, in: path, required: true, schema: { type: string, enum: [toggle, seek, stop, volume] } }
+      description: "`toggle` : pause ou reprise. `seek` : aller à `value` secondes. `stop` : arrêter. `volume` : `value` de 0 à 100."
+      requestBody: { content: { application/json: { schema: { type: object, properties: { value: { type: number } } } } } }
+      responses:
+        "200": { description: État après l'ordre., content: { application/json: { schema: { $ref: "#/components/schemas/Cast" } } } }
+        "404": { description: Rien ne passe sur la télé (`introuvable`). }
+        "502": { description: La télé ne répond pas (`tele_injoignable`). }
+        default: { $ref: "#/components/responses/Erreur" }
   /v1/events:
     get:
       operationId: events
@@ -213,7 +235,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast] }
     PairRequest:
       type: object
       required: [name]
@@ -316,6 +338,20 @@ components:
               url: { type: string, description: Adresse HTTP si l'appareil la donne lui-même. }
               modified: { type: integer, format: int64 }
               size: { type: integer, format: int64 }
+    Cast:
+      type: object
+      required: [playing, pos, dur, at, volume, live]
+      properties:
+        playing: { type: boolean, description: Une vidéo est sur la télé (même en pause ou en chargement). }
+        title: { type: string }
+        poster: { type: string, description: Adresse web de l'affiche, seulement si elle ne contient ni identifiant ni paramètre. }
+        state: { type: string, enum: [loading, playing, paused, failed] }
+        pos: { type: number, description: Secondes. }
+        dur: { type: number, description: Secondes, 0 si inconnue. }
+        at: { type: integer, format: int64, description: Heure de `pos` (millisecondes depuis 1970). }
+        volume: { type: integer, description: 0 à 100, -1 si inconnu. }
+        live: { type: boolean, description: Une chaîne en direct (pas d'avance). }
+        tv: { type: string, description: Nom de la télé. }
     History:
       type: object
       required: [entries]
@@ -366,6 +402,7 @@ components:
             - sharing_resumed
             - device_removed     # ce téléphone n'est plus relié
             - history_changed    # où l'on en est des vidéos : refaire l'échange de /v1/history
+            - cast_changed       # ce que ce PC passe sur une télé a changé : relire /v1/cast
             - pc_sleeping
             - pc_stopping
         time: { type: integer, format: int64 }
@@ -397,6 +434,7 @@ components:
                 - disque_absent
                 - acces_refuse
                 - partage_en_pause
+                - tele_injoignable
                 - version_trop_ancienne
                 - dossier_deja_partage
                 - dossier_trop_large
