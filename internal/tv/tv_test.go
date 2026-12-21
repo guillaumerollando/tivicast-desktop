@@ -99,6 +99,7 @@ func TestDLNA(t *testing.T) {
 	if err := m.Play(context.Background(), "tv", Media{Key: "a", Title: "Tom & <Jerry>", Path: "/m/x/f.mkv", Mime: "video/x-matroska", Subtitle: "/m/y/f.srt", Start: 600}); err != nil {
 		t.Fatal(err)
 	}
+	until(t, "reprise", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.pos == 600 })
 	f.mu.Lock()
 	if f.uri != "http://127.0.0.1:1/m/x/f.mkv" || !strings.Contains(f.meta, "Tom &amp; &lt;Jerry&gt;") || !strings.Contains(f.meta, "video/x-mkv") || !strings.Contains(f.meta, "f.srt") || f.pos != 600 {
 		t.Fatalf("envoyé : %s %s %d", f.uri, f.meta, f.pos)
@@ -127,6 +128,65 @@ func TestDLNA(t *testing.T) {
 	}
 	if err := m.Play(ctx, "ailleurs", Media{Path: "/x"}); err != ErrGone {
 		t.Fatal(err)
+	}
+}
+
+// philips se comporte comme la vraie : le premier envoi se perd, et un déplacement est refusé tant qu'elle charge.
+type philips struct {
+	fakeTV
+	sends int
+	since time.Time
+}
+
+func (p *philips) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	a := r.Header.Get("SOAPACTION")
+	p.mu.Lock()
+	if p.state == "TRANSITIONING" && p.sends > 1 && time.Since(p.since) > time.Second {
+		p.state = "PLAYING"
+	}
+	refuse := strings.Contains(a, "#Seek") && p.state != "PLAYING"
+	p.mu.Unlock()
+	if refuse {
+		w.WriteHeader(500)
+		fmt.Fprint(w, "<errorCode>710</errorCode><errorDescription>Seek mode not supported</errorDescription>")
+		return
+	}
+	p.fakeTV.ServeHTTP(w, r)
+	if strings.Contains(a, "#Play") {
+		p.mu.Lock()
+		p.sends++
+		p.since, p.state = time.Now(), "TRANSITIONING"
+		if p.sends == 1 {
+			p.state = "STOPPED"
+		}
+		p.mu.Unlock()
+	}
+}
+
+func TestPhilips(t *testing.T) {
+	f := &philips{fakeTV: fakeTV{state: "NO_MEDIA_PRESENT", volume: "20"}}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	m, _ := manager(t)
+	m.Known(Device{ID: "tv", Name: "Salon", Location: srv.URL + "/d.xml"})
+	if err := m.Play(context.Background(), "tv", Media{Key: "a", Path: "/m/x/f.mkv", Mime: "video/x-matroska", Start: 600}); err != nil {
+		t.Fatal(err)
+	}
+	until2 := time.Now().Add(20 * time.Second)
+	for {
+		f.mu.Lock()
+		pos, log := f.pos, strings.Join(f.log, " ")
+		f.mu.Unlock()
+		if pos == 600 {
+			if strings.Contains(log, "Stop") {
+				t.Fatal("un « Stop » à vide ferme son lecteur : ", log)
+			}
+			break
+		}
+		if time.Now().After(until2) {
+			t.Fatal("jamais reprise au bon endroit : ", log)
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }
 

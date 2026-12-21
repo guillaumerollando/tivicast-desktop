@@ -4,6 +4,7 @@ package media
 
 import (
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
+	"github.com/rollandostudio/tivicast-desktop/internal/mkv"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 )
 
@@ -37,6 +39,7 @@ type Grant struct {
 	Mime     string
 	Device   string
 	Video    bool
+	TV       bool   // demandé pour une télé : ce qu'elle refuse est caché au passage
 	Subtitle string // lien des sous-titres, annoncé aux télés Samsung
 	Expires  time.Time
 
@@ -254,7 +257,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if g.Video {
 		s.started()
 	}
-	http.ServeContent(w, r, "", info.ModTime(), &counted{f, g, s.now})
+	body := io.ReadSeeker(&counted{f, g, s.now})
+	if g.TV && g.Mime == "video/x-matroska" {
+		if body, err = mkv.For(body); err != nil {
+			http.Error(w, "vidéo illisible", http.StatusInternalServerError)
+			return
+		}
+	}
+	http.ServeContent(w, r, "", info.ModTime(), body)
 }
 
 // counted note l'heure de chaque lecture, pour savoir si la télé lit encore.

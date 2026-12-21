@@ -19,6 +19,7 @@ const (
 	Playing = "playing"
 	Paused  = "paused"
 	Stopped = "stopped"
+	Failed  = "failed" // la télé a accepté la vidéo, mais ne la lit pas
 )
 
 // ErrGone : la télé choisie ne répond pas.
@@ -82,6 +83,8 @@ type Now struct {
 	At     int64   `json:"at"` // heure de Pos (ms)
 	Volume int     `json:"volume"`
 	Live   bool    `json:"live"`
+
+	hold time.Time
 }
 
 // Manager trouve les télés et tient la lecture en cours.
@@ -241,13 +244,9 @@ func (m *Manager) players(ctx context.Context, id string, x Media) []player {
 	if dl != nil && (x.Path != "") {
 		out = append(out, dl)
 	}
-	// Google Cast ne lit que les formats du web ; le lecteur de la télé en connaît bien plus.
+	// Le lecteur de la télé connaît bien plus de formats que Google Cast.
 	if gc != nil && (x.HLS != "" || !x.Live) {
-		if x.HLS != "" || x.Mime == "video/mp4" || x.Mime == "video/webm" {
-			out = append([]player{gc}, out...)
-		} else {
-			out = append(out, gc)
-		}
+		out = append(out, gc) // en secours, comme le téléphone
 	}
 	return out
 }
@@ -280,7 +279,7 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 	m.now = now
 	m.mu.Unlock()
 	m.OnChange()
-	var last error
+	var first error
 	for _, p := range list {
 		base, err := m.Base(localFor(p.host()))
 		if err == nil {
@@ -295,18 +294,21 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 				m.playing = p
 			}
 			m.mu.Unlock()
-			go m.follow(run, p, now, x.Start)
+			m.Log.Info("vidéo envoyée à la télé", "télé", d.Name, "format", x.Mime, "reprise", int(x.Start))
+			go m.follow(run, p, now, x, base)
 			return nil
 		}
 		m.Log.Warn("la télé ne lit pas la vidéo", "télé", d.Name, "err", err)
-		last = err
+		if first == nil {
+			first = err
+		}
 	}
 	m.end(now)
 	var ne net.Error
-	if errors.As(last, &ne) {
+	if errors.As(first, &ne) {
 		return ErrGone
 	}
-	return last
+	return first
 }
 
 func (m *Manager) end(now *Now) {
@@ -323,7 +325,14 @@ func (m *Manager) end(now *Now) {
 }
 
 // follow demande à la télé où elle en est, seulement pendant une lecture.
-func (m *Manager) follow(ctx context.Context, p player, now *Now, start float64) {
+func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base string) {
+	start := x.Start
+	// Une télé DLNA ne s'avance qu'une fois la lecture partie. Google Cast part du bon endroit tout seul.
+	jump := 0.0
+	if _, ok := p.(*dlna); ok {
+		jump = start
+	}
+	sent, again := time.Now(), false
 	begun, still, lost, saved, wait := false, 0, 0, time.Now(), 1500*time.Millisecond
 	pos, dur := start, 0.0
 	ended := false
@@ -351,6 +360,33 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, start float64)
 			continue
 		}
 		lost = 0
+		// La télé a pris la vidéo sans jamais la lire (une Philips rate parfois le premier envoi) : on renvoie une fois, puis on
+		// le dit au lieu d'attendre pour rien.
+		if since := time.Since(sent); !begun && (s.State == Stopped && since > 7*time.Second || s.State == Loading && since > 30*time.Second) {
+			m.Log.Warn("la télé ne démarre pas", "état", s.State, "essai", map[bool]int{false: 1, true: 2}[again])
+			if again || p.play(ctx, x, base) != nil {
+				if ctx.Err() == nil {
+					ended = true
+					m.fail(now)
+				}
+				return
+			}
+			again, sent, still = true, time.Now(), 0
+			continue
+		}
+		if s.State == Playing && jump > 0 {
+			if !begun {
+				m.Log.Info("la télé lit la vidéo", "après", time.Since(sent).Round(time.Second).String())
+				begun = true
+			}
+			pause(ctx, 600*time.Millisecond)
+			if err := p.seek(ctx, jump); err != nil && ctx.Err() == nil {
+				m.Log.Warn("reprise refusée par la télé", "err", err) // le film est lu depuis le début
+			}
+			jump = 0
+			m.wait(now)
+			continue
+		}
 		if s.State == Stopped {
 			if still++; still >= 3 && begun || still >= 20 { // un arrêt bref arrive au démarrage et en avançant
 				save(s.Ended || dur > 0 && pos > dur-15)
@@ -361,9 +397,16 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, start float64)
 			continue
 		}
 		still = 0
-		if s.State != Loading {
+		if s.State != Loading && !begun {
+			m.Log.Info("la télé lit la vidéo", "après", time.Since(sent).Round(time.Second).String())
 			begun = true
 		}
+		m.mu.Lock()
+		held := time.Now().Before(now.hold) // juste après un déplacement, la télé donne encore l'ancienne place
+		if held {
+			s.Pos = now.Pos
+		}
+		m.mu.Unlock()
 		if s.Pos > 0 {
 			pos = s.Pos
 		}
@@ -391,6 +434,23 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, start float64)
 		}
 		wait = 2 * time.Second
 	}
+}
+
+// wait : pendant quelques secondes, la place donnée par la télé n'est pas la bonne.
+func (m *Manager) wait(now *Now) {
+	m.mu.Lock()
+	now.hold = time.Now().Add(3 * time.Second)
+	m.mu.Unlock()
+}
+
+// fail garde la barre à l'écran pour dire que la télé ne lit pas cette vidéo.
+func (m *Manager) fail(now *Now) {
+	m.mu.Lock()
+	if m.now == now {
+		now.State, m.playing = Failed, nil
+	}
+	m.mu.Unlock()
+	m.OnChange()
 }
 
 // Now rend ce qui passe sur la télé.
@@ -447,8 +507,9 @@ func (m *Manager) Order(ctx context.Context, what string, value float64) error {
 			set(func() { now.State = Paused })
 		}
 	case "seek":
+		m.wait(now)
 		err = p.seek(ctx, max(0, value))
-		set(func() { now.Pos = max(0, value) })
+		set(func() { now.Pos, now.hold = max(0, value), time.Now().Add(1500*time.Millisecond) })
 	case "volume":
 		v := min(100, max(0, int(value)))
 		err = p.volume(ctx, v)

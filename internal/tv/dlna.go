@@ -232,6 +232,7 @@ func soap(ctx context.Context, address, kind, action string, wait time.Duration,
 	if err != nil {
 		return "", err
 	}
+	q.Close = true // des télés coupent la liaison sans prévenir : jamais la même deux fois
 	q.Header.Set("Content-Type", `text/xml; charset="utf-8"`)
 	q.Header["SOAPACTION"] = []string{`"` + kind + "#" + action + `"`}
 	res, err := http.DefaultClient.Do(q)
@@ -337,44 +338,85 @@ func (d *dlna) play(ctx context.Context, m Media, base string) error {
 		subtitle = base + m.Subtitle
 	}
 	mime = d.mime(ctx, mime)
-	_, _ = d.do(ctx, "Stop")
-	if _, err := d.do(ctx, "SetAVTransportURI", "CurrentURI", address, "CurrentURIMetaData", didl(m, address, mime, subtitle)); err != nil {
+	if err := d.replace(ctx, address, didl(m, address, mime, subtitle)); err != nil {
 		return err
 	}
 	var err error
-	for range 4 { // « Transition not available » : certaines télés préparent encore la vidéo
-		if _, err = d.do(ctx, "Play", "Speed", "1"); err == nil {
+	for try := range 4 { // « Transition not available » : certaines télés préparent encore la vidéo
+		if _, err = d.do(ctx, "Play", "Speed", "1"); err == nil || d.state(ctx) == "PLAYING" {
+			return nil
+		}
+		if try == 3 || !pause(ctx, 700*time.Millisecond) {
 			break
 		}
-		if !pause(ctx, time.Second) {
-			return ctx.Err()
+		d.settle(ctx, 4*time.Second)
+	}
+	return err
+}
+
+func (d *dlna) state(ctx context.Context) string {
+	x, err := d.do(ctx, "GetTransportInfo")
+	if err != nil {
+		return ""
+	}
+	return tag(x, "CurrentTransportState")
+}
+
+// settle attend que la télé ait fini de charger ou de se déplacer : elle refuse les ordres pendant ce temps.
+func (d *dlna) settle(ctx context.Context, most time.Duration) {
+	for end := time.Now().Add(most); time.Now().Before(end) && d.state(ctx) == "TRANSITIONING"; {
+		if !pause(ctx, 250*time.Millisecond) {
+			return
 		}
 	}
-	if err != nil {
+}
+
+// replace change la vidéo sans « Stop » : sur les Philips Titan OS, Stop ferme le lecteur, renvoie sur la dernière source
+// (HDMI…) et la commande suivante se perd. Une télé refuse un changement pendant la lecture, mais l'accepte en pause.
+func (d *dlna) replace(ctx context.Context, address, meta string) error {
+	if s := d.state(ctx); s == "PLAYING" || s == "TRANSITIONING" {
+		d.settle(ctx, 3*time.Second)
+		_, _ = d.do(ctx, "Pause")
+		for end := time.Now().Add(2 * time.Second); time.Now().Before(end); {
+			if s = d.state(ctx); s != "PLAYING" && s != "TRANSITIONING" || !pause(ctx, 200*time.Millisecond) {
+				break
+			}
+		}
+	}
+	set := func() error {
+		_, err := d.do(ctx, "SetAVTransportURI", "CurrentURI", address, "CurrentURIMetaData", meta)
 		return err
 	}
-	if m.Start <= 0 {
-		return nil
+	err := set()
+	if err != nil && ctx.Err() == nil { // dernier recours : certaines télés exigent vraiment un arrêt
+		_, _ = d.do(ctx, "Stop")
+		pause(ctx, 500*time.Millisecond)
+		err = set()
 	}
-	for range 20 { // on n'avance qu'une fois la lecture partie
-		if s, err := d.status(ctx); err == nil && s.State == Playing && s.Dur > 0 {
-			break
-		}
-		if !pause(ctx, 700*time.Millisecond) {
-			return ctx.Err()
-		}
-	}
-	return d.seek(ctx, m.Start)
+	return err
 }
 
 func (d *dlna) resume(ctx context.Context) error {
 	_, err := d.do(ctx, "Play", "Speed", "1")
 	return err
 }
-func (d *dlna) pause(ctx context.Context) error { _, err := d.do(ctx, "Pause"); return err }
-func (d *dlna) stop(ctx context.Context) error  { _, err := d.do(ctx, "Stop"); return err }
+func (d *dlna) pause(ctx context.Context) error {
+	_, err := d.do(ctx, "Pause")
+	if err != nil {
+		d.settle(ctx, 5*time.Second)
+		_, err = d.do(ctx, "Pause")
+	}
+	return err
+}
+func (d *dlna) stop(ctx context.Context) error { _, err := d.do(ctx, "Stop"); return err }
 func (d *dlna) seek(ctx context.Context, sec float64) error {
-	_, err := d.do(ctx, "Seek", "Unit", "REL_TIME", "Target", hms(sec))
+	var err error
+	for range 3 { // un déplacement reçu pendant le précédent est refusé (erreur 710)
+		d.settle(ctx, 4*time.Second)
+		if _, err = d.do(ctx, "Seek", "Unit", "REL_TIME", "Target", hms(sec)); err == nil || !pause(ctx, time.Second) {
+			break
+		}
+	}
 	return err
 }
 

@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rollandostudio/tivicast-desktop/internal/mkv"
 )
 
 // Streams sert à la télé une vidéo ou une chaîne qui vient d'Internet : la télé ne sait pas toujours s'y connecter seule.
@@ -38,6 +40,8 @@ type source struct {
 	client  *http.Client
 	file    func(context.Context) (io.ReadSeekCloser, error)
 	name    string
+	once    sync.Once
+	patches []mkv.Patch
 }
 
 const agent = "VLC/3.0.21 LibVLC/3.0.21" // certains serveurs refusent un lecteur inconnu
@@ -129,7 +133,14 @@ func (s *Streams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer f.Close()
 		h.Set("Content-Type", FileMime("http://x/"+url.PathEscape(src.name), ""))
-		http.ServeContent(w, r, "", time.Time{}, f)
+		body := io.ReadSeeker(f)
+		if r.Method == http.MethodGet && strings.HasSuffix(strings.ToLower(src.name), ".mkv") {
+			if body, err = mkv.For(f); err != nil {
+				http.Error(w, "fichier illisible", http.StatusBadGateway)
+				return
+			}
+		}
+		http.ServeContent(w, r, "", time.Time{}, body)
 	} else if src.live {
 		src.serveLive(w, r)
 	} else {
@@ -153,8 +164,30 @@ func (s *source) serveFile(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", FileMime(s.address, res.Header.Get("Content-Type")))
 	w.WriteHeader(res.StatusCode)
 	if r.Method == http.MethodGet {
-		_, _ = io.Copy(w, res.Body)
+		body := io.Reader(res.Body)
+		if h.Get("Content-Type") == "video/x-matroska" {
+			from := int64(0)
+			if res.StatusCode == http.StatusPartialContent {
+				_, _ = fmt.Sscanf(res.Header.Get("Content-Range"), "bytes %d-", &from)
+			}
+			if from < mkv.Head {
+				body = &mkv.Reader{R: body, Pos: from, Patches: s.mask(r.Context())}
+			}
+		}
+		_, _ = io.Copy(w, body)
 	}
+}
+
+// mask lit le début du film une seule fois.
+func (s *source) mask(ctx context.Context) []mkv.Patch {
+	s.once.Do(func() {
+		if res, err := s.get(ctx, s.address, "bytes=0-"+strconv.Itoa(mkv.Head-1)); err == nil {
+			defer res.Body.Close()
+			head, _ := io.ReadAll(io.LimitReader(res.Body, mkv.Head))
+			s.patches = mkv.Mask(head)
+		}
+	})
+	return s.patches
 }
 
 // FileMime : le format d'une vidéo d'après son nom ; les serveurs répondent souvent « octet-stream ».

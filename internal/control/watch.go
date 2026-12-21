@@ -176,7 +176,7 @@ func (s *Server) media(v video, start float64) tv.Media {
 			break
 		}
 	}
-	m.Path = s.Engine.Media.Grant(&media.Grant{Root: v.root, Path: v.item.Path, Mime: v.mime, Device: engine.OwnDevice, Video: true}).URLPath()
+	m.Path = s.Engine.Media.Grant(&media.Grant{Root: v.root, Path: v.item.Path, Mime: v.mime, Device: engine.OwnDevice, Video: true, TV: true}).URLPath()
 	return m
 }
 
