@@ -160,9 +160,13 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; background: none; text-align: start; border-radius: 12px; scroll-snap-align: start; }
 .tile:hover { background: none; }
 .off { opacity: .45; }
-.art { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: linear-gradient(#2b2f37, #22262d); }
+/* Coins arrondis : chaque image s'arrondit elle-même (border-radius: inherit) au lieu d'être découpée par la case
+   (overflow: hidden) ; à l'écran c'est pareil, mais WebKitGTK refait ce découpage pour chaque affiche à chaque image du
+   défilement : mesuré, la recherche passait de 24 à 42 images par seconde sans lui. */
+.art { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; background: linear-gradient(#2b2f37, #22262d); }
 .wide .art, .episode .art { aspect-ratio: 16 / 9; }
 .art img, .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.art img, .art > .blank, .over { border-radius: inherit; }
 .art img.on, .face img.on { opacity: 1; }
 .blank { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; text-align: center; color: var(--soft); font-size: 13px; overflow: hidden; overflow-wrap: anywhere; }
 .blank .icon { width: 28px; height: 28px; color: var(--amber); opacity: .8; }
@@ -296,7 +300,8 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .path .icon { color: var(--soft); width: 22px; margin-inline-end: 8px; }
 .path .name { overflow-wrap: anywhere; }
 [dir=rtl] .path .icon { transform: scaleX(-1); }
-.covers { position: absolute; inset: 0; display: flex; gap: 2px; }
+.covers { position: absolute; inset: 0; display: flex; gap: 2px; border-radius: inherit; overflow: hidden; }
+.covers img { border-radius: 0; }
 .covers > span { position: relative; flex: 1; }
 .folder-name { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
 .folder-name .icon { width: 20px; height: 20px; color: var(--amber); }
@@ -306,7 +311,7 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 /* Chaînes : le logo entier sur une vignette, comme dans l'appli. */
 .grid.channels { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
 .channel .art { aspect-ratio: 16 / 10; }
-.channel .art img { inset: 14%; width: 72%; height: 72%; object-fit: contain; }
+.channel .art img { inset: 14%; width: 72%; height: 72%; object-fit: contain; border-radius: 0; }
 .channel .has-logo .blank { visibility: hidden; }
 .channel .light { background: linear-gradient(#f4f1ec, #dcd7cf); }
 .channel .blank { color: var(--text); font-size: 15px; font-weight: 600; }
@@ -379,8 +384,7 @@ input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::
 @media (max-width: 900px) { .cast-end .sound { display: none; } #cast { grid-template-columns: 1fr minmax(240px, 380px) auto; gap: 14px; } }
 @media (prefers-reduced-motion: reduce) { #cast { animation: none; } }
 
-/* Longues listes : ce qui est hors de l'écran ne coûte rien, et les images arrivent sans fondu. */
-.grid .tile { content-visibility: auto; contain-intrinsic-size: auto 160px auto 240px; }
-.grid.wide .tile { contain-intrinsic-size: auto 230px auto 180px; }
-.grid.channels .tile { contain-intrinsic-size: auto 160px auto 130px; }
+/* Longues listes : les images arrivent sans fondu. Pas de content-visibility sur les cases : WebKitGTK réévalue chacune à
+   chaque image du défilement, plus cher que ce qu'il évite (mesuré : 24 → 34 images par seconde sans lui) ; les cases
+   sont de toute façon ajoutées au fil du défilement (fill). */
 .grid .art img { transition: none; }

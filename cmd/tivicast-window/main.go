@@ -59,6 +59,7 @@ func main() {
 		BackgroundColour:           application.NewRGB(0x0f, 0x11, 0x15),
 		DefaultContextMenuDisabled: true,
 	}))
+	settle(win, "Tivicast")
 	nav.attach(win)
 	// Le programme qui partage s'est arrêté : la fenêtre n'a plus rien à montrer.
 	go func() {

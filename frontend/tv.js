@@ -250,7 +250,7 @@ function drawPlaying() {
   if (s.media !== media) {
     s.media = media;
     s.phase = "";
-    frame(s, c);
+    scene(s, c);
   }
   if (s.phase !== phase(c)) {
     s.phase = phase(c);
@@ -262,15 +262,17 @@ function drawPlaying() {
   if (s.parts) paint(s.parts, c);
 }
 
-// frame : le fond flouté, l'affiche et le titre, gardés tant que la vidéo ne change pas.
-function frame(s, c) {
+// scene : le fond flouté, l'affiche et le titre, gardés tant que la vidéo ne change pas. Les scripts de la page partagent
+// leurs noms : celui-ci s'appelait « frame », comme le haut de fenêtre d'app.js, chargé après, qui le remplaçait ; l'écran
+// restait alors vide, tout noir.
+function scene(s, c) {
   const src = poster(c);
   s.status = el("span", {});
   s.beacon = beacon();
   s.line = el("p", { class: "playing-status" }, s.beacon, s.status, c.live ? el("span", { class: "playing-live" }, T.live) : "");
   s.body = el("div", { class: "playing-body" });
   s.node.replaceChildren(
-    el("div", { class: "playing-bg" }, picture(src)),
+    el("div", { class: "playing-bg" }, haze(src)),
     el("div", { class: "playing-top" },
       tool(T.nowPlaying.close, DOWN, closePlaying, "playing-close"),
       el("span", { class: "playing-label" }, T.nowPlaying.title)),
@@ -282,6 +284,33 @@ function frame(s, c) {
         el("h2", { class: "playing-title", dir: "auto" }, c.title),
         s.body)),
     el("p", { class: "playing-keys small soft" }, T.nowPlaying.keys));
+}
+
+// haze : le fond de l'écran « En cours », l'affiche floutée et plus vive. Pas de filtre CSS (cher sur toute la fenêtre, et
+// que certaines cartes graphiques rendent tout noir) : l'affiche est réduite une fois à quelques pixels, plus colorée,
+// et ce tout petit dessin agrandi à la taille de la fenêtre donne le flou de lui-même.
+function haze(src) {
+  const c = el("canvas");
+  const img = new Image();
+  img.decoding = "async";
+  img.onload = () => {
+    const w = 24, h = Math.max(4, Math.min(72, Math.round(w * img.naturalHeight / img.naturalWidth))); // les proportions de l'image
+    const mid = el("canvas", { width: w * 4, height: h * 4 }); // en deux étapes : d'un coup, des pixels isolés ressortiraient
+    mid.getContext("2d").drawImage(img, 0, 0, w * 4, h * 4);
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    g.drawImage(mid, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { // couleurs plus vives (×1,3 autour du gris de même clarté)
+      const y = .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2];
+      for (let k = 0; k < 3; k++) p[i + k] = y + (p[i + k] - y) * 1.3;
+    }
+    g.putImageData(d, 0, 0);
+    c.classList.add("on");
+  };
+  img.src = src;
+  return c;
 }
 
 // body : selon la phase, l'attente, l'échec avec ce qu'on peut faire, ou les commandes.
