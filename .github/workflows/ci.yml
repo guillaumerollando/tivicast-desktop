@@ -1,0 +1,92 @@
+name: Tests et programmes
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  construire:
+    name: ${{ matrix.nom }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: Linux, os: ubuntu-24.04 }
+          - { nom: Windows, os: windows-2025 }
+          - { nom: macOS, os: macos-15 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Version
+        run: |
+          v="0.1.0-dev.${GITHUB_RUN_NUMBER}"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Mise en forme
+        if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l cmd internal frontend assets)"
+      - name: Vérification du code
+        run: go vet ./internal/... ./cmd/tivicast-engine ./cmd/tivicast-client ./cmd/tivicast-desktop
+      - name: Tests
+        run: go test -timeout 5m ./internal/...
+      - name: Compilation
+        run: scripts/build.sh "$VERSION"
+      - name: Le programme démarre
+        run: build/bin/tivicast-desktop --version
+      - name: Paquets Linux
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /tmp/appimagetool" | sha256sum -c
+          chmod +x /tmp/appimagetool
+          packaging/linux/package.sh "$VERSION" /tmp/appimagetool
+      - name: Installeur Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/dist | Out-Null
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            $env:Path += ";${env:ProgramFiles(x86)}\NSIS"
+          }
+          makensis "/DVERSION=$env:VERSION" packaging/windows/installer.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Image macOS
+        if: runner.os == 'macOS'
+        run: packaging/macos/package.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tivicast-${{ matrix.nom }}
+          path: build/dist/*
+          if-no-files-found: error
+  publier:
+    name: Brouillon de version
+    if: github.ref_type == 'tag'
+    needs: construire
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Empreintes et brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Tivicast pour PC ${GITHUB_REF_NAME#v}" --generate-notes *
