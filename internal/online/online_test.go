@@ -40,6 +40,11 @@ func TestAbonnement(t *testing.T) {
 	dir := t.TempDir()
 	devices := []config.Device{{ID: "tel"}}
 	s := Open(dir, devices, slog.New(slog.DiscardHandler))
+	if base, _, _ := s.All(); len(base) != 0 {
+		t.Fatal("films libres sans les avoir demandés", len(base))
+	}
+	s.Free = func() bool { return true }
+	s.Rebuild()
 	base, _, _ := s.All()
 	if len(base) < 100 || !base[0].Free {
 		t.Fatal("films libres absents", len(base))
