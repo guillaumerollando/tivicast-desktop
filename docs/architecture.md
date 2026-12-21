@@ -48,9 +48,14 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 - **Veille** : empêchée pendant la lecture, rendue 10 minutes après le dernier octet lu (télé restée en pause).
 - **Les liens (symboliques, raccourcis) ne sont jamais suivis** dans un dossier partagé.
 - **Affiches (TMDB)** : demandées par le programme, jamais par la page, et seulement quand la collection est ouverte. Quatre
-  recherches à la fois, réponses gardées par langue, images limitées à 400 Mo. La clé est publique, la même que celle de
+  recherches à la fois, réponses gardées par langue, images limitées à 1 Go. La clé est publique, la même que celle de
   l'appli ; `TMDB_API_KEY` la remplace. Une vidéo dont le nom ne ressemble pas à un film va dans « Autres vidéos », et
   l'utilisateur peut corriger un titre mal reconnu.
+  Une fois les titres trouvés, tout est gardé (fiches, images, épisodes présents) pour marcher sans Internet ;
+  les données d'une vidéo partie sont effacées à l'ouverture suivante de la collection. Un disque débranché ne compte pas.
+- **Lire sur ce PC** : jamais le programme par défaut les yeux fermés, un logiciel de montage s'attribue souvent les vidéos.
+  Linux : catégorie « Player » exigée. Windows et macOS : nom d'un lecteur reconnu, sinon on demande avec quoi ouvrir.
+  Aucun lecteur : on propose VLC. Le choix se change dans les réglages.
 - **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
 
 ## Pas encore fait
