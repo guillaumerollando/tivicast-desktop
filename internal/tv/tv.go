@@ -288,6 +288,12 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 		base, err := m.Base(localFor(p.host()))
 		if err == nil {
 			err = p.play(run, x, base)
+			// La télé a coupé la liaison sans répondre (vu sur une Philips : « EOF ») : elle est occupée, pas en refus. On
+			// lui laisse un instant et on recommence, au lieu de passer à Google Cast, dont le lancement la laissait
+			// ensuite coincée en chargement jusqu'à ce qu'on la redémarre.
+			if _, ok := p.(*dlna); ok && err != nil && !refused(err) && pause(run, 1500*time.Millisecond) {
+				err = p.play(run, x, base)
+			}
 		}
 		if run.Err() != nil { // une autre vidéo a été lancée entre-temps, ou « Arrêter »
 			return nil
@@ -562,3 +568,6 @@ func (m *Manager) Order(ctx context.Context, what string, value float64) error {
 	m.OnChange()
 	return err
 }
+
+// refused : la télé a répondu et dit non (format, commande), par opposition à une liaison coupée ou sans réponse.
+func refused(err error) bool { return strings.HasPrefix(err.Error(), "la télé refuse ") }
