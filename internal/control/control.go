@@ -19,6 +19,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/lang"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/thumbs"
@@ -169,7 +170,7 @@ func (s *Server) handler() http.Handler {
 			}
 		}
 		if q.Lang != nil {
-			if *q.Lang != "fr" && *q.Lang != "en" {
+			if lang.Raw(*q.Lang) == nil {
 				return apierr.BadRequest
 			}
 			if err := e.Config.Update(func(c *config.Data) error { c.Lang = *q.Lang; return nil }); err != nil {
@@ -244,6 +245,16 @@ func (s *Server) handler() http.Handler {
 		http.ServeFile(w, r, file)
 	})
 	s.titleRoutes(mux, do)
+	mux.HandleFunc("GET /api/lang/{code}", func(w http.ResponseWriter, r *http.Request) {
+		b := lang.Raw(r.PathValue("code"))
+		if b == nil {
+			apierr.Write(w, apierr.NotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(b)
+	})
 	mux.HandleFunc("GET /api/players", func(w http.ResponseWriter, _ *http.Request) {
 		answer(w, struct {
 			Current string          `json:"current"`
@@ -348,15 +359,14 @@ func (s *Server) bugMail() string {
 			missing = append(missing, f.Code)
 		}
 	}
-	t := Texts[st.Lang]
-	body := t.BugIntro + "\r\n\r\n\r\n\r\n" + strings.Repeat("-", 20) + "\r\n" + strings.Join([]string{
+	body := lang.Text(st.Lang, "bugIntro") + "\r\n\r\n\r\n\r\n" + strings.Repeat("-", 20) + "\r\n" + strings.Join([]string{
 		"Tivicast PC " + st.App,
 		"OS: " + st.OS + "/" + runtime.GOARCH,
 		"Lang: " + st.Lang,
 		"Status: " + st.Status + ", firewall: " + st.Firewall,
 		"Folders: " + strconv.Itoa(len(st.Folders)) + ", videos: " + strconv.Itoa(items) + ", errors: " + strings.Join(missing, " "),
 		"Phones: " + strconv.Itoa(len(st.Devices)),
-	}, "\r\n") + "\r\n" + t.BugLog + "\r\n" + filepath.Join(s.Engine.Config.Dir(), "journal.txt")
+	}, "\r\n") + "\r\n" + lang.Text(st.Lang, "bugLog") + "\r\n" + filepath.Join(s.Engine.Config.Dir(), "journal.txt")
 	q := url.Values{"subject": {"[Bug] Tivicast pour PC " + st.App}, "body": {body}}
 	return "mailto:support@rollandostudio.com?" + strings.ReplaceAll(q.Encode(), "+", "%20")
 }

@@ -1,103 +1,25 @@
 "use strict";
 // Toute la fenêtre : elle attend l'état du programme (sans l'interroger en boucle) et redessine ce qui a changé.
 
-const TEXTS = {
-  fr: {
-    title: "Tivicast pour PC",
-    ready: "Prêt", paused: "En pause", no_network: "Pas de réseau", blocked: "Bloqué", setup: "",
-    pause: "Mettre en pause", resume: "Reprendre", settings: "Réglages", back: "Retour",
-    welcome: "Choisis le dossier de tes films",
-    welcomeText: "Tes vidéos restent sur ce PC. Seuls les téléphones que tu relies peuvent les voir, et seulement chez toi.",
-    welcomeWindows: "Windows va te demander si Tivicast peut utiliser le réseau. Réponds « Autoriser » : sans ça, ton téléphone ne verra pas ce PC.",
-    choose: "Choisir un dossier", pickTitle: "Choisis le dossier à partager",
-    folders: "Dossiers partagés", addFolder: "Ajouter", videos: n => n === 0 ? "Aucune vidéo trouvée" : n === 1 ? "1 vidéo" : `${n} vidéos`,
-    scanning: "Recherche des vidéos…", stopSharing: "Ne plus partager", confirmFolder: n => `Ne plus partager « ${n} » ? Aucun fichier ne sera effacé.`,
-    phones: "Téléphones reliés", addPhone: "Relier un téléphone", noPhone: "Aucun téléphone relié pour l'instant.",
-    remove: "Retirer", confirmPhone: n => `Retirer « ${n} » ? Il n'aura plus accès à ce PC.`, online: "Connecté",
-    seen: d => `Vu ${d}`, playing: n => `En lecture : ${n}`,
-    pairTitle: "Relie ton téléphone", pair1: "Installe Tivicast sur ton téléphone.", pair2: "Mets-le sur le même Wi-Fi que ce PC.",
-    pair3: "Vise ce code avec l'appareil photo.", pairCode: "Le code ne passe pas ? Dans Tivicast, ouvre Réseau, choisis ce PC et tape :",
-    cancel: "Annuler", later: "Plus tard", paired: n => `${n} est relié`, pairedText: "Ouvre Tivicast sur ton téléphone : tes vidéos sont là. Tu peux fermer cette fenêtre, le partage continue.",
-    noTray: " Pour la rouvrir, lance Tivicast à nouveau.", finish: "Terminé",
-    autostart: "Lancer avec l'ordinateur", autostartText: "Tes films sont prêts dès que tu ouvres ta session.",
-    pcName: "Nom de ce PC", pcNameText: "Tel que ton téléphone le montre.", language: "Langue",
-    share: "Partager Tivicast", shareText: "Copie un message à envoyer à un ami.", shared: "Message copié",
-    shareMessage: "J'envoie mes films du PC à la télé avec Tivicast, une appli gratuite et libre : https://rollandostudio.com",
-    bug: "Signaler un problème", bugText: "On lit tout et on répond.", journal: "Ouvrir le journal", quit: "Quitter Tivicast", quitText: "Le partage s'arrête jusqu'au prochain lancement.",
-    by: "Fait par", site: "Découvrir nos autres applis", version: v => `Version ${v}`,
-    noticeNetwork: "Ce PC n'est relié à aucun réseau. Branche-le à ta box ou au Wi-Fi, le partage reprendra tout seul.",
-    noticeBlocked: "Windows bloque Tivicast. Ouvre « Autoriser une application via le Pare-feu Windows », puis coche Tivicast pour les réseaux privés. Si ton compte n'est pas administrateur, il faut le mot de passe d'un administrateur.",
-    noticeMaybe: "Ton téléphone ne trouve pas ce PC ? Un pare-feu est actif et bloque peut-être Tivicast.",
-    errors: {
-      fichier_introuvable: "Cette vidéo n'est plus là.",
-      dossier_introuvable: "Ce dossier n'existe plus.", disque_absent: "Le disque n'est pas branché.", acces_refuse: "Ce PC n'a pas le droit de lire ce dossier.",
-      dossier_deja_partage: "Ce dossier est déjà partagé.", dossier_trop_large: "Choisis un dossier précis, pas tout le disque du système.",
-    },
-    error: "Ça n'a pas marché. Réessaie.",
-    sharing: "Partage", library: "Ma collection", search: "Chercher un film, une série…", sort: "Trier", byFolder: "Dossiers", byName: "De A à Z", byDate: "Ajouts récents", byRating: "Les mieux notés", byYear: "Les plus récents",
-    all: "Accueil", movies: "Films", shows: "Séries", others: "Autres vidéos", recent: "Ajoutés récemment", seeAll: "Tout voir", genre: "Genre", allGenres: "Tous les genres",
-    searching: "Recherche des affiches…", titlesOffline: "Pas d'accès à Internet pour les affiches.", play: "Lire", more: "Plus d'infos", playEp: (s, e) => `Lire S${s} E${e}`, ep: (s, e) => `S${s} E${e}`,
-    season: n => `Saison ${n}`, specials: "Épisodes spéciaux", episode: n => `Épisode ${n}`, episodesTitle: "Épisodes", seasons: n => n === 1 ? "1 saison" : `${n} saisons`, episodes: n => n === 1 ? "1 épisode" : `${n} épisodes`,
-    here: n => n === 1 ? "1 ici" : `${n} ici`, cast: "Avec", jobs: { director: "Réalisation", creator: "Création" }, file: "Fichier", versions: "Versions",
-    wrong: "Ce n'est pas le bon titre ?", identify: "Trouver le film", fixMovie: "Quel est ce film ?", fixShow: "Quelle est cette série ?", notMovie: "Ce n'est pas un film", notShow: "Aucune de ces séries", fixed: "C'est corrigé",
-    posters: "Affiches et résumés", postersText: "Tivicast envoie le titre de tes films à TMDB pour trouver leur affiche. Rien d'autre ne sort de ce PC.",
-    tmdb: "Affiches et résumés fournis par TMDB. Ce produit utilise l'API de TMDB, mais n'est ni approuvé ni certifié par TMDB.",
-    genres: { action: "Action", adventure: "Aventure", animation: "Animation", comedy: "Comédie", crime: "Policier", documentary: "Documentaire", drama: "Drame", family: "Famille", fantasy: "Fantastique", history: "Historique", horror: "Horreur", music: "Musique", mystery: "Mystère", romance: "Romance", scifi: "Science-fiction", thriller: "Thriller", war: "Guerre", western: "Western" },
-    opening: (n, p) => `Ouverture de « ${n} »${p ? ` dans ${p}` : ""}`,
-    player: "Lecteur vidéo", playerText: "Pour les vidéos lues sur ce PC.", playerAuto: "Automatique", openWith: "Ouvrir avec…", openWithText: "Tivicast gardera ce choix. Tu peux le changer dans les réglages.", playerSystem: "Programme par défaut de l'ordinateur",
-    chooseText: "Le programme prévu pour ces vidéos n'est peut-être pas un lecteur.", noPlayer: "Il manque un lecteur vidéo sur ce PC. VLC est gratuit et lit presque tout.", getVlc: "Télécharger VLC", empty: "Aucune vidéo dans tes dossiers pour l'instant. Celles que tu ajoutes apparaîtront ici toutes seules.",
-    noMatch: q => `Rien ne correspond à « ${q} ».`,
-  },
-  en: {
-    title: "Tivicast for PC",
-    ready: "Ready", paused: "Paused", no_network: "No network", blocked: "Blocked", setup: "",
-    pause: "Pause", resume: "Resume", settings: "Settings", back: "Back",
-    welcome: "Choose your movies folder",
-    welcomeText: "Your videos stay on this PC. Only the phones you connect can see them, and only at home.",
-    welcomeWindows: "Windows will ask whether Tivicast can use the network. Choose “Allow”: otherwise your phone won't see this PC.",
-    choose: "Choose a folder", pickTitle: "Choose the folder to share",
-    folders: "Shared folders", addFolder: "Add", videos: n => n === 0 ? "No videos found" : n === 1 ? "1 video" : `${n} videos`,
-    scanning: "Looking for videos…", stopSharing: "Stop sharing", confirmFolder: n => `Stop sharing “${n}”? No files will be deleted.`,
-    phones: "Connected phones", addPhone: "Connect a phone", noPhone: "No phone connected yet.",
-    remove: "Remove", confirmPhone: n => `Remove “${n}”? It will lose access to this PC.`, online: "Online",
-    seen: d => `Seen ${d}`, playing: n => `Now playing: ${n}`,
-    pairTitle: "Connect your phone", pair1: "Install Tivicast on your phone.", pair2: "Join the same Wi-Fi as this PC.",
-    pair3: "Point the camera at this code.", pairCode: "Code not scanning? In Tivicast, open Network, choose this PC and type:",
-    cancel: "Cancel", later: "Later", paired: n => `${n} is connected`, pairedText: "Open Tivicast on your phone: your videos are there. You can close this window, sharing keeps running.",
-    noTray: " To open it again, launch Tivicast.", finish: "Done",
-    autostart: "Start with the computer", autostartText: "Your movies are ready as soon as you sign in.",
-    pcName: "Name of this PC", pcNameText: "As shown on your phone.", language: "Language",
-    share: "Share Tivicast", shareText: "Copies a message to send to a friend.", shared: "Message copied",
-    shareMessage: "I send movies from my PC to my TV with Tivicast, a free and open source app: https://rollandostudio.com",
-    bug: "Report a problem", bugText: "We read everything and reply.", journal: "Open the log", quit: "Quit Tivicast", quitText: "Sharing stops until the next launch.",
-    by: "Made by", site: "Discover our other apps", version: v => `Version ${v}`,
-    noticeNetwork: "This PC isn't connected to a network. Connect it to your router or Wi-Fi and sharing will resume by itself.",
-    noticeBlocked: "Windows is blocking Tivicast. Open “Allow an app through Windows Firewall” and tick Tivicast for private networks. If your account isn't an administrator, you'll need an administrator's password.",
-    noticeMaybe: "Phone can't find this PC? A firewall is on and may be blocking Tivicast.",
-    errors: {
-      fichier_introuvable: "This video is gone.",
-      dossier_introuvable: "This folder no longer exists.", disque_absent: "The drive isn't plugged in.", acces_refuse: "This PC isn't allowed to read this folder.",
-      dossier_deja_partage: "This folder is already shared.", dossier_trop_large: "Choose a specific folder, not the whole system drive.",
-    },
-    error: "That didn't work. Try again.",
-    sharing: "Sharing", library: "My collection", search: "Search movies, series…", sort: "Sort", byFolder: "Folders", byName: "A to Z", byDate: "Recently added", byRating: "Best rated", byYear: "Newest",
-    all: "Home", movies: "Movies", shows: "Series", others: "Other videos", recent: "Recently added", seeAll: "See all", genre: "Genre", allGenres: "All genres",
-    searching: "Looking for posters…", titlesOffline: "No internet access for posters.", play: "Play", more: "More info", playEp: (s, e) => `Play S${s} E${e}`, ep: (s, e) => `S${s} E${e}`,
-    season: n => `Season ${n}`, specials: "Specials", episode: n => `Episode ${n}`, episodesTitle: "Episodes", seasons: n => n === 1 ? "1 season" : `${n} seasons`, episodes: n => n === 1 ? "1 episode" : `${n} episodes`,
-    here: n => `${n} here`, cast: "Cast", jobs: { director: "Director", creator: "Creator" }, file: "File", versions: "Versions",
-    wrong: "Not the right title?", identify: "Find the movie", fixMovie: "Which movie is this?", fixShow: "Which series is this?", notMovie: "It isn't a movie", notShow: "None of these series", fixed: "Fixed",
-    posters: "Posters and summaries", postersText: "Tivicast sends your movie titles to TMDB to find their posters. Nothing else leaves this PC.",
-    tmdb: "Posters and summaries provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
-    genres: { action: "Action", adventure: "Adventure", animation: "Animation", comedy: "Comedy", crime: "Crime", documentary: "Documentary", drama: "Drama", family: "Family", fantasy: "Fantasy", history: "History", horror: "Horror", music: "Music", mystery: "Mystery", romance: "Romance", scifi: "Sci-Fi", thriller: "Thriller", war: "War", western: "Western" },
-    opening: (n, p) => `Opening “${n}”${p ? ` in ${p}` : ""}`,
-    player: "Video player", playerText: "For videos played on this PC.", playerAuto: "Automatic", openWith: "Open with…", openWithText: "Tivicast will remember this. You can change it in settings.", playerSystem: "Computer's default program",
-    chooseText: "The program set for these videos may not be a player.", noPlayer: "This PC has no video player. VLC is free and plays almost everything.", getVlc: "Download VLC", empty: "No videos in your folders yet. The ones you add will show up here by themselves.",
-    noMatch: q => `Nothing matches “${q}”.`,
-  },
-};
+const LANGS = [["en", "English"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"], ["nl", "Nederlands"], ["pt", "Português (Brasil)"],
+  ["cs", "Čeština"], ["id", "Bahasa Indonesia"], ["pl", "Polski"], ["ro", "Română"], ["sv", "Svenska"], ["tr", "Türkçe"], ["vi", "Tiếng Việt"], ["ru", "Русский"],
+  ["uk", "Українська"], ["ar", "العربية"], ["hi", "हिन्दी"], ["th", "ไทย"], ["ja", "日本語"], ["ko", "한국어"], ["zh-CN", "简体中文"], ["zh-TW", "繁體中文"]];
+
+// texts prépare les phrases d'une langue (internal/lang) : « {0} » attend une valeur, un objet attend un nombre.
+function texts(json, lang) {
+  const rule = new Intl.PluralRules(lang), out = {};
+  const put = (s, v) => s.replace(/\{(\d)\}/g, (_, i) => v[i] ?? "");
+  for (const [k, v] of Object.entries(json)) {
+    const t = typeof v === "object" ? n => put(n === 0 && v.zero || v[rule.select(n)] || v.other, [n]) : /\{\d\}/.test(v) ? (...x) => put(v, x) : v;
+    const [a, b] = k.split(".");
+    if (b) (out[a] ||= {})[b] = t; else out[k] = t;
+  }
+  return out;
+}
 
 let S = null;          // dernier état reçu
-let T = TEXTS.fr;
+let T = null;         // phrases de la langue choisie
+let spoken = "";
 let view = "home";     // home, library, pair, paired, settings
 let known = null;      // appareils connus à l'ouverture de l'écran « Relier »
 let back = "home";     // écran à retrouver en quittant les réglages
@@ -136,6 +58,74 @@ function ask(text, yes, action) {
   d.showModal();
 }
 
+// picker : liste de choix, dans le style de l'appli (celle du système jure avec le reste). Clavier : flèches, lettres, Entrée, Échap.
+function picker(label, options, value, change, cls = "") {
+  const text = el("span", { class: "picker-text" });
+  const b = el("button", { class: "picker " + cls, type: "button" }, text, icon("M7 9.500l5 5 5-5z"));
+  b.setAttribute("aria-haspopup", "listbox");
+  b.set = (list, v) => {
+    options = list;
+    b.value = options.some(o => o[0] === v) ? v : options[0][0];
+    text.textContent = options.find(o => o[0] === b.value)[1];
+    b.setAttribute("aria-label", `${label} : ${text.textContent}`);
+  };
+  b.set(options, value);
+  b.addEventListener("click", () => {
+    if (picker.close) { const mine = picker.owner === b; picker.close(); if (mine) return; }
+    const items = options.map(([v, t]) => {
+      const o = el("button", { type: "button", tabIndex: -1, onclick: () => { close(true); if (v !== b.value) { b.set(options, v); change(v); } } }, el("span", {}, t), icon("M9.500 16.200 5.300 12l-1.400 1.400 5.600 5.600 12-12-1.400-1.400z", "icon tick"));
+      o.setAttribute("role", "option");
+      o.setAttribute("aria-selected", v === b.value);
+      return o;
+    });
+    const box = el("div", { class: "options" }, ...items);
+    box.setAttribute("role", "listbox");
+    box.setAttribute("aria-label", label);
+    document.body.append(box);
+    const r = b.getBoundingClientRect(), below = innerHeight - r.bottom - 16, above = r.top - 16;
+    const up = below < Math.min(box.scrollHeight, 240) && above > below;
+    box.style.maxHeight = Math.min(360, up ? above : below) + "px";
+    box.style.minWidth = r.width + "px";
+    box.style[up ? "bottom" : "top"] = (up ? innerHeight - r.top : r.bottom) + 6 + "px";
+    box.style.left = Math.max(8, Math.min(document.documentElement.dir === "rtl" || cls.includes("end") ? r.right - box.offsetWidth : r.left, innerWidth - box.offsetWidth - 8)) + "px";
+    const now = Math.max(0, options.findIndex(o => o[0] === b.value));
+    items[now].focus({ preventScroll: true });
+    box.scrollTop = items[now].offsetTop - box.clientHeight / 2 + 20;
+    const outside = e => { if (!box.contains(e.target) && !b.contains(e.target)) close(); };
+    function close(back) {
+      box.remove();
+      removeEventListener("pointerdown", outside, true);
+      removeEventListener("resize", close);
+      $("main").removeEventListener("scroll", close);
+      b.setAttribute("aria-expanded", "false");
+      picker.close = picker.owner = null;
+      if (back) b.focus({ preventScroll: true });
+    }
+    let typed = "", timer;
+    box.addEventListener("keydown", e => {
+      const i = items.indexOf(document.activeElement), last = items.length - 1;
+      const to = { ArrowDown: Math.min(last, i + 1), ArrowUp: Math.max(0, i - 1), Home: 0, End: last }[e.key];
+      if (to !== undefined) { e.preventDefault(); items[to].focus(); }
+      else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey) {
+        clearTimeout(timer);
+        timer = setTimeout(() => { typed = ""; }, 700);
+        typed += e.key;
+        const n = options.findIndex(o => fold(o[1]).startsWith(fold(typed)));
+        if (n >= 0) items[n].focus();
+      }
+    });
+    addEventListener("pointerdown", outside, true);
+    addEventListener("resize", close);
+    $("main").addEventListener("scroll", close, { passive: true });
+    b.setAttribute("aria-expanded", "true");
+    picker.close = close;
+    picker.owner = b;
+  });
+  b.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); b.click(); } });
+  return b;
+}
+
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -160,7 +150,7 @@ async function send(method, path, body, on = {}) {
     if (on[code]) on[code]();
     else toast(T.errors[code] || T.error);
   } catch {
-    toast(T.error);
+    if (T) toast(T.error);
   }
   return false;
 }
@@ -196,6 +186,7 @@ function startPairing() {
 function go(v) {
   if (view === "pair" && v !== "pair") send("DELETE", "/api/pairing");
   const moved = view !== v;
+  if (picker.close) picker.close();
   view = v;
   render(true);
   if (moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -271,7 +262,7 @@ function paired() {
   return el("section", { class: "hero" },
     el("div", { class: "done" }, "✓"),
     el("h2", {}, T.paired(newPhone)),
-    el("p", { class: "soft" }, T.pairedText + (S.tray ? "" : T.noTray)),
+    el("p", { class: "soft" }, T.pairedText + (S.tray ? "" : " " + T.noTray)),
     button(T.finish, () => go("home"), "main big"));
 }
 
@@ -279,25 +270,19 @@ function settings() {
   const line = (title, text, control, tag = "div") => el(tag, { class: "row" },
     el("div", {}, el("p", { class: "name" }, title), text ? el("p", { class: "small soft" }, text) : null), control);
   const name = el("input", { type: "text", value: S.name, maxLength: 40, onchange: () => send("POST", "/api/settings", { name: name.value }) });
-  const lang = el("select", { onchange: () => send("POST", "/api/settings", { lang: lang.value }) },
-    el("option", { value: "fr" }, "Français"), el("option", { value: "en" }, "English"));
-  lang.value = S.lang;
+  const lang = picker(T.language, LANGS, S.lang, v => send("POST", "/api/settings", { lang: v }), "end");
   const auto = el("input", { type: "checkbox", checked: S.autostart, onchange: () => send("POST", "/api/settings", { autostart: auto.checked }) });
   const posters = el("input", { type: "checkbox", checked: S.posters, onchange: () => { L.epoch = ""; send("POST", "/api/settings", { posters: posters.checked }); } });
-  const player = el("select", { onchange: () => send("POST", "/api/settings", { player: player.value }) }, el("option", { value: "" }, T.playerAuto));
-  players().then(p => {
-    player.append(...p.players.map(x => el("option", { value: x.id }, x.name || T.playerSystem)));
-    player.value = p.current;
-    if (player.selectedIndex < 0) player.value = "";
-  });
+  const player = picker(T.player, [["", T.playerAuto]], "", v => send("POST", "/api/settings", { player: v }), "end");
+  players().then(p => player.set([["", T.playerAuto], ...p.players.map(x => [x.id, x.name || T.playerSystem])], p.current));
   const share = async () => toast(await copy(T.shareMessage) ? T.shared : T.error);
   return el("div", { class: "settings" },
     el("section", { class: "card" },
       line(T.autostart, T.autostartText, auto, "label"),
       line(T.posters, T.postersText, posters, "label"),
-      line(T.player, T.playerText, player, "label"),
+      line(T.player, T.playerText, player),
       line(T.pcName, T.pcNameText, name, "label"),
-      line(T.language, "", lang, "label")),
+      line(T.language, "", lang)),
     el("section", { class: "card" },
       line(T.share, T.shareText, button(T.share, share)),
       line(T.bug, T.bugText, el("span", {}, button(T.journal, () => send("POST", "/api/open/journal"), "quiet"), button(T.bug, () => send("POST", "/api/open/bug")))),
@@ -312,12 +297,12 @@ function settings() {
 }
 
 function render(force) {
-  T = TEXTS[S.lang] || TEXTS.en;
   document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
   const setup = S.status === "setup";
   if (setup && view !== "settings") view = "home";
   $("title").setAttribute("aria-label", T.title);
-  $("status").textContent = T[S.status];
+  $("status").textContent = setup ? "" : T[S.status];
   $("status").className = S.status;
   const tabs = view === "home" || view === "library";
   $("tabs").hidden = setup || !tabs;
@@ -335,6 +320,7 @@ function render(force) {
   $("notice").hidden = !note;
   $("notice").textContent = note;
 
+  if (picker.close && !picker.owner.isConnected) picker.close();
   if (view === "library") return renderLibrary(force);
   L.root = null;
   closeSheet();
@@ -345,6 +331,7 @@ function render(force) {
   if (key === drawn && !force) return;
   if (!force && view === "settings" && document.activeElement && document.activeElement.type === "text") return;
   drawn = key;
+  if (picker.close) picker.close();
   $("main").replaceChildren(
     view === "settings" ? settings() : setup ? welcome() : view === "pair" ? pairing() : view === "paired" ? paired() : home());
 }
@@ -382,6 +369,12 @@ async function listen() {
       const r = await fetch("/api/state?after=" + after);
       if (!r.ok) throw new Error(r.status);
       const s = await r.json();
+      if (s.lang !== spoken) {
+        const l = await fetch("/api/lang/" + s.lang);
+        if (!l.ok) throw new Error(l.status);
+        T = texts(await l.json(), s.lang);
+        spoken = s.lang;
+      }
       after = s.version;
       onState(s);
     } catch {

@@ -26,6 +26,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/pairing` | Certificat, QR code, code tapé à la main, clés des téléphones |
 | `internal/api` | Commandes en HTTPS et WebSocket |
 | `internal/media` | Vidéo en HTTP par lien temporaire, avance rapide, en-têtes DLNA |
+| `internal/lang` | Les phrases du programme en 23 langues, celles de l'appli mobile ; un test vérifie qu'il n'en manque aucune |
 | `internal/thumbs` | Miniatures : affiche à côté du film, sinon `ffmpeg` déjà installé ou le système ; une à la fois, puis gardées |
 | `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |

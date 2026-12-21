@@ -32,6 +32,7 @@ const ICONS = {
   next: "M9.3 6.7 14.6 12l-5.3 5.3 1.4 1.400L17.4 12l-6.7-6.700z",
   prev: "M14.7 6.7 9.4 12l5.3 5.3-1.4 1.400L6.6 12l6.7-6.700z",
   star: "M12 17.3 18.2 21l-1.6-7L22 9.200l-7.2-.6L12 2 9.2 8.6 2 9.2 7.5 14l-1.7 7z",
+  dice: "M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM7.500 18a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm0-9a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm4.500 4.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm4.500 4.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm0-9a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z",
   movie: "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4z",
   series: "M4 6H2v14a2 2 0 0 0 2 2h14v-2H4zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-8 12.500v-9l6 4.500z",
 };
@@ -100,12 +101,14 @@ async function loadLibrary() {
 // build regroupe les fichiers : un film et ses versions, une série et ses épisodes, le reste en « Autres vidéos ».
 function build() {
   const on = new Map(S.folders.map((f, i) => [f.id, { ...f, rank: i }]));
+  const places = new Set();
   const groups = new Map();
   L.waiting = 0;
   for (const it of L.items.values()) {
     const f = on.get(it.folder), g = it.guess;
     if (!f) continue;
     it.off = !f.available;
+    places.add(it.folder + "/" + it.dir);
     const m = L.metas.get(g.key);
     if (!m && L.pending) L.waiting++;
     let type = "video", key = "v" + it.id;
@@ -125,6 +128,7 @@ function build() {
     t.date = Math.max(t.date, it.modified);
     t.search += " " + it.key;
   }
+  L.nested = places.size > 1; // tout au même endroit : l'onglet « Par dossier » n'apprendrait rien
   const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
   L.movies = []; L.shows = []; L.others = [];
   for (const t of groups.values()) {
@@ -230,8 +234,10 @@ function row(id, title, list, tab, genre) {
   };
   const left = arrow(-1, ICONS.prev), right = arrow(1, ICONS.next);
   const edges = () => {
-    left.hidden = strip.scrollLeft < 8;
-    right.hidden = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8;
+    const at = Math.abs(strip.scrollLeft), first = at < 8, last = at + strip.clientWidth > strip.scrollWidth - 8;
+    const rtl = document.documentElement.dir === "rtl";
+    left.hidden = rtl ? last : first;
+    right.hidden = rtl ? first : last;
   };
   strip.addEventListener("scroll", edges, { passive: true });
   requestAnimationFrame(() => { strip.scrollLeft = row.at.get(id) || 0; edges(); strip.addEventListener("scroll", () => row.at.set(id, strip.scrollLeft), { passive: true }); });
@@ -304,7 +310,7 @@ function hero(t) {
   if (old) { old.tile.now = t; return old.node; }
   const tile = { now: t };
   const text = el("div", { class: "hero-text" });
-  const draw = d => text.replaceChildren(heading(t, d, "h2"), facts(t, d), d && d.overview ? el("p", { class: "plot" }, d.overview) : "",
+  const draw = d => text.replaceChildren(heading(t, d, "h2"), facts(t, d), d && d.overview ? el("p", { class: "plot", dir: "auto" }, d.overview) : "",
     el("div", { class: "actions" }, playButton(t, t.items[0]), button(T.more, () => openSheet(tile.now), "glass")));
   draw(null);
   const bg = picture(art("w1280", t.meta.backdrop), "backdrop");
@@ -321,7 +327,7 @@ async function watchFile(t, it) {
     lecteur_a_choisir: () => openWith(t, it, true),
     lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc),
   });
-  if (r) toast(T.opening(title, r.player));
+  if (r) toast(r.player ? T.openingIn(title, r.player) : T.opening(title));
 }
 
 // openWith : choisir un autre lecteur, gardé pour la suite. unsure : le programme par défaut n'est pas un lecteur reconnu.
@@ -384,7 +390,7 @@ function openSheet(t) {
     const it = t.file || t.items[0];
     text.replaceChildren(heading(t, d, "h1"), facts(t, d),
       d && d.tagline ? el("p", { class: "tagline" }, d.tagline) : "",
-      d && d.overview ? el("p", { class: "plot full select" }, d.overview) : "",
+      d && d.overview ? el("p", { class: "plot full select", dir: "auto" }, d.overview) : "",
       t.off ? el("p", { class: "warn" }, T.errors.disque_absent) : "",
       el("div", { class: "actions" }, playButton(t, it), openButton(t, it),
         S.posters ? button(t.meta ? T.wrong : T.identify, () => fixDialog(t), "glass") : ""));
@@ -475,29 +481,93 @@ function fixDialog(t) {
   look();
 }
 
+// ---------------------------------------------------------------- au hasard
+
+// pool : ce que « Au hasard » peut tirer. Comme dans l'appli : parmi ce qui est affiché, donc le genre choisi compte.
+function pool() {
+  const l = L.tab === "shows" ? L.shows : L.movies.filter(t => !L.genre || (t.meta.genres || []).includes(L.genre));
+  return l.filter(t => t.meta && !t.off);
+}
+
+// surprise tire un titre pour les indécis : les affiches défilent, ralentissent, et une seule reste.
+function surprise() {
+  const box = el("div", { class: "draw" }), text = el("div", { class: "draw-text" });
+  const frame = el("span", { class: "art" });
+  const stop = () => { clearTimeout(surprise.timer); d.remove(); };
+  const again = button(T.another, () => roll(), "glass");
+  const d = el("dialog", { class: "surprise", onclose: stop }, box);
+  const x = el("button", { class: "round close", type: "button", onclick: () => d.close() }, icon("M18.300 5.710 12 12l6.300 6.290-1.410 1.410L10.590 13.410 4.300 19.700 2.890 18.290 9.170 12 2.890 5.710 4.300 4.300l6.290 6.300 6.300-6.300z"));
+  x.setAttribute("aria-label", T.cancel);
+  box.append(frame, text, x);
+  d.addEventListener("click", e => { if (e.target === d) d.close(); });
+  document.body.append(d);
+  d.showModal();
+  const face = t => {
+    const img = t.meta.poster ? picture(art("w342", t.meta.poster)) : el("span", { class: "blank" }, icon(ICONS.movie), el("span", {}, t.title));
+    img.loading = "eager";
+    frame.append(img);
+    while (frame.children.length > 2) frame.firstChild.remove();
+  };
+  function roll() {
+    const all = pool();
+    if (!all.length) return d.close();
+    // Pas deux fois le même tant que tout n'est pas passé.
+    let left = all.filter(t => !surprise.seen.has(t.key));
+    if (!left.length) { surprise.seen.clear(); left = all; }
+    const t = left[Math.floor(Math.random() * left.length)];
+    surprise.seen.add(t.key);
+    const others = all.filter(o => o !== t && o.meta.poster).sort(() => Math.random() - .5).slice(0, 9);
+    const steps = matchMedia("(prefers-reduced-motion: reduce)").matches || others.length < 3 ? [] : others;
+    frame.classList.remove("won");
+    text.replaceChildren(el("p", { class: "soft" }, T.randomWait));
+    let i = 0;
+    (function next() {
+      if (i < steps.length) {
+        face(steps[i]);
+        surprise.timer = setTimeout(next, 70 + 14 * i * i / 4 + 10 * i);
+        i++;
+        return;
+      }
+      face(t);
+      frame.classList.add("won");
+      const show = r => {
+        const play = playButton(t, t.items[0]);
+        play.addEventListener("click", () => d.close());
+        text.replaceChildren(el("p", { class: "soft" }, T.randomTitle), el("h2", { class: "display" }, t.title), facts(t, r),
+          r && r.overview ? el("p", { class: "plot", dir: "auto" }, r.overview) : "",
+          el("div", { class: "actions" }, play, again, button(T.more, () => { d.close(); openSheet(t); }, "glass")));
+        return play;
+      };
+      show(null).focus();
+      detail(t).then(r => { if (r && d.isConnected && frame.classList.contains("won") && surprise.now === t) show(r).focus(); });
+      surprise.now = t;
+    })();
+  }
+  roll();
+}
+surprise.seen = new Set();
+
 // ---------------------------------------------------------------- écran
 
 function drawTools() {
-  const tabs = [["home", T.all], ["movies", T.movies, L.movies.length], ["shows", T.shows, L.shows.length], ["others", T.others, L.others.length], ["folders", T.byFolder, L.items.size]]
+  const tabs = [["home", T.all], ["movies", T.movies, L.movies.length], ["shows", T.shows, L.shows.length], ["others", T.others, L.others.length], ["folders", T.byFolder, L.nested ? L.items.size : 0]]
     .filter(([, , n]) => n !== 0);
   if (!tabs.some(([k]) => k === L.tab)) L.tab = "home";
   const genres = [...new Set(L.movies.flatMap(t => t.meta.genres || []))].filter(g => T.genres[g]).sort((a, b) => T.genres[a].localeCompare(T.genres[b], S.lang));
   const listing = !L.query && ["movies", "shows", "others"].includes(L.tab);
   if (L.tab !== "movies") L.genre = "";
+  $("random").hidden = L.query !== "" || !["home", "movies", "shows"].includes(L.tab) || pool().length < 2;
   const key = JSON.stringify([S.lang, L.tab, L.genre, L.sort, L.query !== "", tabs, genres]);
   if (key === L.tools && $("sections").children.length) return;
   L.tools = key;
-  const pickOne = (label, value, options, change) => {
-    const s = el("select", { onchange: () => { change(s.value); arrange(); } }, ...options.map(([v, text]) => el("option", { value: v }, text)));
-    s.value = value;
-    s.setAttribute("aria-label", label);
-    return s;
-  };
+  const pickOne = (label, value, options, change) => picker(label, options, value, v => { change(v); arrange(); }, "chip");
   $("sections").replaceChildren(...tabs.map(([k, text]) => {
     const b = button(text, () => { L.tab = k; L.genre = ""; L.query = $("search").value = ""; arrange(); }, "chip");
     b.setAttribute("aria-pressed", !L.query && L.tab === k);
     return b;
-  }),
+  }));
+  $("filters").hidden = !listing;
+  $("filters").replaceChildren(
     listing && L.tab === "movies" && genres.length ? pickOne(T.genre, L.genre, [["", T.allGenres], ...genres.map(g => [g, T.genres[g]])], v => { L.genre = v; }) : "",
     listing ? pickOne(T.sort, L.sort, [["added", T.byDate], ["title", T.byName], ...(L.tab === "others" ? [] : [["rating", T.byRating], ["year", T.byYear]])], v => { L.sort = v; }) : "");
 }
@@ -508,9 +578,10 @@ function library() {
     L.timer = setTimeout(() => { L.query = search.value.trim(); arrange(); }, 120);
   } });
   search.setAttribute("aria-label", T.search);
+  const random = el("button", { id: "random", class: "chip dice", type: "button", hidden: true, onclick: surprise }, icon(ICONS.dice), T.random);
   L.root = el("div", { class: "library" });
   L.tools = "";
-  return el("div", {}, el("div", { class: "tools" }, el("div", { id: "sections", class: "chips" }), el("span", { id: "searching", class: "soft small", role: "status" }), search), L.root);
+  return el("div", {}, el("div", { class: "tools" }, el("div", { id: "sections", class: "chips" }), el("span", { id: "searching", class: "soft small", role: "status" }), random, search, el("div", { id: "filters", class: "chips", hidden: true })), L.root);
 }
 
 function renderLibrary(force) {

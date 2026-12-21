@@ -19,6 +19,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/control"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/lang"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 )
 
@@ -119,32 +120,33 @@ func tray(e *engine.Engine, w *window, srv *control.Server, quit func()) {
 		for {
 			_, changed := e.Changed()
 			c := e.Config.Get()
-			t := control.Texts[control.Lang(c.Lang)]
-			line, icon, action := t.Ready, assets.Tray, t.Pause
+			code := control.Lang(c.Lang)
+			t := func(key string, v ...string) string { return lang.Text(code, key, v...) }
+			line, icon, action := t("ready"), assets.Tray, t("pause")
 			switch {
 			case len(c.Folders) == 0:
-				line = t.Setup
+				line = t("setup")
 			case c.Paused:
-				line, icon, action = t.Paused, assets.TrayPaused, t.Resume
+				line, icon, action = t("paused"), assets.TrayPaused, t("resume")
 			case len(e.Addresses()) == 0:
-				line, icon = t.NoNetwork, assets.TrayPaused
+				line, icon = t("no_network"), assets.TrayPaused
 			case system.CheckFirewall() == system.FirewallBlocked:
-				line, icon = t.Blocked, assets.TrayPaused
+				line, icon = t("blocked"), assets.TrayPaused
 			default:
 				if p := e.Media.Playing(); len(p) > 0 {
-					line = t.Playing + " : " + p[0].Title()
+					line = t("playing", p[0].Title())
 				}
 			}
-			if key := line + action + t.Name; key != last {
+			if key := code + line + action; key != last {
 				last = key
 				systray.SetIcon(icon)
-				systray.SetTooltip(t.Name + " – " + line)
+				systray.SetTooltip(t("title") + " – " + line)
 				status.SetTitle(line)
-				open.SetTitle(t.Open)
-				pair.SetTitle(t.Pair)
+				open.SetTitle(t("open"))
+				pair.SetTitle(t("addPhone"))
 				pause.SetTitle(action)
-				settings.SetTitle(t.Settings)
-				stop.SetTitle(t.Quit)
+				settings.SetTitle(t("settings"))
+				stop.SetTitle(t("quit"))
 				for _, i := range []*systray.MenuItem{pair, pause} {
 					if len(c.Folders) == 0 {
 						i.Disable()

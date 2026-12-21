@@ -19,7 +19,10 @@ const defaultKey = "ae132d1b142a59e71dc6fe9d87890b69"
 var errNotFound = errors.New("inconnu de TMDB")
 
 // locales : langue des textes et pays des âges conseillés.
-var locales = map[string][2]string{"fr": {"fr-FR", "FR"}, "en": {"en-US", "US"}}
+var locales = map[string][2]string{"en": {"en-US", "US"}, "fr": {"fr-FR", "FR"}, "es": {"es-ES", "ES"}, "de": {"de-DE", "DE"}, "it": {"it-IT", "IT"},
+	"nl": {"nl-NL", "NL"}, "pt": {"pt-BR", "BR"}, "cs": {"cs-CZ", "CZ"}, "id": {"id-ID", "ID"}, "pl": {"pl-PL", "PL"}, "ro": {"ro-RO", "RO"},
+	"sv": {"sv-SE", "SE"}, "tr": {"tr-TR", "TR"}, "vi": {"vi-VN", "VN"}, "ru": {"ru-RU", "RU"}, "uk": {"uk-UA", "UA"}, "ar": {"ar-SA", "SA"},
+	"hi": {"hi-IN", "IN"}, "th": {"th-TH", "TH"}, "ja": {"ja-JP", "JP"}, "ko": {"ko-KR", "KR"}, "zh-CN": {"zh-CN", "CN"}, "zh-TW": {"zh-TW", "TW"}}
 
 // Mêmes codes que l'appli ; la fenêtre les traduit.
 var genres = map[int]string{28: "action", 12: "adventure", 16: "animation", 35: "comedy", 80: "crime", 99: "documentary", 18: "drama",
@@ -276,7 +279,7 @@ func (s *Store) fetch(ctx context.Context, id int, series bool, lang string) (De
 		} `json:"release_dates"`
 	}
 	err := s.get(ctx, path, url.Values{"language": {loc[0]}, "append_to_response": {"images,credits," + ages},
-		"include_image_language": {lang + ",null,en"}}, &a)
+		"include_image_language": {loc[0][:2] + ",null,en"}}, &a)
 	if err != nil {
 		return Detail{}, err
 	}
@@ -290,7 +293,7 @@ func (s *Store) fetch(ctx context.Context, id int, series bool, lang string) (De
 			d.Overview = e.Overview
 		}
 	}
-	d.Logo = pick(a.Images.Logos, lang, "en", "")
+	d.Logo = pick(a.Images.Logos, loc[0][:2], "en", "")
 	if b := pick(a.Images.Backdrops, ""); b != "" { // un fond sans texte
 		d.Backdrop = b
 	}
