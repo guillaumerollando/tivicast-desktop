@@ -173,3 +173,13 @@ func TestVeilleRendueApresUnePause(t *testing.T) {
 		t.Fatal("veille jamais rendue", on)
 	}
 }
+
+// Une Philips attend « video/x-mkv » : le fichier lui est servi sous ce nom, comme dans la commande envoyée.
+func TestNomDuFormatPourLaTele(t *testing.T) {
+	s, h, root := setup(t, 10)
+	g := grant(s, root)
+	g.Retype("video/x-mkv")
+	if res, _ := get(t, "GET", h.URL+g.URLPath(), ""); res.Header.Get("Content-Type") != "video/x-mkv" {
+		t.Fatal(res.Header.Get("Content-Type"))
+	}
+}

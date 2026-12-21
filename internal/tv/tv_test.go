@@ -96,13 +96,17 @@ func TestDLNA(t *testing.T) {
 	defer srv.Close()
 	m, saved := manager(t)
 	m.Known(Device{ID: "tv", Name: "Salon", Location: srv.URL + "/d.xml"})
-	if err := m.Play(context.Background(), "tv", Media{Key: "a", Title: "Tom & <Jerry>", Path: "/m/x/f.mkv", Mime: "video/x-matroska", Subtitle: "/m/y/f.srt", Start: 600}); err != nil {
+	retyped := ""
+	if err := m.Play(context.Background(), "tv", Media{Key: "a", Title: "Tom & <Jerry>", Path: "/m/x/f.mkv", Mime: "video/x-matroska", Subtitle: "/m/y/f.srt", Start: 600, Retype: func(m string) { retyped = m }}); err != nil {
 		t.Fatal(err)
 	}
 	until(t, "reprise", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.pos == 600 })
 	f.mu.Lock()
 	if f.uri != "http://127.0.0.1:1/m/x/f.mkv" || !strings.Contains(f.meta, "Tom &amp; &lt;Jerry&gt;") || !strings.Contains(f.meta, "video/x-mkv") || !strings.Contains(f.meta, "f.srt") || f.pos != 600 {
 		t.Fatalf("envoyé : %s %s %d", f.uri, f.meta, f.pos)
+	}
+	if retyped != "video/x-mkv" {
+		t.Error("fichier pas servi sous le nom attendu par la télé :", retyped)
 	}
 	f.mu.Unlock()
 	until(t, "lecture", func() bool { n := m.Now(); return n != nil && n.State == Playing && n.Dur == 6000 && n.Volume == 20 })

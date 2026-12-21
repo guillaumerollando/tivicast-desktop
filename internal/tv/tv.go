@@ -33,6 +33,7 @@ type Media struct {
 	Subtitle           string
 	Start              float64
 	Live               bool
+	Retype             func(mime string) // le fichier doit être servi sous ce nom de format (voir dlna.mime)
 }
 
 // photo : une image à montrer, pas une vidéo à lire.

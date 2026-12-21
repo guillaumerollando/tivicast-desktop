@@ -43,7 +43,19 @@ type Grant struct {
 	Subtitle string // lien des sous-titres, annoncé aux télés Samsung
 	Expires  time.Time
 
-	last atomic.Int64 // dernier octet envoyé (ms), 0 si jamais lu
+	last  atomic.Int64           // dernier octet envoyé (ms), 0 si jamais lu
+	shown atomic.Pointer[string] // type annoncé à la télé, s'il diffère de Mime (voir Retype)
+}
+
+// Retype annonce le fichier sous un autre nom du même format, celui que la télé déclare lire (une Philips attend
+// « video/x-mkv », pas « video/x-matroska ») : la télé compare l'en-tête du fichier à ce qu'on lui a dit.
+func (g *Grant) Retype(mime string) { g.shown.Store(&mime) }
+
+func (g *Grant) served() string {
+	if m := g.shown.Load(); m != nil {
+		return *m
+	}
+	return g.Mime
 }
 
 // Title est le nom du fichier.
@@ -83,7 +95,7 @@ func New(log *slog.Logger) *Server {
 
 // Grant crée un lien.
 func (s *Server) Grant(g *Grant) *Grant {
-	n := &Grant{Token: config.RandomID(32), Root: g.Root, Path: g.Path, Mime: g.Mime, Device: g.Device, Video: g.Video,
+	n := &Grant{Token: config.RandomID(32), Root: g.Root, Path: g.Path, Mime: g.Mime, Device: g.Device, Video: g.Video, TV: g.TV,
 		Subtitle: g.Subtitle, Expires: s.now().Add(Lifetime)}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -222,7 +234,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	h.Set("Content-Type", g.Mime)
+	h.Set("Content-Type", g.served())
 	h.Set("Server", "Tivicast UPnP/1.0 DLNADOC/1.50")
 	h.Set("ETag", fmt.Sprintf(`"%x-%x"`, info.Size(), info.ModTime().UnixNano()))
 	h.Set("Cache-Control", "no-store")

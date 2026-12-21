@@ -341,7 +341,9 @@ func (d *dlna) play(ctx context.Context, m Media, base string) error {
 	if m.Subtitle != "" {
 		subtitle = base + m.Subtitle
 	}
-	mime = d.mime(ctx, mime)
+	if mime = d.mime(ctx, mime); mime != m.Mime && m.Retype != nil {
+		m.Retype(mime)
+	}
 	if err := d.replace(ctx, address, didl(m, address, mime, subtitle)); err != nil {
 		return err
 	}
