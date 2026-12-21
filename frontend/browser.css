@@ -1,0 +1,52 @@
+/* Accueil du navigateur (browser.js) : comme sur le téléphone, en plus large. */
+.browser-home { display: flex; flex-direction: column; gap: 28px; max-width: 1400px; }
+.browser-home .page-title { margin-bottom: -8px; }
+.browser-search { max-width: 720px; height: 60px; margin: 0; }
+.browser-search input { font-size: 18px; }
+.browser-section { display: flex; flex-direction: column; gap: 12px; }
+.browser-section > p { max-width: 720px; }
+
+/* Logo d'un site, sinon sa première lettre. */
+.site-logo { position: relative; flex: none; width: var(--size); height: var(--size); display: grid; place-items: center; border-radius: calc(var(--size) / 3.5); overflow: hidden; background: var(--high); }
+.site-logo b { font: 700 calc(var(--size) * .5) / 1 Inter; color: var(--amber); }
+.site-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity .2s; }
+.site-logo.on img { opacity: 1; }
+
+/* Mes sites : tuiles 16:10 à la couleur du site, comme les favoris du téléphone. */
+.grid.sites { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
+.site-tile { position: relative; width: 100%; aspect-ratio: 16 / 10; padding: 0 10px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 14px; color: #fff; }
+.site-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+
+/* Sites à essayer : des cartes plus larges, avec deux lignes qui les présentent. */
+.grid.starters { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.starter { width: 100%; min-height: 118px; padding: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; border-radius: 16px; color: #fff; text-align: start; }
+.starter-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.starter-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.starter-desc { font-weight: 400; font-size: 13px; line-height: 1.4; color: rgb(255 255 255 / .78); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.site-tile, .starter { transition: box-shadow .12s, filter .12s; }
+.site-tile:hover, .starter:hover { filter: brightness(1.12); box-shadow: inset 0 0 0 3px var(--amber); }
+
+/* Favoris (séries, films) : image 16:9. */
+.browser-home .grid.wide .art { aspect-ratio: 16 / 9; }
+.browser-home .art .blank { background: var(--card); }
+
+/* « ⋮ » d'une tuile : au survol, dans son coin. */
+.menu-box { position: relative; min-width: 0; }
+.menu-box > .tile { width: 100%; }
+.tile-more { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / .45); color: #fff; opacity: 0; transition: opacity .12s; }
+.tile-more .icon { width: 20px; height: 20px; }
+.menu-box:hover .tile-more, .tile-more:focus-visible { opacity: 1; }
+.tile-more:hover { background: rgb(0 0 0 / .7); }
+
+/* Comment trouver une vidéo. */
+.browser-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 24px 8px; text-align: center; }
+.browser-empty .icon { width: 40px; height: 40px; color: var(--amber); opacity: .85; margin-bottom: 4px; }
+.browser-empty p { max-width: 480px; }
+
+dialog .rename { display: flex; flex-direction: column; gap: 16px; }
+dialog .rename input { width: 100%; }
+
+/* Page qui n'a pas pu s'ouvrir. */
+.browser-problem { max-width: 720px; gap: 8px; border: 1px solid rgb(255 180 171 / .35); }
+.browser-problem h2 { color: var(--error); }
+.browser-problem .head { margin-top: 8px; }

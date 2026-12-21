@@ -8,7 +8,9 @@ license: GPL-3.0-only
 description: |
   Tivicast pour PC
   Partage les films de cet ordinateur avec l'appli Tivicast, pour les regarder sur la télé.
-depends: [libgtk-4-1, libwebkitgtk-6.0-4, xdg-utils]
+# Les modules GStreamer : sans eux, le navigateur ne lit pas les vidéos des sites dans la page (H.264, AAC, HLS, MSE ;
+# Arte, la plupart des sites). La télé, elle, n'en a pas besoin.
+depends: [libgtk-4-1, libwebkitgtk-6.0-4, xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav]
 recommends: [gnome-shell-extension-appindicator]
 contents:
   - { src: build/bin/tivicast-desktop, dst: /usr/lib/tivicast-desktop/tivicast-desktop, file_info: { mode: 0755 } }

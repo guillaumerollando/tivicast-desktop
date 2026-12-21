@@ -50,3 +50,33 @@ func TestNavigateur(t *testing.T) {
 		t.Fatal(code, b)
 	}
 }
+
+// Accueil du navigateur : sites proposés (ceux du téléphone), favoris avec logo et image, renommer, ne plus proposer ;
+// un logo n'est demandé que pour un site connu, jamais pour une adresse de ce PC.
+func TestAccueilNavigateur(t *testing.T) {
+	s, c, _ := start(t)
+	send(t, c, "POST", "/api/browser/favorites", `{"URL":"https://a.example/serie/episode-3","Title":"Série - Épisode 3","Icon":"https://a.example/i.png","Image":"http://127.0.0.1/x.png"}`)
+	if l := s.favorites(); len(l) != 1 || l[0].Icon != "https://a.example/i.png" || l[0].Image != "" {
+		t.Fatal(l)
+	}
+	send(t, c, "POST", "/api/browser/favorites", `{"URL":"https://a.example/serie/episode-3","Title":"Ma série","Rename":true}`)
+	if l := s.favorites(); len(l) != 1 || l[0].Title != "Ma série" || l[0].Icon == "" {
+		t.Fatal("renommer", l)
+	}
+	send(t, c, "POST", "/api/browser/dismiss", `{"Host":"arte.tv"}`)
+	code, b := send(t, c, "GET", "/api/browser/home", "")
+	if code != 200 || !strings.Contains(b, `"dismissed":["arte.tv"]`) || !strings.Contains(b, `"host":"archive.org"`) || !strings.Contains(b, "Ma série") {
+		t.Fatal(code, b)
+	}
+	for _, h := range []string{"localhost", "127.0.0.1", "a..b", "inconnu.example"} {
+		if code, _ := send(t, c, "GET", "/api/browser/icon/"+h, ""); code != 404 {
+			t.Error("logo", h, code)
+		}
+	}
+	if code, _ := send(t, c, "GET", "/api/browser/image?u=https://ailleurs.example/x.png", ""); code != 404 {
+		t.Error("image d'un inconnu", code)
+	}
+	if got := s.iconSources("a.example"); len(got) != 3 || got[0] != "https://a.example/i.png" {
+		t.Error(got)
+	}
+}

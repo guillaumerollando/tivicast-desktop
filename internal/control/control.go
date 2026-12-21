@@ -277,6 +277,7 @@ func (s *Server) handler() http.Handler {
 	s.channelRoutes(mux)
 	s.watchRoutes(mux, do)
 	s.browserRoutes(mux, do)
+	s.websiteRoutes(mux, do)
 	s.photoRoutes(mux, do)
 	mux.HandleFunc("GET /api/lang/{code}", func(w http.ResponseWriter, r *http.Request) {
 		b := lang.Raw(r.PathValue("code"))

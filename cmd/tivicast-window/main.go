@@ -33,13 +33,13 @@ func main() {
 	flag.Parse()
 
 	var win *application.WebviewWindow
-	nav := &browser{dir: dir}
+	nav := newBrowser(dir)
 	id := sha256.Sum256([]byte(dir))
 	app := application.New(application.Options{
 		Name:   "Tivicast",
 		Icon:   assets.Icon,
 		Assets: application.AssetOptions{Handler: handler(dir, func() application.Window { return win }, nav), Middleware: nav.guard, DisableLogging: true},
-		// Seule la barre du navigateur envoie des messages (voir browser.go).
+		// Seule la barre du navigateur envoie des messages ; guard ne sert ce qui agit qu'à la page de l'appli (browser.go).
 		RawMessageHandler: nav.message,
 		Linux:             application.LinuxOptions{ApplicationID: system.AppID, ProgramName: system.AppID},
 		Mac:               application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
@@ -55,10 +55,11 @@ func main() {
 		},
 	})
 	win = app.Window.NewWithOptions(framed(application.WebviewWindowOptions{
-		Title: "Tivicast", Width: 1180, Height: 780, MinWidth: 720, MinHeight: 560, URL: "/",
+		Title: "Tivicast", Width: 1180, Height: 780, MinWidth: 720, MinHeight: 560, URL: nav.app(""),
 		BackgroundColour:           application.NewRGB(0x0f, 0x11, 0x15),
 		DefaultContextMenuDisabled: true,
 	}))
+	nav.attach(win)
 	// Le programme qui partage s'est arrêté : la fenêtre n'a plus rien à montrer.
 	go func() {
 		c := control.Client(dir)
@@ -85,8 +86,8 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 	mux := http.NewServeMux()
 	files := http.FileServerFS(frontend.Files)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		// La page ne peut rien charger d'ailleurs, même si un nom de fichier contenait du code.
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'")
+		// La page ne peut rien charger d'ailleurs, même si un nom de fichier contenait du code, ni être mise dans un cadre.
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
 		files.ServeHTTP(w, r)
 	})
 	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: "tivicast"})
@@ -105,11 +106,14 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"path": p})
 	})
-	// Le navigateur, dans sa propre fenêtre : {"url": "…"}, vide pour la page de recherche.
+	// Le navigateur : la fenêtre va sur le site {"url": "…"} (browser.go).
 	mux.HandleFunc("POST /window/browser", func(w http.ResponseWriter, r *http.Request) {
 		var q struct{ URL string }
 		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&q)
-		nav.open(q.URL)
+		if !nav.open(q.URL) {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 	return mux

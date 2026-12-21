@@ -20,7 +20,7 @@ function texts(json, lang) {
 let S = null;          // dernier état reçu
 let T = null;         // phrases de la langue choisie
 let spoken = "";
-let view = "home";     // home, search, channels, folders, photos, sharing, pair, paired, settings
+let view = "home";     // home, search, channels, folders, photos, browser, sharing, pair, paired, settings
 let known = null;      // appareils connus à l'ouverture de l'écran « Relier »
 let newPhone = "";
 let drawn = "";
@@ -364,6 +364,7 @@ function render(force) {
   closeSheet();
   if (view === "channels") return renderChannels(force);
   if (view === "photos" && typeof renderPhotos === "function") return renderPhotos(force);
+  if (view === "browser" && typeof renderBrowser === "function") return renderBrowser(force);
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
   const { version, catalog, titles, channels, channelsKey, online, history, tvs, tv, tvSearching, cast, ...rest } = S;

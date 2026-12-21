@@ -34,6 +34,8 @@ type WebVideo struct {
 type Favorite struct {
 	URL   string `json:"url"`
 	Title string `json:"title"`
+	Icon  string `json:"icon,omitempty"`  // logo déclaré par la page
+	Image string `json:"image,omitempty"` // image de la page (affiche, vignette d'épisode)
 }
 
 var webRefused = &apierr.Error{Status: http.StatusBadRequest, Code: "adresse_refusee", Message: "Cette adresse ne peut pas être lue."}
@@ -82,26 +84,36 @@ func (s *Server) browserRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 	})
 	do("POST /api/browser/favorites", func(r *http.Request) error {
 		var q struct {
-			URL, Title string
-			Remove     bool
+			URL, Title, Icon, Image string
+			Remove, Rename          bool // Rename : seulement le nom change, le favori garde sa place
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil || webAddress(q.URL) == nil {
 			return apierr.BadRequest
 		}
 		favMu.Lock()
 		defer favMu.Unlock()
+		title := []rune(strings.TrimSpace(q.Title))
+		if len(title) > 120 {
+			title = title[:120]
+		}
 		list := []Favorite{}
 		for _, f := range s.favorites() {
 			if f.URL != q.URL {
 				list = append(list, f)
+			} else if q.Rename && len(title) > 0 {
+				f.Title = string(title)
+				list = append(list, f)
 			}
 		}
-		if !q.Remove {
-			title := []rune(strings.TrimSpace(q.Title))
-			if len(title) > 120 {
-				title = title[:120]
+		if !q.Remove && !q.Rename {
+			f := Favorite{URL: q.URL, Title: string(title)}
+			if webAddress(q.Icon) != nil && len(q.Icon) < 2048 {
+				f.Icon = q.Icon
 			}
-			list = append([]Favorite{{q.URL, string(title)}}, list...) // le dernier ajouté en premier
+			if webAddress(q.Image) != nil && len(q.Image) < 2048 {
+				f.Image = q.Image
+			}
+			list = append([]Favorite{f}, list...) // le dernier ajouté en premier
 		}
 		if len(list) > maxFavorites {
 			list = list[:maxFavorites]
