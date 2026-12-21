@@ -2,11 +2,13 @@ package system
 
 import (
 	"bufio"
+	"errors"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -119,7 +121,7 @@ func usual(mime string) string {
 }
 
 // PlayVideo ouvre une vidéo dans le lecteur choisi, ou à défaut dans un vrai lecteur vidéo. Rend son nom.
-func PlayVideo(id, file, mime string) (string, error) {
+func PlayVideo(id, file, mime string, p Play) (string, error) {
 	if id == SystemPlayer {
 		return "", OpenURL(file)
 	}
@@ -134,13 +136,11 @@ func PlayVideo(id, file, mime string) (string, error) {
 	if len(args) == 0 {
 		return "", ErrNoPlayer
 	}
-	c := exec.Command(args[0], args[1:]...)
-	c.Dir = filepath.Dir(file)
-	if err := c.Start(); err != nil {
-		return "", err
+	if strings.Contains(strings.ToLower(l.exec), "vlc") {
+		args = append(args, ownWindow...)
 	}
-	go func() { _ = c.Wait() }()
-	return l.Name, nil
+	at := startArgs(l.exec, p.Start)
+	return l.Name, start(append(args, at...), filepath.Dir(file), (&url.URL{Scheme: "file", Path: file}).String(), p, at != nil)
 }
 
 // command découpe la ligne « Exec » d'une application (norme XDG) et y met le fichier. Aucun shell n'est utilisé.
@@ -193,7 +193,7 @@ func fill(line, file, uri string) []string {
 }
 
 // PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
-func PlayStream(id, address string, headers map[string]string, relay Relay) (string, error) {
+func PlayStream(id, address string, headers map[string]string, relay Relay, p Play) (string, error) {
 	l, ok := choose(launchers(), id, "video/mp4", usual)
 	if !ok {
 		return "", ErrNoPlayer
@@ -215,28 +215,52 @@ func PlayStream(id, address string, headers map[string]string, relay Relay) (str
 	if len(args) == 0 {
 		return "", ErrNoPlayer
 	}
+	at := startArgs(l.exec, p.Start)
+	return l.Name, start(append(append(args, extra...), at...), "", address, p, at != nil)
+}
+
+// start lance un lecteur. Il remplace celui que Tivicast avait ouvert avant : pas deux sons à la fois.
+// uri : ce qu'il lit, pour le retrouver ; placed : il commence déjà au bon endroit.
+func start(args []string, dir, uri string, p Play, placed bool) error {
 	playing.Lock()
 	defer playing.Unlock()
-	if playing.old != nil { // une chaîne remplace la précédente : pas deux sons à la fois
-		_ = playing.old.Signal(syscall.SIGTERM)
+	if playing.old != nil {
+		stop(playing.old)
 	}
-	c := exec.Command(args[0], append(args[1:], extra...)...)
+	c := exec.Command(args[0], args[1:]...)
+	c.Dir = dir
 	if err := c.Start(); err != nil {
-		return "", err
+		return err
 	}
 	playing.old = c.Process
+	ended := make(chan struct{})
+	if p.Progress != nil {
+		go follow(c.Process.Pid, uri, p, placed, ended)
+	}
 	go func() {
 		_ = c.Wait()
+		close(ended)
 		playing.Lock()
 		defer playing.Unlock()
 		if playing.old == c.Process {
 			playing.old = nil
 		}
 	}()
-	return l.Name, nil
+	return nil
 }
 
-// playing : le lecteur ouvert pour la dernière chaîne, tant qu'il tourne.
+// stop ferme un lecteur. Un programme « snap » peut refuser le signal : son groupe de processus est alors arrêté par systemd.
+func stop(p *os.Process) {
+	if err := p.Signal(syscall.SIGTERM); !errors.Is(err, os.ErrPermission) {
+		return
+	}
+	b, _ := os.ReadFile("/proc/" + strconv.Itoa(p.Pid) + "/cgroup")
+	if unit := filepath.Base(strings.TrimSpace(string(b))); strings.HasPrefix(unit, "snap.") && strings.HasSuffix(unit, ".scope") {
+		_ = exec.Command("systemctl", "--user", "stop", unit).Run()
+	}
+}
+
+// playing : le dernier lecteur ouvert par Tivicast, tant qu'il tourne.
 var playing struct {
 	sync.Mutex
 	old *os.Process

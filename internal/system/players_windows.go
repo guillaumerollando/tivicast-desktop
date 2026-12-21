@@ -58,7 +58,7 @@ func Players() []Player {
 
 // PlayVideo ouvre une vidéo dans le lecteur choisi, sinon avec le programme par défaut si c'est un lecteur reconnu. Rend son
 // nom s'il est connu.
-func PlayVideo(id, file, _ string) (string, error) {
+func PlayVideo(id, file, _ string, play Play) (string, error) {
 	list := Players()
 	p, ok := find(list, id)
 	if !ok {
@@ -76,7 +76,13 @@ func PlayVideo(id, file, _ string) (string, error) {
 	if p.ID == SystemPlayer {
 		return "", OpenURL(file)
 	}
-	c := exec.Command(p.ID, file)
+	args := []string{file}
+	if p.Name == "VLC" {
+		args = append(args, ownWindow...)
+	}
+	args = append(args, startArgs(p.ID, play.Start)...)
+	args = append(args, followVLC(p.Name, play)...)
+	c := exec.Command(p.ID, args...)
 	if err := c.Start(); err != nil {
 		return "", err
 	}
@@ -85,7 +91,7 @@ func PlayVideo(id, file, _ string) (string, error) {
 }
 
 // PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
-func PlayStream(id, address string, headers map[string]string, relay Relay) (string, error) {
+func PlayStream(id, address string, headers map[string]string, relay Relay, play Play) (string, error) {
 	p, err := streamPlayer(Players(), id)
 	if err != nil {
 		return "", err
@@ -96,7 +102,8 @@ func PlayStream(id, address string, headers map[string]string, relay Relay) (str
 		}
 		headers = nil
 	}
-	c := exec.Command(p.ID, streamArgs(p.Name, address, headers)...)
+	args := append(streamArgs(p.Name, address, headers), startArgs(p.ID, play.Start)...)
+	c := exec.Command(p.ID, append(args, followVLC(p.Name, play)...)...)
 	if err := c.Start(); err != nil {
 		return "", err
 	}

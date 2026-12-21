@@ -9,11 +9,13 @@ import (
 	"io"
 	stdlog "log"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,10 +26,14 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/channels"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
+	"github.com/rollandostudio/tivicast-desktop/internal/history"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/netx"
+	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
+	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
+	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
 // Version du programme, remplacée à la compilation (-ldflags "-X …/engine.Version=1.2.3").
@@ -58,7 +64,13 @@ type Engine struct {
 	API     *api.Server
 	// Channels : les chaînes de télé envoyées par les téléphones.
 	Channels *channels.Store
-	Log      *slog.Logger
+	// Online : films d'abonnement, disques réseau et films libres. History : où l'on en est de chaque vidéo.
+	Online  *online.Store
+	History *history.Store
+	// Streams et Relay : ce qui vient d'Internet, servi aux télés de la maison.
+	Streams *tv.Streams
+	Relay   *relay.Relay
+	Log     *slog.Logger
 
 	APIPort, VideoPort int
 
@@ -87,20 +99,23 @@ func Start(o Options) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	e := &Engine{Config: cfg, Log: o.Log, changed: make(chan struct{}), stopSleep: func() {}}
+	e := &Engine{Streams: &tv.Streams{}, Relay: &relay.Relay{}, Config: cfg, Log: o.Log, changed: make(chan struct{}), stopSleep: func() {}}
 	e.Pairing = pairing.New(cfg, fingerprint)
 	e.Catalog = catalog.Open(o.Dir, o.Log)
 	e.Catalog.OnChange = e.Touch
 	e.Channels = channels.Open(filepath.Join(o.Dir, "chaines"), cfg.Get().Devices)
+	e.Online = online.Open(filepath.Join(o.Dir, "sources"), cfg.Get().Devices, o.Log)
+	e.Online.OnChange = e.Touch
+	e.History = history.Open(o.Dir)
 	e.Media = media.New(o.Log)
 	e.Media.OnPlaying = e.playing
 	e.Media.OnMissing = func() { e.Catalog.Verify(0) }
 
-	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Log: o.Log,
+	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History, Log: o.Log,
 		OnDevices: e.Touch, Forget: e.RemoveDevice}
 	e.opt, e.cert = o, cert
 	folders := cfg.Get().Folders
-	if len(folders) > 0 {
+	if len(folders) > 0 || len(cfg.Get().Devices) > 0 {
 		if err := e.listen(); err != nil {
 			return nil, err
 		}
@@ -112,7 +127,42 @@ func Start(o Options) (*Engine, error) {
 	return e, nil
 }
 
-// listen ouvre le partage sur le réseau. Rien n'est ouvert avant le choix du premier dossier : c'est à ce moment que
+// RelayPath : où répond Relay sur le port des vidéos.
+const RelayPath = "/h"
+
+// OwnDevice est le « téléphone » des liens que ce PC crée pour lui-même, quand il envoie une vidéo à une télé : une pause du
+// partage ne les coupe pas.
+const OwnDevice = "ce-pc"
+
+// VideoBase rend l'adresse du serveur de vidéos, en l'ouvrant s'il ne l'était pas (envoi à une télé sans rien partager).
+func (e *Engine) VideoBase(local string) (string, error) {
+	if err := e.listen(); err != nil {
+		return "", err
+	}
+	if local == "" {
+		return "", errors.New("pas de réseau local")
+	}
+	return "http://" + net.JoinHostPort(local, strconv.Itoa(e.VideoPort)), nil
+}
+
+// Watched note où l'on en est d'une vidéo, et prévient les téléphones.
+func (e *Engine) Watched(h history.Entry) {
+	e.History.Set(h)
+	e.Catalog.Hub.Publish(events.Event{Type: events.HistoryChanged})
+	e.Touch()
+}
+
+// StartPairing ouvre le partage au besoin, et affiche un code.
+func (e *Engine) StartPairing() error {
+	if err := e.listen(); err != nil {
+		return err
+	}
+	e.Pairing.Start()
+	e.Touch()
+	return nil
+}
+
+// listen ouvre le partage sur le réseau. Rien n'est ouvert avant le premier dossier, le premier téléphone ou la première télé : c'est à ce moment que
 // Windows pose sa question sur le pare-feu, et la fenêtre a pu l'expliquer avant.
 func (e *Engine) listen() error {
 	e.netMu.Lock()
@@ -149,7 +199,11 @@ func (e *Engine) listen() error {
 		MaxHeaderBytes: 16 << 10, ErrorLog: quiet,
 		TLSConfig: &tls.Config{Certificates: []tls.Certificate{e.cert}, MinVersion: tls.VersionTLS12, NextProtos: []string{"http/1.1"}}}
 	// Pas de délai d'écriture : une télé en pause garde sa connexion ouverte.
-	video := &http.Server{Handler: e.Media, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute,
+	mux := http.NewServeMux()
+	mux.Handle("/", e.Media)
+	mux.Handle("/s/", e.Streams)
+	mux.Handle(RelayPath+"/", http.StripPrefix(RelayPath, e.Relay))
+	video := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute,
 		MaxHeaderBytes: 16 << 10, ErrorLog: quiet}
 	e.servers = []*http.Server{commands, video}
 	go func() { e.ended("commandes", commands.ServeTLS(al, "", "")) }()
@@ -188,6 +242,7 @@ func (e *Engine) Close() {
 		}
 		e.awake.Release()
 		e.Catalog.Close()
+		e.History.Flush()
 		e.Log.Info("partage arrêté")
 	})
 }
@@ -331,6 +386,7 @@ func (e *Engine) RemoveDevice(id string) error {
 	e.Media.Revoke(func(g *media.Grant) bool { return g.Device == id })
 	e.API.Dismiss(id)
 	e.Channels.Remove(e.Config.Get().Devices)
+	e.Online.Remove(e.Config.Get().Devices)
 	e.Log.Info("appareil retiré", "appareil", id)
 	e.Touch()
 	return nil
@@ -347,7 +403,7 @@ func (e *Engine) SetPaused(on bool) error {
 	t := events.SharingResumed
 	if on {
 		t = events.SharingPaused
-		e.Media.Revoke(func(*media.Grant) bool { return true })
+		e.Media.Revoke(func(g *media.Grant) bool { return g.Device != OwnDevice })
 	}
 	e.Catalog.Hub.Publish(events.Event{Type: t})
 	e.Touch()

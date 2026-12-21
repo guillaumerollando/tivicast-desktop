@@ -1,0 +1,416 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
+	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
+	"github.com/rollandostudio/tivicast-desktop/internal/config"
+	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/history"
+	"github.com/rollandostudio/tivicast-desktop/internal/media"
+	"github.com/rollandostudio/tivicast-desktop/internal/nas"
+	"github.com/rollandostudio/tivicast-desktop/internal/online"
+	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
+	"github.com/rollandostudio/tivicast-desktop/internal/system"
+	"github.com/rollandostudio/tivicast-desktop/internal/titles"
+	"github.com/rollandostudio/tivicast-desktop/internal/tv"
+)
+
+var (
+	tvGone    = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_injoignable", Message: "La télé ne répond pas."}
+	tvRefused = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_refuse", Message: "La télé ne sait pas lire cette vidéo."}
+	nasGone   = &apierr.Error{Status: http.StatusBadGateway, Code: "source_injoignable", Message: "La source de cette vidéo ne répond pas."}
+	tvPage    = &apierr.Error{Status: http.StatusConflict, Code: "chaine_page", Message: "Cette chaîne n'existe que sur sa page web."}
+)
+
+// video est de quoi lire une vidéo, d'où qu'elle vienne.
+type video struct {
+	key, title, poster, mime string
+	root                     string // dossier partagé, pour un fichier de ce PC
+	item                     catalog.Item
+	src                      online.Source
+}
+
+const pcKey = "pc:"
+
+func (s *Server) find(ctx context.Context, id string) (video, error) {
+	e := s.Engine
+	it, root, err := e.Catalog.Find(id)
+	if err == nil {
+		g := titles.Parse(it.Path)
+		v := video{key: pcKey + it.ID, title: g.Title, mime: it.Mime, root: root, item: it}
+		if m, ok := s.titles.Known(g.Key); ok && m.ID != 0 {
+			v.title = m.Title
+			if m.Poster != "" {
+				v.poster = "https://image.tmdb.org/t/p/w342/" + m.Poster
+			}
+		}
+		if g.Series && g.Sure {
+			v.title += " " + episode(g)
+		}
+		f, _, err := safefs.Open(root, it.Path)
+		if err != nil {
+			return v, err
+		}
+		return v, f.Close()
+	}
+	if src, ok := e.Online.Source(ctx, id); ok {
+		return video{key: src.Key, title: src.Title, poster: src.Poster, mime: src.Mime, src: src}, nil
+	}
+	if strings.HasPrefix(id, "h") { // commencée sur le téléphone
+		for _, h := range e.History.All() {
+			if orphan(h) == id && e.Online.Owned(h.Key) {
+				m := tv.FileMime(h.Key, "")
+				return video{key: h.Key, title: h.Title, poster: h.Poster, mime: m, src: online.Source{URL: h.Key, Name: h.Title, Mime: m}}, nil
+			}
+		}
+	}
+	return video{}, err
+}
+
+func episode(g titles.Guess) string { return "S" + two(g.Season) + "E" + two(g.Episode) }
+func two(n int) string {
+	if n < 10 {
+		return "0" + string(rune('0'+n))
+	}
+	b, _ := json.Marshal(n)
+	return string(b)
+}
+
+func orphan(h history.Entry) string { return "h" + online.Hash(h.Key) }
+
+type watched struct {
+	Player string `json:"player,omitempty"`
+	TV     string `json:"tv,omitempty"`
+}
+
+// watch lit une vidéo sur la télé choisie, sinon dans un lecteur de ce PC, là où l'on s'était arrêté sauf restart.
+func (s *Server) watch(ctx context.Context, id string, restart bool) (watched, error) {
+	v, err := s.find(ctx, id)
+	if err != nil {
+		return watched{}, err
+	}
+	start := 0.0
+	if !restart {
+		start = s.Engine.History.Get(v.key).Resume()
+	}
+	s.mu.Lock()
+	s.names[v.key] = [2]string{v.title, v.poster}
+	s.mu.Unlock()
+	if t := s.Engine.Config.Get().TV; t.ID != "" {
+		return watched{TV: t.Name}, s.cast(ctx, t.ID, s.media(v, start))
+	}
+	play := system.Play{Start: start, Progress: func(pos, dur float64) { s.progress(v.key, pos, dur, false) }}
+	name := ""
+	player := s.Engine.Config.Get().Player
+	if v.root != "" {
+		open := s.Open
+		if open == nil {
+			open = system.PlayVideo
+		}
+		name, err = open(player, filepath.Join(v.root, filepath.FromSlash(v.item.Path)), v.mime, play)
+	} else {
+		address := v.src.URL
+		if v.src.Host != nil {
+			f, e := nas.Open(ctx, *v.src.Host, v.src.Path) // la vraie raison tout de suite, plutôt qu'un lecteur vide
+			if e != nil {
+				s.Engine.Log.Warn("disque réseau injoignable", "err", e)
+				return watched{}, nasGone
+			}
+			f.Close()
+			base, e := s.Engine.VideoBase("127.0.0.1")
+			if e != nil {
+				return watched{}, e
+			}
+			address = base + s.stream(v)
+		}
+		name, err = s.openStream(player, address, nil, play)
+	}
+	return watched{Player: name}, playerError(err)
+}
+
+func (s *Server) openStream(player, address string, headers map[string]string, p system.Play) (string, error) {
+	stream := s.Stream
+	if stream == nil {
+		stream = system.PlayStream
+	}
+	return stream(player, address, headers, s.relay.Open, p)
+}
+
+func playerError(err error) error {
+	if errors.Is(err, system.ErrNoPlayer) {
+		return noPlayer
+	} else if errors.Is(err, system.ErrChoose) {
+		return choosePlayer
+	}
+	return err
+}
+
+// stream sert une vidéo d'ailleurs par ce PC.
+func (s *Server) stream(v video) string {
+	if h := v.src.Host; h != nil {
+		return s.Engine.Streams.OpenFile(func(ctx context.Context) (io.ReadSeekCloser, error) { return nas.Open(ctx, *h, v.src.Path) }, v.src.Name)
+	}
+	return s.Engine.Streams.Open(v.src.URL, nil, false, v.src.Name)
+}
+
+// media prépare une vidéo pour la télé, avec ses sous-titres.
+func (s *Server) media(v video, start float64) tv.Media {
+	m := tv.Media{Key: v.key, Title: v.title, Poster: v.poster, Mime: v.mime, Start: start}
+	if v.root == "" {
+		m.Path = s.stream(v)
+		return m
+	}
+	for _, sub := range v.item.Subtitles {
+		if k := catalog.SubtitleMime(sub.Path); strings.HasPrefix(k, "text/srt") {
+			m.Subtitle = s.Engine.Media.Grant(&media.Grant{Root: v.root, Path: sub.Path, Mime: k, Device: engine.OwnDevice}).URLPath()
+			break
+		}
+	}
+	m.Path = s.Engine.Media.Grant(&media.Grant{Root: v.root, Path: v.item.Path, Mime: v.mime, Device: engine.OwnDevice, Video: true}).URLPath()
+	return m
+}
+
+func (s *Server) cast(ctx context.Context, id string, m tv.Media) error {
+	err := s.tv.Play(ctx, id, m)
+	switch {
+	case errors.Is(err, tv.ErrGone):
+		go s.tv.Search(true) // elle a pu changer d'adresse
+		return tvGone
+	case err != nil && ctx.Err() == nil:
+		return tvRefused
+	}
+	if d, ok := s.tv.Find(id); ok {
+		s.keepTV(d)
+	}
+	return nil
+}
+
+func (s *Server) keepTV(d tv.Device) {
+	t := config.TV{ID: d.ID, Name: d.Name, Location: d.Location, Cast: d.Cast}
+	if c := s.Engine.Config.Get(); c.TV.ID == t.ID && c.TV != t {
+		_ = s.Engine.Config.Update(func(c *config.Data) error { c.TV = t; return nil })
+	}
+}
+
+func (s *Server) progress(key string, pos, dur float64, done bool) {
+	s.mu.Lock()
+	n := s.names[key]
+	s.mu.Unlock()
+	e := history.Entry{Key: key, Pos: pos, Dur: dur, Done: done, Title: n[0], Poster: n[1]}
+	if old := s.Engine.History.Get(key); !done && old.Pos == pos && old.Dur == dur {
+		return
+	}
+	e.Done = e.Finished()
+	s.Engine.Watched(e)
+}
+
+// shownEntry : un relevé, pour la fenêtre. Orphan : une vidéo du téléphone que ce PC ne sait pas ranger.
+type shownEntry struct {
+	ID     string  `json:"id"`
+	Pos    float64 `json:"pos"`
+	Dur    float64 `json:"dur"`
+	Done   bool    `json:"done"`
+	Resume float64 `json:"resume"`
+	At     int64   `json:"at"`
+	Title  string  `json:"title,omitempty"`
+	Poster bool    `json:"poster,omitempty"`
+	Orphan bool    `json:"orphan,omitempty"`
+}
+
+func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
+	e := s.Engine
+	fail := func(w http.ResponseWriter, err error) {
+		if apierr.From(err) == apierr.Internal {
+			e.Log.Error("lecture impossible", "err", err)
+		}
+		apierr.Write(w, err)
+	}
+	mux.HandleFunc("POST /api/watch/{id}", func(w http.ResponseWriter, r *http.Request) {
+		out, err := s.watch(r.Context(), r.PathValue("id"), r.URL.Query().Has("restart"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		answer(w, out)
+	})
+	mux.HandleFunc("POST /api/channels/{id}/watch", func(w http.ResponseWriter, r *http.Request) {
+		out, err := s.watchChannel(r.Context(), r.PathValue("id"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		answer(w, out)
+	})
+	mux.HandleFunc("GET /api/history", func(w http.ResponseWriter, _ *http.Request) {
+		out := []shownEntry{}
+		for _, h := range e.History.All() {
+			x := shownEntry{Pos: h.Pos, Dur: h.Dur, Done: h.Finished(), Resume: h.Resume(), At: h.At, Title: h.Title, Poster: h.Poster != ""}
+			if id, ok := strings.CutPrefix(h.Key, pcKey); ok {
+				x.ID = id
+			} else if id, ok := e.Online.ByKey(h.Key); ok {
+				x.ID = id
+			} else if h.Title != "" && e.Online.Owned(h.Key) {
+				x.ID, x.Orphan = orphan(h), true
+			} else {
+				continue
+			}
+			out = append(out, x)
+		}
+		answer(w, out)
+	})
+	do("POST /api/seen", func(r *http.Request) error {
+		var q struct {
+			IDs  []string
+			Done bool
+		}
+		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.IDs) > 2000 {
+			return apierr.BadRequest
+		}
+		for _, id := range q.IDs {
+			key := ""
+			if it, _, err := e.Catalog.Find(id); err == nil {
+				key = pcKey + it.ID
+			} else if src, ok := e.Online.Source(r.Context(), id); ok {
+				key = src.Key
+			} else {
+				for _, h := range e.History.All() {
+					if orphan(h) == id {
+						key = h.Key
+					}
+				}
+			}
+			if key == "" {
+				continue
+			}
+			h := e.History.Get(key)
+			h.Key, h.Done = key, q.Done
+			if !q.Done {
+				h.Pos = 0
+			}
+			e.Watched(h)
+		}
+		return nil
+	})
+	// Films d'abonnement, films libres et disques réseau.
+	mux.HandleFunc("GET /api/online", func(w http.ResponseWriter, _ *http.Request) {
+		list, files, folders := e.Online.All()
+		s.askOnline()
+		rev, loading := e.Online.Rev()
+		answer(w, map[string]any{"rev": rev, "loading": loading, "titles": list, "files": files, "folders": folders})
+	})
+	mux.HandleFunc("GET /api/online/{id}", func(w http.ResponseWriter, r *http.Request) {
+		i, ok := e.Online.Info(r.Context(), r.PathValue("id"))
+		if !ok {
+			apierr.Write(w, apierr.NotFound)
+			return
+		}
+		out := struct {
+			titles.Detail
+			Parts []online.Episode `json:"parts,omitempty"`
+		}{Parts: i.Episodes}
+		series := i.Type == "show"
+		id := i.TMDB
+		if id == 0 {
+			g := titles.Guess{Title: i.Title.Title, Year: i.Year, Series: series, Key: "?" + i.ID}
+			if i.Guess != nil {
+				g = *i.Guess
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+			if m, err := s.titles.Lookup(ctx, s.lang(), g); err == nil {
+				id = m.ID
+			}
+			cancel()
+		}
+		if id != 0 {
+			if d, err := s.titles.Detail(r.Context(), s.lang(), series, id); err == nil {
+				out.Detail = d
+			}
+		}
+		if out.Overview == "" {
+			out.Overview = i.Plot
+		}
+		if out.Runtime == 0 {
+			out.Runtime = i.Minutes
+		}
+		if out.Rating == 0 {
+			out.Rating = i.Rating
+		}
+		answer(w, out)
+	})
+	image := func(w http.ResponseWriter, r *http.Request, file string, err error) {
+		var b []byte
+		if err == nil {
+			b, err = os.ReadFile(file)
+		}
+		if err != nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "max-age=604800")
+		_, _ = w.Write(b)
+	}
+	mux.HandleFunc("GET /api/online/{id}/poster", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if strings.HasPrefix(id, "h") {
+			for _, h := range e.History.All() {
+				if orphan(h) == id {
+					file, err := e.Online.Cover(r.Context(), h.Poster)
+					image(w, r, file, err)
+					return
+				}
+			}
+		}
+		file, err := e.Online.Poster(r.Context(), id)
+		image(w, r, file, err)
+	})
+	// La télé.
+	do("POST /api/tv/search", func(*http.Request) error { s.tv.Search(true); return nil })
+	do("POST /api/tv", func(r *http.Request) error {
+		var q struct{ ID string }
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		t := config.TV{}
+		if q.ID != "" {
+			d, ok := s.tv.Find(q.ID)
+			if !ok {
+				return apierr.NotFound
+			}
+			t = config.TV{ID: d.ID, Name: d.Name, Location: d.Location, Cast: d.Cast}
+		}
+		if err := e.Config.Update(func(c *config.Data) error { c.TV = t; return nil }); err != nil {
+			return err
+		}
+		e.Touch()
+		return nil
+	})
+	do("POST /api/cast/{what}", func(r *http.Request) error {
+		var q struct{ Value float64 }
+		_ = json.NewDecoder(r.Body).Decode(&q)
+		switch what := r.PathValue("what"); what {
+		case "toggle", "stop", "seek", "volume":
+			if s.tv.Order(r.Context(), what, q.Value) != nil && what != "stop" {
+				return tvGone
+			}
+			return nil
+		}
+		return apierr.NotFound
+	})
+}
+
+// askOnline demande à TMDB les affiches des films libres et des disques réseau.
+func (s *Server) askOnline() {
+	files, free := s.Engine.Online.Guesses()
+	s.titles.Also(s.lang(), append(files, free...))
+}

@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -25,6 +26,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/thumbs"
 	"github.com/rollandostudio/tivicast-desktop/internal/titles"
+	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
 const site = "https://rollandostudio.com"
@@ -43,9 +45,9 @@ type Server struct {
 	Quit func()
 	Tray func() bool
 	// Open ouvre une vidéo dans un lecteur et rend son nom ; system.PlayVideo si rien n'est donné.
-	Open func(player, file, mime string) (string, error)
+	Open func(player, file, mime string, p system.Play) (string, error)
 	// Stream ouvre une chaîne dans un lecteur, Browse une page dans le navigateur ; ceux de system si rien n'est donné.
-	Stream func(player, address string, headers map[string]string, relay system.Relay) (string, error)
+	Stream func(player, address string, headers map[string]string, relay system.Relay, p system.Play) (string, error)
 	Browse func(address string) error
 	// Reveal montre un fichier ou un dossier ; system.Reveal si rien n'est donné.
 	Reveal func(path string, dir bool) error
@@ -56,6 +58,9 @@ type Server struct {
 	thumbs   *thumbs.Store
 	titles   *titles.Store
 	relay    relay.Relay
+	tv       *tv.Manager
+	mu       sync.Mutex
+	names    map[string][2]string // titre et affiche des vidéos lancées
 }
 
 // socket : le dossier de session s'il existe (Linux), sinon le dossier de données. Les deux sont réservés à l'utilisateur.
@@ -107,6 +112,12 @@ func (s *Server) Serve(dir string) error {
 	s.titles.Enabled = func() bool { return !s.Engine.Config.Get().NoTitles }
 	s.titles.OnChange = s.Engine.Touch
 	go s.titles.Prune()
+	go s.Engine.Online.Prune()
+	s.names = map[string][2]string{}
+	s.tv = &tv.Manager{Log: s.Engine.Log, Base: s.Engine.VideoBase, OnChange: s.Engine.Touch, OnProgress: s.progress}
+	if t := s.Engine.Config.Get().TV; t.ID != "" {
+		s.tv.Known(tv.Device{ID: t.ID, Name: t.Name, Location: t.Location, Cast: t.Cast})
+	}
 	s.srv = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = s.srv.Serve(l) }()
 	return nil
@@ -155,7 +166,7 @@ func (s *Server) handler() http.Handler {
 	})
 	do("DELETE /api/folders/{id}", func(r *http.Request) error { return e.RemoveFolder(r.PathValue("id")) })
 	do("DELETE /api/devices/{id}", func(r *http.Request) error { return e.RemoveDevice(r.PathValue("id")) })
-	do("POST /api/pairing", func(*http.Request) error { e.Pairing.Start(); e.Touch(); return nil })
+	do("POST /api/pairing", func(*http.Request) error { return e.StartPairing() })
 	do("DELETE /api/pairing", func(*http.Request) error { e.Pairing.Stop(); e.Touch(); return nil })
 	do("POST /api/pause", func(*http.Request) error { return e.SetPaused(true) })
 	do("POST /api/resume", func(*http.Request) error { return e.SetPaused(false) })
@@ -253,6 +264,7 @@ func (s *Server) handler() http.Handler {
 	})
 	s.titleRoutes(mux, do)
 	s.channelRoutes(mux)
+	s.watchRoutes(mux, do)
 	mux.HandleFunc("GET /api/lang/{code}", func(w http.ResponseWriter, r *http.Request) {
 		b := lang.Raw(r.PathValue("code"))
 		if b == nil {
@@ -268,18 +280,6 @@ func (s *Server) handler() http.Handler {
 			Current string          `json:"current"`
 			Players []system.Player `json:"players"`
 		}{e.Config.Get().Player, system.Players()})
-	})
-	// Lire une vidéo sur ce PC, avec un vrai lecteur vidéo.
-	mux.HandleFunc("POST /api/watch/{id}", func(w http.ResponseWriter, r *http.Request) {
-		name, err := s.watch(r.PathValue("id"))
-		if err != nil {
-			if apierr.From(err) == apierr.Internal {
-				e.Log.Error("lecture impossible", "err", err)
-			}
-			apierr.Write(w, err)
-			return
-		}
-		answer(w, map[string]string{"player": name})
 	})
 	// Montrer une vidéo ou un dossier dans le gestionnaire de fichiers. Tivicast lui-même ne touche jamais aux fichiers.
 	do("POST /api/reveal", func(r *http.Request) error {
@@ -346,29 +346,6 @@ func (s *Server) firstAutostart() error {
 	}
 	defer s.Engine.Touch()
 	return s.Engine.Config.Update(func(c *config.Data) error { c.AutostartSet = true; return nil })
-}
-
-func (s *Server) watch(id string) (string, error) {
-	it, root, err := s.Engine.Catalog.Find(id)
-	if err != nil {
-		return "", err
-	}
-	f, _, err := safefs.Open(root, it.Path)
-	if err != nil {
-		return "", err
-	}
-	f.Close()
-	open := s.Open
-	if open == nil {
-		open = system.PlayVideo
-	}
-	name, err := open(s.Engine.Config.Get().Player, filepath.Join(root, filepath.FromSlash(it.Path)), it.Mime)
-	if errors.Is(err, system.ErrNoPlayer) {
-		err = noPlayer
-	} else if errors.Is(err, system.ErrChoose) {
-		err = choosePlayer
-	}
-	return name, err
 }
 
 // keep garde les fiches et les images de toute la collection pour qu'elle marche sans Internet, et efface celles des

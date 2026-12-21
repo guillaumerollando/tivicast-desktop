@@ -19,6 +19,7 @@ const (
 	SharingPaused     = "sharing_paused"
 	SharingResumed    = "sharing_resumed"
 	DeviceRemoved     = "device_removed"
+	HistoryChanged    = "history_changed"
 	PCSleeping        = "pc_sleeping"
 	PCStopping        = "pc_stopping"
 )

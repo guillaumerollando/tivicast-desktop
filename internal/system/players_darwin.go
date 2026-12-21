@@ -32,7 +32,7 @@ func Players() []Player {
 
 // PlayVideo ouvre une vidéo dans le lecteur choisi, sinon avec l'application par défaut si c'est un lecteur reconnu. Rend
 // son nom s'il est connu.
-func PlayVideo(id, file, mime string) (string, error) {
+func PlayVideo(id, file, mime string, play Play) (string, error) {
 	list := Players()
 	p, ok := find(list, id)
 	if !ok {
@@ -50,11 +50,11 @@ func PlayVideo(id, file, mime string) (string, error) {
 	if p.ID == SystemPlayer {
 		return "", OpenURL(file)
 	}
-	return p.Name, exec.Command("/usr/bin/open", "-a", p.ID, file).Run()
+	return p.Name, open(p, file, play)
 }
 
 // PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
-func PlayStream(id, address string, headers map[string]string, relay Relay) (string, error) {
+func PlayStream(id, address string, headers map[string]string, relay Relay, play Play) (string, error) {
 	p, err := streamPlayer(Players(), id)
 	if err != nil {
 		return "", err
@@ -64,5 +64,13 @@ func PlayStream(id, address string, headers map[string]string, relay Relay) (str
 			return "", err
 		}
 	}
-	return p.Name, exec.Command("/usr/bin/open", "-a", p.ID, address).Run()
+	return p.Name, open(p, address, play)
+}
+
+func open(p Player, what string, play Play) error {
+	args := []string{"-a", p.ID, what}
+	if at := startArgs(p.Name, play.Start); at != nil { // les options ne passent qu'à une fenêtre neuve
+		args = append([]string{"-n"}, append(append(args, "--args"), at...)...)
+	}
+	return exec.Command("/usr/bin/open", args...).Run()
 }

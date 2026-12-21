@@ -13,7 +13,9 @@
 ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--line) content-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
-body { overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(1100px 420px at 0 0, #1b3a36 0, transparent 70%) fixed, var(--bg); color: var(--text); cursor: default; user-select: none; }
+body { overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--text); cursor: default; user-select: none; }
+/* Le halo est une image à part : le défilement n'a pas à le redessiner. */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: 420px; z-index: -1; pointer-events: none; background: radial-gradient(1100px 420px at 0 0, #1b3a36 0, transparent 70%); }
 h1, h2, p { margin: 0; }
 h1 { font: 800 24px/1.2 "Inter Display"; letter-spacing: -.02em; }
 h1 span { color: var(--amber); }

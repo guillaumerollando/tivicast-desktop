@@ -16,6 +16,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/system"
 )
 
 func start(t *testing.T) (*Server, *http.Client, string) {
@@ -115,7 +116,7 @@ func TestFenetre(t *testing.T) {
 func TestCollection(t *testing.T) {
 	s, c, _ := start(t)
 	var opened string
-	s.Open = func(_, f, _ string) (string, error) { opened = f; return "VLC", nil }
+	s.Open = func(_, f, _ string, _ system.Play) (string, error) { opened = f; return "VLC", nil }
 	films := t.TempDir()
 	film := filepath.Join(films, "Un film.mkv")
 	if err := os.WriteFile(film, []byte("pas une vraie vidéo"), 0o644); err != nil {

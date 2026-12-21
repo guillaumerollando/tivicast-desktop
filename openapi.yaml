@@ -133,6 +133,32 @@ paths:
       responses:
         "204": { description: Liste enregistrée. }
         default: { $ref: "#/components/responses/Erreur" }
+  /v1/library:
+    get:
+      summary: Quelles sources de ce téléphone le PC a déjà
+      responses:
+        "200": { description: "Leur `hash`, vide s'il n'en a pas.", content: { application/json: { schema: { type: object, required: [hash], properties: { hash: { type: string } } } } } }
+        default: { $ref: "#/components/responses/Erreur" }
+    put:
+      summary: Envoyer les abonnements et les disques réseau du téléphone
+      description: |
+        Remplace ce que ce téléphone avait donné (32 Mo au plus). À n'envoyer que si `features` contient `library` et si le
+        `hash` a changé. Le PC lit lui-même les catalogues d'abonnement. Il efface tout quand le téléphone est retiré. Les
+        identifiants ne sont jamais écrits dans le journal ni montrés.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Library" } } } }
+      responses:
+        "204": { description: Sources enregistrées. }
+        default: { $ref: "#/components/responses/Erreur" }
+  /v1/history:
+    post:
+      summary: Mettre en commun où l'on en est de chaque vidéo
+      description: |
+        Le téléphone envoie ses relevés ; le PC répond par ceux qui sont plus récents chez lui. Par vidéo, le plus récent
+        gagne. À refaire à la liaison, après une lecture, et à l'événement `history_changed`.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/History" } } } }
+      responses:
+        "200": { description: Relevés plus récents sur le PC., content: { application/json: { schema: { $ref: "#/components/schemas/History" } } } }
+        default: { $ref: "#/components/responses/Erreur" }
   /v1/events:
     get:
       operationId: events
@@ -187,7 +213,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history] }
     PairRequest:
       type: object
       required: [name]
@@ -265,6 +291,48 @@ components:
               page: { type: string, description: "Chaîne d'un site : sa page, ouverte dans le navigateur du PC." }
               fav: { type: boolean }
               headers: { type: object, additionalProperties: { type: string }, description: "`User-Agent` et `Referer` seulement." }
+    Library:
+      type: object
+      required: [hash]
+      properties:
+        hash: { type: string, maxLength: 128 }
+        accounts:
+          type: array
+          description: Abonnements à la norme Xtream.
+          items: { type: object, required: [base, user, pass], properties: { name: { type: string }, base: { type: string }, user: { type: string }, pass: { type: string } } }
+        hosts:
+          type: array
+          description: Ordinateurs et NAS (partage SMB).
+          items: { type: object, required: [host, name], properties: { host: { type: string }, port: { type: integer }, name: { type: string }, user: { type: string }, pass: { type: string }, domain: { type: string } } }
+        files:
+          type: array
+          items:
+            type: object
+            required: [key, host, path]
+            properties:
+              key: { type: string, description: Celle de l'historique. }
+              host: { type: integer, description: Rang dans `hosts`. }
+              path: { type: string, description: "« partage/dossier/film.mkv »." }
+              url: { type: string, description: Adresse HTTP si l'appareil la donne lui-même. }
+              modified: { type: integer, format: int64 }
+              size: { type: integer, format: int64 }
+    History:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            type: object
+            required: [key, pos, dur, at]
+            properties:
+              key: { type: string, description: "`pc:<id>` pour une vidéo du catalogue, `smb:<hôte>/<chemin>` pour un disque réseau, sinon l'adresse." }
+              pos: { type: number, description: Secondes. }
+              dur: { type: number }
+              done: { type: boolean, description: Vue. }
+              at: { type: integer, format: int64, description: Quand, en millisecondes. }
+              title: { type: string }
+              poster: { type: string }
     PlayReply:
       type: object
       required: [url, mime, size, expires, subtitles]
@@ -297,6 +365,7 @@ components:
             - sharing_paused     # liens et lectures coupés
             - sharing_resumed
             - device_removed     # ce téléphone n'est plus relié
+            - history_changed    # où l'on en est des vidéos : refaire l'échange de /v1/history
             - pc_sleeping
             - pc_stopping
         time: { type: integer, format: int64 }

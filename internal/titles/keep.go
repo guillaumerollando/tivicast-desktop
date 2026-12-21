@@ -75,7 +75,7 @@ func (s *Store) forget() map[string]title {
 	for k, t := range s.index {
 		files := s.owned[k]
 		if len(files) == 0 {
-			if !t.Fixed {
+			if !t.Fixed && !s.extra[k] {
 				delete(s.index, k)
 				gone = true
 			}
@@ -111,6 +111,13 @@ func (s *Store) clean(lang string, list map[string]title, age time.Duration) {
 	for _, t := range list {
 		keep[t.Poster], keep[t.Backdrop] = true, true
 	}
+	s.mu.Lock()
+	for k := range s.extra {
+		if t := s.index[k]; t != nil {
+			keep[t.Poster], keep[t.Backdrop] = true, true
+		}
+	}
+	s.mu.Unlock()
 	dir := filepath.Join(s.dir, lang)
 	files, _ := os.ReadDir(dir)
 	for _, f := range files {

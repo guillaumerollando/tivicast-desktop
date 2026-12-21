@@ -23,7 +23,9 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/channels"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
+	"github.com/rollandostudio/tivicast-desktop/internal/history"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
+	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
 )
 
@@ -47,6 +49,8 @@ type Server struct {
 	Pairing   *pairing.Pairing
 	Media     *media.Server
 	Channels  *channels.Store
+	Online    *online.Store
+	History   *history.Store
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -76,6 +80,9 @@ var Routes = []Route{
 	{Method: "POST", Path: "/v1/play", handle: (*Server).play},
 	{Method: "GET", Path: "/v1/channels", handle: (*Server).channelsHash},
 	{Method: "PUT", Path: "/v1/channels", list: true, handle: (*Server).putChannels},
+	{Method: "GET", Path: "/v1/library", handle: (*Server).libraryHash},
+	{Method: "PUT", Path: "/v1/library", list: true, handle: (*Server).putLibrary},
+	{Method: "POST", Path: "/v1/history", list: true, handle: (*Server).history},
 	{Method: "GET", Path: "/v1/events", paused: true, handle: (*Server).events},
 }
 
@@ -164,7 +171,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history"}})
 }
 
 type pairReply struct {
@@ -284,6 +291,43 @@ func (s *Server) putChannels(w http.ResponseWriter, r *http.Request, d config.De
 	s.OnDevices()
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// libraryHash et putLibrary : les abonnements et les disques réseau du téléphone.
+func (s *Server) libraryHash(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	return reply(w, r, channelsReply{s.Online.Hash(d.ID)})
+}
+
+func (s *Server) putLibrary(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	var l online.List
+	if err := read(r, &l); err != nil {
+		return err
+	}
+	if err := s.Online.Put(d.ID, l, s.Config.Get().Devices); err != nil {
+		return apierr.BadRequest
+	}
+	s.Log.Info("sources reçues", "appareil", d.ID, "abonnements", len(l.Accounts), "vidéos", len(l.Files))
+	s.OnDevices()
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+type historyList struct {
+	Entries []history.Entry `json:"entries"`
+}
+
+// history échange les relevés : le téléphone envoie les siens et reçoit ceux qui sont plus récents ici.
+func (s *Server) history(w http.ResponseWriter, r *http.Request, _ config.Device) error {
+	var q historyList
+	if err := read(r, &q); err != nil {
+		return err
+	}
+	newer, changed := s.History.Merge(q.Entries)
+	if changed {
+		s.Catalog.Hub.Publish(events.Event{Type: events.HistoryChanged})
+		s.OnDevices()
+	}
+	return reply(w, r, historyList{newer})
 }
 
 // Connected dit si un appareil est à l'écoute (appli à l'écran).

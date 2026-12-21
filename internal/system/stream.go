@@ -1,6 +1,9 @@
 package system
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // streamArgs : comment donner à ce lecteur l'adresse d'une chaîne, et ce que son serveur attend (certaines chaînes refusent un
 // lecteur inconnu). L'adresse a déjà été vérifiée : elle commence par http, rtsp, udp…
@@ -32,7 +35,11 @@ type Relay func(address string, headers map[string]string, best bool) (string, e
 // contient passent. Il faut une fenêtre à lui : un VLC déjà ouvert ignorerait ce réglage.
 func snapVLC(player string) bool { return strings.Contains(strings.ToLower(player), "/snap/bin/vlc") }
 
-var snapArgs = []string{":demux=avformat", "--no-one-instance", "--no-one-instance-when-started-from-file"}
+var snapArgs = append([]string{":demux=avformat"}, ownWindow...)
+
+// ownWindow : un VLC rien que pour cette vidéo. Sinon elle part vers n'importe quel VLC déjà lancé, même caché ou bloqué, et
+// rien ne s'ouvre à l'écran.
+var ownWindow = []string{"--no-one-instance", "--no-one-instance-when-started-from-file"}
 
 // needsRelay : ce lecteur ne peut pas ouvrir lui-même cette chaîne.
 func needsRelay(player, address string, headers map[string]string) bool {
@@ -56,4 +63,31 @@ func streamPlayer(list []Player, id string) (Player, error) {
 		}
 	}
 	return Player{}, ErrNoPlayer
+}
+
+// Play : où commencer (en secondes), et qui prévenir de l'endroit où l'on en est, si le lecteur sait le dire.
+type Play struct {
+	Start    float64
+	Progress func(pos, dur float64)
+}
+
+// startArgs : comment demander à ce lecteur de commencer plus loin. Rien si on ne sait pas.
+func startArgs(player string, sec float64) []string {
+	if sec < 1 {
+		return nil
+	}
+	n := strconv.Itoa(int(sec))
+	switch p := strings.ToLower(player); {
+	case strings.Contains(p, "vlc"):
+		return []string{"--start-time=" + n}
+	case strings.Contains(p, "celluloid"):
+		return []string{"--mpv-start=" + n}
+	case strings.Contains(p, "mpv"):
+		return []string{"--start=" + n}
+	case strings.Contains(p, "mpc-hc"), strings.Contains(p, "mpc-be"):
+		return []string{"/start", n + "000"}
+	case strings.Contains(p, "potplayer"):
+		return []string{"/seek=" + n}
+	}
+	return nil
 }

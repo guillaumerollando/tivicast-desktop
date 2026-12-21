@@ -2,14 +2,18 @@ package control
 
 import (
 	"context"
-	"errors"
 	"net/http"
+	"net/url"
 	"os"
+	"regexp"
+	"strings"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/channels"
+	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
+	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
 var channelDown = &apierr.Error{Status: http.StatusBadGateway, Code: "chaine_muette", Message: "Le serveur de cette chaîne ne répond pas."}
@@ -49,41 +53,47 @@ func (s *Server) channelRoutes(mux *http.ServeMux) {
 		h.Set("Cache-Control", "max-age=604800")
 		_, _ = w.Write(b)
 	})
-	mux.HandleFunc("POST /api/channels/{id}/watch", func(w http.ResponseWriter, r *http.Request) {
-		name, err := s.watchChannel(r.Context(), r.PathValue("id"))
-		if err != nil {
-			if apierr.From(err) == apierr.Internal {
-				s.Engine.Log.Error("chaîne impossible à ouvrir", "err", err)
-			}
-			apierr.Write(w, err)
-			return
-		}
-		answer(w, map[string]string{"player": name})
-	})
 }
 
-func (s *Server) watchChannel(ctx context.Context, id string) (string, error) {
+// watchChannel ouvre une chaîne sur la télé choisie, sinon sur ce PC.
+func (s *Server) watchChannel(ctx context.Context, id string) (watched, error) {
 	c, ok := s.Engine.Channels.Find(id)
 	if !ok {
-		return "", apierr.NotFound
+		return watched{}, apierr.NotFound
 	}
+	e := s.Engine
+	t := e.Config.Get().TV
 	if c.Page != "" { // chaîne d'un site : l'adresse de son flux ne marche qu'un moment, sa page toujours
+		if t.ID != "" {
+			return watched{}, tvPage
+		}
 		browse := s.Browse
 		if browse == nil {
 			browse = system.OpenURL
 		}
-		return "", browse(c.Page)
+		return watched{}, browse(c.Page)
 	}
 	if !relay.Alive(ctx, c.URL, c.Headers) {
-		return "", channelDown
+		return watched{}, channelDown
 	}
-	stream := s.Stream
-	if stream == nil {
-		stream = system.PlayStream
+	if t.ID == "" {
+		name, err := s.openStream(e.Config.Get().Player, c.URL, c.Headers, system.Play{})
+		return watched{Player: name}, playerError(err)
 	}
-	name, err := stream(s.Engine.Config.Get().Player, c.URL, c.Headers, s.relay.Open)
-	if errors.Is(err, system.ErrNoPlayer) {
-		err = noPlayer
+	if !strings.HasPrefix(c.URL, "http") {
+		return watched{}, tvRefused
 	}
-	return name, err
+	m := tv.Media{Key: id, Title: c.Name, Poster: c.Logo, Mime: "video/mp2t", Live: true, Path: e.Streams.Open(c.URL, c.Headers, true, "direct.ts")}
+	hls := c.URL
+	if m := xtreamLive.FindStringSubmatch(hls); m != nil { // même chaîne, dans le seul format de direct que Google Cast lit
+		hls = m[1] + "live/" + m[2] + ".m3u8"
+	}
+	if u, err := url.Parse(hls); err == nil && strings.Contains(u.Path, ".m3u8") {
+		if m.HLS, err = e.Relay.OpenAt(engine.RelayPath, hls, c.Headers); err != nil {
+			return watched{}, err
+		}
+	}
+	return watched{TV: t.Name}, s.cast(ctx, t.ID, m)
 }
+
+var xtreamLive = regexp.MustCompile(`^(https?://[^/]+/)(?:live/)?([^/]+/[^/]+/\d+)(?:\.ts)?$`)

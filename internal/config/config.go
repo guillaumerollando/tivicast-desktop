@@ -33,6 +33,14 @@ type Device struct {
 	LastSeen  int64  `json:"lastSeen"`
 }
 
+// TV est une télé de la maison. Location et Cast disent où la joindre (DLNA, Google Cast).
+type TV struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Location string `json:"location,omitempty"`
+	Cast     string `json:"cast,omitempty"`
+}
+
 // Data est le contenu de config.json.
 type Data struct {
 	PCID      string   `json:"pcId"`
@@ -49,6 +57,10 @@ type Data struct {
 	NoTitles bool `json:"noTitles,omitempty"`
 	// Player : le lecteur vidéo choisi. Vide : Tivicast en trouve un.
 	Player string `json:"player,omitempty"`
+	// TV : la télé choisie dans la fenêtre. Vide : les vidéos se lisent sur ce PC.
+	TV TV `json:"tv,omitzero"`
+	// SlowDraw : la carte graphique de ce PC ne sait pas dessiner la fenêtre, le processeur s'en charge (Linux).
+	SlowDraw bool `json:"slowDraw,omitempty"`
 }
 
 // Store garde la configuration et l'écrit à chaque changement.

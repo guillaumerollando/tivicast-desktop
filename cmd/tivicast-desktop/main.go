@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"sync"
 	"syscall"
+	"time"
 
 	"fyne.io/systray"
 
@@ -124,7 +125,7 @@ func tray(e *engine.Engine, w *window, srv *control.Server, quit func()) {
 			t := func(key string, v ...string) string { return lang.Text(code, key, v...) }
 			line, icon, action := t("ready"), assets.Tray, t("pause")
 			switch {
-			case len(c.Folders) == 0:
+			case len(c.Folders) == 0 && len(c.Devices) == 0:
 				line = t("setup")
 			case c.Paused:
 				line, icon, action = t("paused"), assets.TrayPaused, t("resume")
@@ -147,12 +148,10 @@ func tray(e *engine.Engine, w *window, srv *control.Server, quit func()) {
 				pause.SetTitle(action)
 				settings.SetTitle(t("settings"))
 				stop.SetTitle(t("quit"))
-				for _, i := range []*systray.MenuItem{pair, pause} {
-					if len(c.Folders) == 0 {
-						i.Disable()
-					} else {
-						i.Enable()
-					}
+				if len(c.Folders) == 0 && len(c.Devices) == 0 {
+					pause.Disable()
+				} else {
+					pause.Enable()
 				}
 			}
 			<-changed
@@ -167,8 +166,9 @@ func tray(e *engine.Engine, w *window, srv *control.Server, quit func()) {
 				srv.AskSettings()
 				w.show()
 			case <-pair.ClickedCh:
-				e.Pairing.Start()
-				e.Touch()
+				if err := e.StartPairing(); err != nil {
+					e.Log.Error("relier un téléphone : échec", "err", err)
+				}
 				w.show()
 			case <-pause.ClickedCh:
 				if err := e.SetPaused(!e.Config.Get().Paused); err != nil {
@@ -188,6 +188,23 @@ type window struct {
 	engine *engine.Engine
 	mu     sync.Mutex
 	cmd    *exec.Cmd
+	closed bool
+}
+
+// drawing choisit qui dessine la fenêtre sous Linux. Avec une carte NVIDIA, Wails confie tout au processeur, par peur d'une
+// ancienne panne : le défilement tombe alors à 26 images par seconde en grande fenêtre, contre 57 avec la carte. On prend donc
+// la carte, et le processeur seulement si la fenêtre s'arrête dès l'ouverture. Rend vrai si la carte est essayée.
+func drawing(c *exec.Cmd, slow bool) bool {
+	const key = "WEBKIT_DISABLE_DMABUF_RENDERER"
+	if runtime.GOOS != "linux" || os.Getenv(key) != "" {
+		return false
+	}
+	v := "0"
+	if slow {
+		v = "1"
+	}
+	c.Env = append(os.Environ(), key+"="+v)
+	return !slow
 }
 
 func windowPath() (string, error) {
@@ -226,6 +243,8 @@ func (w *window) show() {
 	}
 	c := exec.Command(p, "--data", w.dir)
 	c.Stderr = os.Stderr
+	fast := drawing(c, w.engine.Config.Get().SlowDraw)
+	opened := time.Now()
 	if err := c.Start(); err != nil {
 		w.engine.Log.Error("fenêtre impossible à ouvrir", "err", err)
 		return
@@ -235,9 +254,15 @@ func (w *window) show() {
 		err := c.Wait()
 		w.mu.Lock()
 		w.cmd = nil
+		closed := w.closed
 		w.mu.Unlock()
-		if err != nil {
+		if err != nil && !closed {
 			w.engine.Log.Warn("fenêtre arrêtée", "err", err)
+			if fast && time.Since(opened) < 15*time.Second {
+				_ = w.engine.Config.Update(func(c *config.Data) error { c.SlowDraw = true; return nil })
+				w.show()
+				return
+			}
 		}
 		w.engine.Pairing.Stop() // plus de code affiché, plus de code valable
 		w.engine.Touch()
@@ -247,6 +272,7 @@ func (w *window) show() {
 func (w *window) close() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	w.closed = true
 	if w.cmd != nil {
 		_ = w.cmd.Process.Kill()
 	}

@@ -83,6 +83,7 @@ type Store struct {
 	save    *time.Timer
 	tell    *time.Timer
 	owned   map[string][]Guess // les vidéos de la collection, par clé
+	extra   map[string]bool    // titres d'ailleurs (films libres), gardés aussi
 	syncing bool
 	again   bool
 }
@@ -164,6 +165,44 @@ func (s *Store) Want(lang string, list []Guess) {
 	}
 	s.offline = false
 	s.work()
+}
+
+// Also demande et garde ces titres, qui ne sont pas dans la collection.
+func (s *Store) Also(lang string, list []Guess) {
+	extra := map[string]bool{}
+	for _, g := range list {
+		extra[g.Key] = true
+	}
+	s.mu.Lock()
+	s.extra = extra
+	s.mu.Unlock()
+	s.Want(lang, list)
+}
+
+// Known rend un titre déjà trouvé, dans la dernière langue montrée.
+func (s *Store) Known(key string) (Meta, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if k := s.index[key]; k != nil {
+		return k.Meta, true
+	}
+	return Meta{}, false
+}
+
+// Lookup reconnaît tout de suite un titre, sans le garder dans la collection.
+func (s *Store) Lookup(ctx context.Context, lang string, g Guess) (Meta, error) {
+	s.mu.Lock()
+	s.open(lang)
+	lang = s.lang
+	k := s.index[g.Key]
+	s.mu.Unlock()
+	if k != nil {
+		return k.Meta, nil
+	}
+	if !s.Enabled() {
+		return Meta{}, ErrOff
+	}
+	return s.identify(ctx, g, lang)
 }
 
 func (s *Store) work() {

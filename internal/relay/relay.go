@@ -37,6 +37,7 @@ type Relay struct {
 }
 
 type session struct {
+	base    string
 	address *url.URL
 	best    bool // seulement la meilleure qualité : le lecteur ne sait pas choisir
 	client  *http.Client
@@ -51,35 +52,56 @@ func (r *Relay) Open(address string, headers map[string]string, best bool) (stri
 		return "", err
 	}
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	if r.base == "" {
 		l, err := net.Listen("tcp4", "127.0.0.1:0")
 		if err != nil {
+			r.mu.Unlock()
 			return "", err
 		}
-		r.base, r.open = "http://"+l.Addr().String(), map[string]session{}
+		r.base = "http://" + l.Addr().String()
 		s := &http.Server{Handler: r, ReadHeaderTimeout: 10 * time.Second, ErrorLog: slog.NewLogLogger(slog.DiscardHandler, 0)}
 		go func() { _ = s.Serve(l) }()
+	}
+	base := r.base
+	r.mu.Unlock()
+	return base + r.add(base, u, headers, best), nil
+}
+
+// OpenAt prépare une chaîne pour un appareil de la maison et rend son chemin. base : l'adresse, chez nous, où ce relais répond ;
+// vide, les adresses des listes sont données sans elle.
+func (r *Relay) OpenAt(base, address string, headers map[string]string) (string, error) {
+	u, err := url.Parse(address)
+	if err != nil {
+		return "", err
+	}
+	return base + r.add(base, u, headers, false), nil
+}
+
+func (r *Relay) add(base string, u *url.URL, headers map[string]string, best bool) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.open == nil {
+		r.open = map[string]session{}
 	}
 	key := rand.Text()
 	jar, _ := cookiejar.New(nil)
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.ResponseHeaderTimeout = 20 * time.Second
-	r.open[key] = session{u, best, &http.Client{Transport: t, Jar: jar}, headers}
+	r.open[key] = session{base, u, best, &http.Client{Transport: t, Jar: jar}, headers}
 	if r.order = append(r.order, key); len(r.order) > kept {
 		delete(r.open, r.order[0])
 		r.order = r.order[1:]
 	}
-	return r.base + "/" + key + first, nil
+	return "/" + key + first
 }
 
 // local garde la forme de l'adresse d'origine : une adresse relative dans une liste retombe juste toute seule.
-func (r *Relay) local(key string, u *url.URL) string {
+func local(base, key string, u *url.URL) string {
 	host := u.Host
 	if u.User != nil {
 		host = u.User.String() + "@" + host
 	}
-	s := r.base + "/" + key + "/" + u.Scheme + "/" + url.PathEscape(host) + "/" + strings.TrimPrefix(u.EscapedPath(), "/")
+	s := base + "/" + key + "/" + u.Scheme + "/" + url.PathEscape(host) + "/" + strings.TrimPrefix(u.EscapedPath(), "/")
 	if u.RawQuery != "" {
 		s += "?" + u.RawQuery
 	}
@@ -160,6 +182,7 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 	defer res.Body.Close()
 	h := w.Header()
 	h.Set("Cache-Control", "no-store")
+	h.Set("Access-Control-Allow-Origin", "*") // le lecteur Google Cast est une page web
 	if t := res.Header.Get("Content-Type"); t != "" {
 		h.Set("Content-Type", t)
 	}
@@ -173,7 +196,7 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		if s.best {
 			b = keepBest(b)
 		}
-		_, _ = w.Write(r.rewrite(key, res.Request.URL, b))
+		_, _ = w.Write(rewrite(s.base, key, res.Request.URL, b))
 		return
 	}
 	for _, k := range []string{"Content-Length", "Content-Range", "Accept-Ranges"} {
@@ -221,13 +244,13 @@ func keepBest(b []byte) []byte {
 var attribute = regexp.MustCompile(`URI="([^"]+)"`)
 
 // rewrite fait passer par ici tout ce que nomme une liste HLS : morceaux de vidéo, autres listes, clés.
-func (r *Relay) rewrite(key string, base *url.URL, b []byte) []byte {
+func rewrite(at, key string, base *url.URL, b []byte) []byte {
 	link := func(s string) string {
 		u, err := base.Parse(strings.TrimSpace(s))
 		if err != nil || u.Scheme != "http" && u.Scheme != "https" {
 			return s
 		}
-		return r.local(key, u)
+		return local(at, key, u)
 	}
 	var out bytes.Buffer
 	for l := range strings.Lines(string(b)) {
