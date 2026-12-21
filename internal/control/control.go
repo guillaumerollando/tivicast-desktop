@@ -177,6 +177,7 @@ func (s *Server) handler() http.Handler {
 			Lang      *string
 			Autostart *bool
 			Posters   *bool
+			Free      *bool
 			Player    *string
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
@@ -199,6 +200,12 @@ func (s *Server) handler() http.Handler {
 			if err := e.Config.Update(func(c *config.Data) error { c.NoTitles = !*q.Posters; return nil }); err != nil {
 				return err
 			}
+		}
+		if q.Free != nil {
+			if err := e.Config.Update(func(c *config.Data) error { c.FreeFilms = *q.Free; return nil }); err != nil {
+				return err
+			}
+			e.Online.Rebuild()
 		}
 		if q.Player != nil {
 			known := *q.Player == ""

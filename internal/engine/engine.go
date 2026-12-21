@@ -106,6 +106,7 @@ func Start(o Options) (*Engine, error) {
 	e.Channels = channels.Open(filepath.Join(o.Dir, "chaines"), cfg.Get().Devices)
 	e.Online = online.Open(filepath.Join(o.Dir, "sources"), cfg.Get().Devices, o.Log)
 	e.Online.OnChange = e.Touch
+	e.Online.Free = func() bool { return e.Config.Get().FreeFilms }
 	e.History = history.Open(o.Dir)
 	e.Media = media.New(o.Log)
 	e.Media.OnPlaying = e.playing

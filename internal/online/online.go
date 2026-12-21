@@ -133,6 +133,8 @@ type entry struct {
 
 // Store garde ce que les téléphones ont donné, et les catalogues lus chez les fournisseurs.
 type Store struct {
+	// Free dit si les films libres sont demandés (coupés par défaut).
+	Free     func() bool
 	OnChange func()
 
 	dir     string
@@ -315,8 +317,10 @@ func (s *Store) build() {
 			add(e)
 		}
 	}
-	for _, e := range free() {
-		add(e)
+	if s.Free != nil && s.Free() { // films libres : seulement si on les a demandés
+		for _, e := range free() {
+			add(e)
+		}
 	}
 	s.nas()
 	s.rev++
@@ -853,4 +857,12 @@ func (s *Store) Prune() {
 			total -= i.size
 		}
 	}
+}
+
+// Rebuild refait la liste, après un changement de réglage.
+func (s *Store) Rebuild() {
+	s.mu.Lock()
+	s.build()
+	s.mu.Unlock()
+	s.OnChange()
 }

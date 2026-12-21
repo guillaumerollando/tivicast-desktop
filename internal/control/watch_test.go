@@ -112,7 +112,11 @@ func TestTeleEtReprise(t *testing.T) {
 	if _, b = send(t, c, "GET", "/api/history", ""); !strings.Contains(b, `"done":true`) {
 		t.Fatal(b)
 	}
-	// Films libres : là sans téléphone ni dossier, et leur adresse ne sort pas.
+	// Films libres : absents tant qu'on ne les a pas demandés ; ensuite là sans téléphone ni dossier, et leur adresse ne sort pas.
+	if _, b = send(t, c, "GET", "/api/online", ""); strings.Contains(b, "Big Buck Bunny") {
+		t.Fatal("films libres sans les avoir demandés")
+	}
+	send(t, c, "POST", "/api/settings", `{"free":true}`)
 	if _, b = send(t, c, "GET", "/api/online", ""); !strings.Contains(b, "Big Buck Bunny") || strings.Contains(b, "archive.org") {
 		t.Fatal("films libres")
 	}

@@ -55,6 +55,8 @@ type Data struct {
 	AutostartSet bool `json:"autostartSet"`
 	// NoTitles : pas d'affiches ni de résumés, donc aucune demande à TMDB.
 	NoTitles bool `json:"noTitles,omitempty"`
+	// FreeFilms : les films libres (domaine public) sur l'accueil ; coupés tant qu'on ne les a pas demandés.
+	FreeFilms bool `json:"freeFilms,omitempty"`
 	// Player : le lecteur vidéo choisi. Vide : Tivicast en trouve un.
 	Player string `json:"player,omitempty"`
 	// TV : la télé choisie dans la fenêtre. Vide : les vidéos se lisent sur ce PC.
