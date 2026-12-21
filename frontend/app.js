@@ -43,7 +43,9 @@ const TEXTS = {
     posters: "Affiches et résumés", postersText: "Tivicast envoie le titre de tes films à TMDB pour trouver leur affiche. Rien d'autre ne sort de ce PC.",
     tmdb: "Affiches et résumés fournis par TMDB. Ce produit utilise l'API de TMDB, mais n'est ni approuvé ni certifié par TMDB.",
     genres: { action: "Action", adventure: "Aventure", animation: "Animation", comedy: "Comédie", crime: "Policier", documentary: "Documentaire", drama: "Drame", family: "Famille", fantasy: "Fantastique", history: "Historique", horror: "Horreur", music: "Musique", mystery: "Mystère", romance: "Romance", scifi: "Science-fiction", thriller: "Thriller", war: "Guerre", western: "Western" },
-    opening: n => `Ouverture de « ${n} »`, empty: "Aucune vidéo dans tes dossiers pour l'instant. Celles que tu ajoutes apparaîtront ici toutes seules.",
+    opening: (n, p) => `Ouverture de « ${n} »${p ? ` dans ${p}` : ""}`,
+    player: "Lecteur vidéo", playerText: "Pour les vidéos lues sur ce PC.", playerAuto: "Automatique", openWith: "Ouvrir avec…", openWithText: "Tivicast gardera ce choix. Tu peux le changer dans les réglages.", playerSystem: "Programme par défaut de l'ordinateur",
+    chooseText: "Le programme prévu pour ces vidéos n'est peut-être pas un lecteur.", noPlayer: "Il manque un lecteur vidéo sur ce PC. VLC est gratuit et lit presque tout.", getVlc: "Télécharger VLC", empty: "Aucune vidéo dans tes dossiers pour l'instant. Celles que tu ajoutes apparaîtront ici toutes seules.",
     noMatch: q => `Rien ne correspond à « ${q} ».`,
   },
   en: {
@@ -87,7 +89,9 @@ const TEXTS = {
     posters: "Posters and summaries", postersText: "Tivicast sends your movie titles to TMDB to find their posters. Nothing else leaves this PC.",
     tmdb: "Posters and summaries provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
     genres: { action: "Action", adventure: "Adventure", animation: "Animation", comedy: "Comedy", crime: "Crime", documentary: "Documentary", drama: "Drama", family: "Family", fantasy: "Fantasy", history: "History", horror: "Horror", music: "Music", mystery: "Mystery", romance: "Romance", scifi: "Sci-Fi", thriller: "Thriller", war: "War", western: "Western" },
-    opening: n => `Opening “${n}”`, empty: "No videos in your folders yet. The ones you add will show up here by themselves.",
+    opening: (n, p) => `Opening “${n}”${p ? ` in ${p}` : ""}`,
+    player: "Video player", playerText: "For videos played on this PC.", playerAuto: "Automatic", openWith: "Open with…", openWithText: "Tivicast will remember this. You can change it in settings.", playerSystem: "Computer's default program",
+    chooseText: "The program set for these videos may not be a player.", noPlayer: "This PC has no video player. VLC is free and plays almost everything.", getVlc: "Download VLC", empty: "No videos in your folders yet. The ones you add will show up here by themselves.",
     noMatch: q => `Nothing matches “${q}”.`,
   },
 };
@@ -119,7 +123,7 @@ function toast(text) {
   t.textContent = text;
   t.classList.add("on");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("on"), 3500);
+  toast.timer = setTimeout(() => t.classList.remove("on"), Math.max(3500, text.length * 70));
 }
 
 // ask demande confirmation avant une action qui coupe quelque chose.
@@ -146,16 +150,27 @@ async function copy(text) {
   }
 }
 
-async function send(method, path, body) {
+// send envoie un ordre. on : ce qu'il faut faire pour certaines erreurs, au lieu de les afficher.
+async function send(method, path, body, on = {}) {
   try {
     const r = await fetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
-    if (r.ok) return true;
+    if (r.ok) return r.status === 204 ? true : await r.json();
     const e = await r.json().catch(() => ({}));
-    toast(T.errors[e.error && e.error.code] || T.error);
+    const code = e.error && e.error.code;
+    if (on[code]) on[code]();
+    else toast(T.errors[code] || T.error);
   } catch {
     toast(T.error);
   }
   return false;
+}
+
+async function players() {
+  try {
+    const r = await fetch("/api/players");
+    if (r.ok) return await r.json();
+  } catch { /* la liste reste vide */ }
+  return { current: "", players: [] };
 }
 
 async function pickFolder(ev) {
@@ -180,8 +195,11 @@ function startPairing() {
 
 function go(v) {
   if (view === "pair" && v !== "pair") send("DELETE", "/api/pairing");
+  const moved = view !== v;
   view = v;
   render(true);
+  if (moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    $("main").animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
 }
 
 function ago(ms) {
@@ -266,11 +284,18 @@ function settings() {
   lang.value = S.lang;
   const auto = el("input", { type: "checkbox", checked: S.autostart, onchange: () => send("POST", "/api/settings", { autostart: auto.checked }) });
   const posters = el("input", { type: "checkbox", checked: S.posters, onchange: () => { L.epoch = ""; send("POST", "/api/settings", { posters: posters.checked }); } });
+  const player = el("select", { onchange: () => send("POST", "/api/settings", { player: player.value }) }, el("option", { value: "" }, T.playerAuto));
+  players().then(p => {
+    player.append(...p.players.map(x => el("option", { value: x.id }, x.name || T.playerSystem)));
+    player.value = p.current;
+    if (player.selectedIndex < 0) player.value = "";
+  });
   const share = async () => toast(await copy(T.shareMessage) ? T.shared : T.error);
   return el("div", { class: "settings" },
     el("section", { class: "card" },
       line(T.autostart, T.autostartText, auto, "label"),
       line(T.posters, T.postersText, posters, "label"),
+      line(T.player, T.playerText, player, "label"),
       line(T.pcName, T.pcNameText, name, "label"),
       line(T.language, "", lang, "label")),
     el("section", { class: "card" },
@@ -296,11 +321,12 @@ function render(force) {
   $("status").className = S.status;
   const tabs = view === "home" || view === "library";
   $("tabs").hidden = setup || !tabs;
+  if (tabs) $("tabs").dataset.view = view;
   for (const [id, v, text] of [["tab-home", "home", T.sharing], ["tab-library", "library", T.library]]) {
     $(id).textContent = text;
     $(id).setAttribute("aria-current", view === v ? "page" : "false");
   }
-  $("pause").hidden = setup || view !== "home";
+  $("pause").hidden = setup || !tabs;
   $("pause").textContent = S.status === "paused" ? T.resume : T.pause;
   $("settings").hidden = view === "pair" || view === "paired";
   $("settings").textContent = view === "settings" ? T.back : T.settings;

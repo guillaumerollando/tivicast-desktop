@@ -32,7 +32,7 @@ const (
 	keepFound = 90 * 24 * time.Hour
 	keepNone  = 14 * 24 * time.Hour
 	keepSheet = 30 * 24 * time.Hour
-	maxImages = 400 << 20 // au-delà, les images les moins récentes sont effacées
+	maxImages = 1 << 30 // au-delà, les images les moins récentes sont effacées
 	saveDelay = 2 * time.Second
 	tellDelay = 400 * time.Millisecond
 )
@@ -82,6 +82,9 @@ type Store struct {
 	offline bool
 	save    *time.Timer
 	tell    *time.Timer
+	owned   map[string][]Guess // les vidéos de la collection, par clé
+	syncing bool
+	again   bool
 }
 
 // New range les fiches et les images dans dir, créé au premier besoin.
@@ -365,13 +368,16 @@ var (
 	imageSizes = map[string]bool{"w185": true, "w300": true, "w342": true, "w500": true, "w1280": true}
 )
 
+func (s *Store) imageFile(size, name string) string {
+	return filepath.Join(s.dir, "images", size+"-"+name)
+}
+
 // Image rend le fichier d'une image de TMDB, demandée une seule fois.
 func (s *Store) Image(ctx context.Context, size, name string) (string, error) {
 	if !imageSizes[size] || !imageName.MatchString(name) {
 		return "", errNotFound
 	}
-	dir := filepath.Join(s.dir, "images")
-	file := filepath.Join(dir, size+"-"+name)
+	file := s.imageFile(size, name)
 	if i, err := os.Stat(file); err == nil && i.Size() > 0 {
 		if time.Since(i.ModTime()) > 24*time.Hour {
 			_ = os.Chtimes(file, time.Now(), time.Now()) // servie récemment : gardée plus longtemps
@@ -408,7 +414,7 @@ func (s *Store) Image(ctx context.Context, size, name string) (string, error) {
 	if err != nil || len(b) > limit {
 		return "", errors.New("image illisible")
 	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return "", err
 	}
 	return file, config.WriteFile(file, b)

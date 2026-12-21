@@ -317,12 +317,40 @@ function hero(t) {
 
 async function watchFile(t, it) {
   const title = t.type === "show" ? `${t.title} ${T.ep(it.guess.season, it.guess.episode)}` : t.title;
-  if (await send("POST", "/api/watch/" + encodeURIComponent(it.id))) toast(T.opening(title));
+  const r = await send("POST", "/api/watch/" + encodeURIComponent(it.id), undefined, {
+    lecteur_a_choisir: () => openWith(t, it, true),
+    lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc),
+  });
+  if (r) toast(T.opening(title, r.player));
 }
+
+// openWith : choisir un autre lecteur, gardé pour la suite. unsure : le programme par défaut n'est pas un lecteur reconnu.
+async function openWith(t, it, unsure) {
+  const { players: list } = await players();
+  const real = list.some(p => p.name);
+  const d = el("dialog", { onclose: () => d.remove() },
+    el("h2", { class: "section" }, T.openWith),
+    unsure ? el("p", { class: "soft choose-why" }, T.chooseText) : null,
+    el("div", { class: "choices" }, ...list.map(p => button(p.name || T.playerSystem, async () => {
+      d.close();
+      if (await send("POST", "/api/settings", { player: p.id })) watchFile(t, it);
+    })), real ? null : button(T.getVlc, getVlc)),
+    el("p", { class: "small soft" }, T.openWithText),
+    el("div", { class: "head" }, el("span", { class: "grow" }), button(T.cancel, () => d.close(), "quiet")));
+  document.body.append(d);
+  d.showModal();
+}
+const getVlc = () => send("POST", "/api/open/vlc");
 
 function playButton(t, it) {
   const b = el("button", { class: "main play", type: "button", disabled: t.off, onclick: () => watchFile(t, it) }, icon(ICONS.play),
     t.type === "show" ? T.playEp(it.guess.season, it.guess.episode) : T.play);
+  return b;
+}
+
+function openButton(t, it) {
+  const b = button(T.openWith, () => openWith(t, it), "glass");
+  b.disabled = t.off;
   return b;
 }
 
@@ -358,7 +386,7 @@ function openSheet(t) {
       d && d.tagline ? el("p", { class: "tagline" }, d.tagline) : "",
       d && d.overview ? el("p", { class: "plot full select" }, d.overview) : "",
       t.off ? el("p", { class: "warn" }, T.errors.disque_absent) : "",
-      el("div", { class: "actions" }, playButton(t, it),
+      el("div", { class: "actions" }, playButton(t, it), openButton(t, it),
         S.posters ? button(t.meta ? T.wrong : T.identify, () => fixDialog(t), "glass") : ""));
     const cast = (d && d.cast || []).map(p => el("div", { class: "person" },
       el("span", { class: "face" }, el("span", { class: "initial" }, p.name.slice(0, 1)), p.photo ? picture(art("w185", p.photo)) : ""),

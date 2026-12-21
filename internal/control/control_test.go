@@ -115,7 +115,7 @@ func TestFenetre(t *testing.T) {
 func TestCollection(t *testing.T) {
 	s, c, _ := start(t)
 	var opened string
-	s.Open = func(f string) error { opened = f; return nil }
+	s.Open = func(_, f, _ string) (string, error) { opened = f; return "VLC", nil }
 	films := t.TempDir()
 	film := filepath.Join(films, "Un film.mkv")
 	if err := os.WriteFile(film, []byte("pas une vraie vidéo"), 0o644); err != nil {
@@ -138,8 +138,11 @@ func TestCollection(t *testing.T) {
 	if _, body = send(t, c, "GET", "/api/catalog?epoch="+p.Epoch+"&since="+strconv.FormatInt(p.Seq, 10), ""); !strings.Contains(body, `"items":[]`) {
 		t.Error("rien n'a changé :", body)
 	}
-	if code, _ := send(t, c, "POST", "/api/watch/"+p.Items[0].ID, ""); code != 204 || opened != film {
+	if code, _ := send(t, c, "POST", "/api/watch/"+p.Items[0].ID, ""); code != 200 || opened != film {
 		t.Error(code, opened)
+	}
+	if code, _ := send(t, c, "POST", "/api/settings", `{"player":"/bin/sh"}`); code != 400 {
+		t.Error("programme quelconque accepté :", code)
 	}
 	for _, id := range []string{"inconnu", "..%2F..%2Fetc%2Fpasswd"} {
 		if code, _ := send(t, c, "POST", "/api/watch/"+id, ""); code != 404 {

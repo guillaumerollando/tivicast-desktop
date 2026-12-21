@@ -27,6 +27,12 @@ import (
 
 const site = "https://rollandostudio.com"
 
+// noPlayer et choosePlayer n'existent que pour la fenêtre : le téléphone ne lit rien sur ce PC.
+var noPlayer = &apierr.Error{Status: http.StatusNotFound, Code: "lecteur_absent", Message: "Aucun lecteur vidéo sur ce PC."}
+
+// choosePlayer : la fenêtre demande avec quoi ouvrir.
+var choosePlayer = &apierr.Error{Status: http.StatusConflict, Code: "lecteur_a_choisir", Message: "Le programme par défaut n'est pas un lecteur reconnu."}
+
 // Server répond à la fenêtre et aux autres lancements du programme.
 type Server struct {
 	Engine *engine.Engine
@@ -34,8 +40,8 @@ type Server struct {
 	Show func()
 	Quit func()
 	Tray func() bool
-	// Open ouvre un fichier avec le programme habituel ; system.OpenURL si rien n'est donné.
-	Open func(string) error
+	// Open ouvre une vidéo dans un lecteur et rend son nom ; system.PlayVideo si rien n'est donné.
+	Open func(player, file, mime string) (string, error)
 
 	qr       qrCache
 	settings atomic.Bool // demande d'ouvrir les réglages, à effacer par la fenêtre
@@ -152,6 +158,7 @@ func (s *Server) handler() http.Handler {
 			Lang      *string
 			Autostart *bool
 			Posters   *bool
+			Player    *string
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
@@ -174,6 +181,18 @@ func (s *Server) handler() http.Handler {
 				return err
 			}
 		}
+		if q.Player != nil {
+			known := *q.Player == ""
+			for _, p := range system.Players() {
+				known = known || p.ID == *q.Player
+			}
+			if !known { // la fenêtre ne peut pas faire lancer n'importe quel programme
+				return apierr.BadRequest
+			}
+			if err := e.Config.Update(func(c *config.Data) error { c.Player = *q.Player; return nil }); err != nil {
+				return err
+			}
+		}
 		if q.Autostart != nil {
 			if err := system.SetAutostart(*q.Autostart); err != nil {
 				return err
@@ -189,6 +208,8 @@ func (s *Server) handler() http.Handler {
 			return system.OpenURL(site)
 		case "tmdb":
 			return system.OpenURL("https://www.themoviedb.org")
+		case "vlc":
+			return system.OpenURL("https://www.videolan.org/vlc/")
 		case "bug":
 			return system.OpenURL(s.bugMail())
 		case "journal":
@@ -210,6 +231,7 @@ func (s *Server) handler() http.Handler {
 			list = append(list, g)
 		}
 		s.titles.Want(s.lang(), list)
+		s.keep()
 		answer(w, out)
 	})
 	mux.HandleFunc("GET /api/thumbs/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -222,18 +244,23 @@ func (s *Server) handler() http.Handler {
 		http.ServeFile(w, r, file)
 	})
 	s.titleRoutes(mux, do)
-	// Lire une vidéo sur ce PC, avec le lecteur habituel de l'utilisateur.
-	do("POST /api/watch/{id}", func(r *http.Request) error {
-		it, root, err := e.Catalog.Find(r.PathValue("id"))
+	mux.HandleFunc("GET /api/players", func(w http.ResponseWriter, _ *http.Request) {
+		answer(w, struct {
+			Current string          `json:"current"`
+			Players []system.Player `json:"players"`
+		}{e.Config.Get().Player, system.Players()})
+	})
+	// Lire une vidéo sur ce PC, avec un vrai lecteur vidéo.
+	mux.HandleFunc("POST /api/watch/{id}", func(w http.ResponseWriter, r *http.Request) {
+		name, err := s.watch(r.PathValue("id"))
 		if err != nil {
-			return err
+			if apierr.From(err) == apierr.Internal {
+				e.Log.Error("lecture impossible", "err", err)
+			}
+			apierr.Write(w, err)
+			return
 		}
-		f, _, err := safefs.Open(root, it.Path)
-		if err != nil {
-			return err
-		}
-		f.Close()
-		return s.open(filepath.Join(root, filepath.FromSlash(it.Path)))
+		answer(w, map[string]string{"player": name})
 	})
 	do("DELETE /api/view", func(*http.Request) error { s.settings.Store(false); return nil })
 	do("POST /api/show", func(*http.Request) error { s.Show(); return nil })
@@ -269,11 +296,44 @@ func (s *Server) firstAutostart() error {
 	return s.Engine.Config.Update(func(c *config.Data) error { c.AutostartSet = true; return nil })
 }
 
-func (s *Server) open(file string) error {
-	if s.Open != nil {
-		return s.Open(file)
+func (s *Server) watch(id string) (string, error) {
+	it, root, err := s.Engine.Catalog.Find(id)
+	if err != nil {
+		return "", err
 	}
-	return system.OpenURL(file)
+	f, _, err := safefs.Open(root, it.Path)
+	if err != nil {
+		return "", err
+	}
+	f.Close()
+	open := s.Open
+	if open == nil {
+		open = system.PlayVideo
+	}
+	name, err := open(s.Engine.Config.Get().Player, filepath.Join(root, filepath.FromSlash(it.Path)), it.Mime)
+	if errors.Is(err, system.ErrNoPlayer) {
+		err = noPlayer
+	} else if errors.Is(err, system.ErrChoose) {
+		err = choosePlayer
+	}
+	return name, err
+}
+
+// keep garde les fiches et les images de toute la collection pour qu'elle marche sans Internet, et efface celles des
+// vidéos parties. Un disque débranché ne compte pas : ses vidéos restent dans le catalogue.
+func (s *Server) keep() {
+	p := s.Engine.Catalog.Since("", 0)
+	for _, f := range p.Folders {
+		if f.Scanning { // liste incomplète : la fenêtre relira le catalogue à la fin
+			return
+		}
+	}
+	all := make([]titles.Guess, 0, len(p.Items))
+	for _, it := range p.Items {
+		all = append(all, titles.Parse(it.Path))
+	}
+	s.titles.Sync(s.lang(), all)
+	go s.thumbs.Prune()
 }
 
 func (s *Server) lang() string { return Lang(s.Engine.Config.Get().Lang) }

@@ -47,6 +47,8 @@ type Data struct {
 	AutostartSet bool `json:"autostartSet"`
 	// NoTitles : pas d'affiches ni de résumés, donc aucune demande à TMDB.
 	NoTitles bool `json:"noTitles,omitempty"`
+	// Player : le lecteur vidéo choisi. Vide : Tivicast en trouve un.
+	Player string `json:"player,omitempty"`
 }
 
 // Store garde la configuration et l'écrit à chaque changement.

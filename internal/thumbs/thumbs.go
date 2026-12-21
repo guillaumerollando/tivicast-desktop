@@ -44,9 +44,8 @@ type Store struct {
 	dir  string
 	turn chan struct{} // une seule fabrication à la fois
 
-	mu    sync.Mutex
-	none  map[string]bool // vidéos sans miniature possible, jusqu'au prochain lancement
-	clean sync.Once
+	mu   sync.Mutex
+	none map[string]bool // vidéos sans miniature possible, jusqu'au prochain lancement
 }
 
 // New range les miniatures dans dir, créé au premier besoin.
@@ -60,7 +59,6 @@ func (s *Store) File(ctx context.Context, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	s.clean.Do(s.prune)
 	poster, stamp := findPoster(root, it.Path, s.cat.Alone(id))
 	h := sha256.Sum256(fmt.Appendf(nil, "%d|%d|%s|%d", it.Modified, it.Size, poster, stamp))
 	key := id + "." + hex.EncodeToString(h[:6])
@@ -189,7 +187,8 @@ func shrink(img image.Image) image.Image {
 }
 
 // prune efface les miniatures des vidéos qui ne sont plus partagées.
-func (s *Store) prune() {
+// Prune efface les miniatures des vidéos qui ne sont plus dans la collection.
+func (s *Store) Prune() {
 	list, err := os.ReadDir(s.dir)
 	if err != nil {
 		return

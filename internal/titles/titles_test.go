@@ -194,3 +194,51 @@ func TestImages(t *testing.T) {
 		}
 	}
 }
+
+func TestHorsLigne(t *testing.T) {
+	s, calls, down := fake(t)
+	all := want(s, "Oppenheimer.2023.1080p.mkv", "Dark.S01E01.mkv")
+	wait(t, s, 2)
+	idle := func() {
+		t.Helper()
+		for range 500 {
+			s.mu.Lock()
+			on := s.syncing
+			s.mu.Unlock()
+			if !on {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("jamais fini")
+	}
+	s.Sync("fr", all)
+	idle()
+	// Tout est là sans que personne n'ait ouvert une fiche.
+	down.Store(true)
+	n, ctx := calls.Load(), context.Background()
+	if _, err := s.Detail(ctx, "fr", false, 872585); err != nil {
+		t.Error(err)
+	}
+	if e, err := s.Season(ctx, "fr", 70523, 1); err != nil || len(e) != 1 {
+		t.Error(e, err)
+	}
+	if calls.Load() != n {
+		t.Error("la fiche n'était pas gardée")
+	}
+	// Le film part, puis la série : leurs données aussi, pas celles des autres.
+	s.mu.Lock()
+	s.owned = map[string][]Guess{all[1].Key: all[1:]}
+	left := s.forget()
+	s.mu.Unlock()
+	s.clean("fr", left, 0)
+	if p := s.Since("fr", 0); len(p.Titles) != 1 || p.Titles[all[1].Key].ID != 70523 {
+		t.Error(p.Titles)
+	}
+	if _, err := os.Stat(s.file("movie-872585.json")); err == nil {
+		t.Error("fiche du film parti encore là")
+	}
+	if _, err := os.Stat(s.file("tv-70523-1.json")); err != nil {
+		t.Error("saison effacée à tort")
+	}
+}

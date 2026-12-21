@@ -1,0 +1,54 @@
+package system
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// usual rend l'application par défaut pour ce fichier, ou rien.
+func usual(file string) string {
+	b, _ := exec.Command("/usr/bin/osascript", "-l", "JavaScript", "-e", `ObjC.import("AppKit");
+function run(a) { const u = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.fileURLWithPath(a[0])); return u.isNil() ? "" : u.path.js }`, file).Output()
+	return strings.TrimSpace(string(b))
+}
+
+// Players : les lecteurs connus trouvés dans les applications, puis l'application par défaut de macOS.
+func Players() []Player {
+	home, _ := os.UserHomeDir()
+	out := []Player{}
+	for _, name := range []string{"IINA", "VLC", "Infuse", "mpv", "Elmedia Video Player", "QuickTime Player"} {
+		for _, d := range []string{"/Applications", filepath.Join(home, "Applications"), "/System/Applications"} {
+			file := filepath.Join(d, name+".app")
+			if _, err := os.Stat(file); err == nil {
+				out = append(out, Player{ID: file, Name: name})
+				break
+			}
+		}
+	}
+	return append(out, Player{ID: SystemPlayer})
+}
+
+// PlayVideo ouvre une vidéo dans le lecteur choisi, sinon avec l'application par défaut si c'est un lecteur reconnu. Rend
+// son nom s'il est connu.
+func PlayVideo(id, file, mime string) (string, error) {
+	list := Players()
+	p, ok := find(list, id)
+	if !ok {
+		switch def := usual(file); {
+		case isPlayer(filepath.Base(def)):
+			p.ID = SystemPlayer
+		case def != "":
+			return "", ErrChoose
+		case len(list) > 1 && (list[0].Name != "QuickTime Player" || mime == "video/mp4" || mime == "video/quicktime"): // QuickTime ne lit que ceux-là
+			p = list[0]
+		default:
+			return "", ErrNoPlayer
+		}
+	}
+	if p.ID == SystemPlayer {
+		return "", OpenURL(file)
+	}
+	return p.Name, exec.Command("/usr/bin/open", "-a", p.ID, file).Run()
+}
