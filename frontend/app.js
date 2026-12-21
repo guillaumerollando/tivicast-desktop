@@ -310,7 +310,7 @@ const RAIL = [
 const LISTS = ["home", "search", "folders"]; // écrans de library.js
 
 function drawRail() {
-  const box = $("rail"), key = S.lang + typeof openBrowser + typeof renderPhotos;
+  const box = $("rail"), key = S.lang + typeof openBrowser;
   if (box.key !== key) {
     box.key = key;
     const entry = (v, d, text, end) => {
@@ -319,7 +319,7 @@ function drawRail() {
       b.view = v;
       return b;
     };
-    const usable = ([v]) => v !== "photos" && v !== "browser" || (v === "photos" ? typeof renderPhotos === "function" : typeof openBrowser === "function");
+    const usable = ([v]) => v !== "browser" || typeof openBrowser === "function";
     box.replaceChildren(...RAIL.filter(usable).map(([v, d, text]) => entry(v, d, text())), entry("settings", GEAR, T.settings, true));
   }
   const here = view === "sharing" || view === "pair" || view === "paired" ? "" : view;
@@ -362,7 +362,6 @@ function render(force) {
   L.root = null;
   closeSheet();
   if (view === "channels") return renderChannels(force);
-  if (view === "photos" && typeof renderPhotos === "function") return renderPhotos(force);
   if (view === "browser" && typeof renderBrowser === "function") return renderBrowser(force);
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
