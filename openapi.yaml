@@ -167,7 +167,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
-        "200": { description: "La liste M3U.", content: { audio/x-mpegurl: { schema: { type: string } } } }
+        "200": { description: "La liste M3U, dans `text`.", content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string } } } } } }
         default: { $ref: "#/components/responses/Erreur" }
   /v1/history:
     post:

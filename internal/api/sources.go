@@ -65,10 +65,9 @@ func (s *Server) sourceFile(w http.ResponseWriter, r *http.Request, _ config.Dev
 	if err != nil {
 		return apierr.NotFound
 	}
-	w.Header().Set("Content-Type", "audio/x-mpegurl; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write(b)
-	return nil
+	return reply(w, r, struct {
+		Text string `json:"text"`
+	}{string(b)})
 }
 
 // SourcesChanged prévient les téléphones qu'un ordre de plus les attend.
