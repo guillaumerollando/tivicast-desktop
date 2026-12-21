@@ -276,5 +276,9 @@
  "browser.sending": "جارٍ الإرسال…",
  "browser.onTV": "يُعرض على {0}",
  "browser.onPC": "يُعرض في {0}",
- "browser.failed": "تعذّر تشغيل هذا الفيديو. جرّب فيديو آخر من الصفحة."
+ "browser.failed": "تعذّر تشغيل هذا الفيديو. جرّب فيديو آخر من الصفحة.",
+ "browser.minimise": "تصغير",
+ "browser.maximise": "تكبير",
+ "browser.restore": "استعادة",
+ "browser.close": "إغلاق"
 }

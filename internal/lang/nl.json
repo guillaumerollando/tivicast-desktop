@@ -263,5 +263,9 @@
  "browser.sending": "Verzenden…",
  "browser.onTV": "Speelt af op {0}",
  "browser.onPC": "Speelt af in {0}",
- "browser.failed": "Deze video kon niet worden afgespeeld. Probeer een andere video van de pagina."
+ "browser.failed": "Deze video kon niet worden afgespeeld. Probeer een andere video van de pagina.",
+ "browser.minimise": "Minimaliseren",
+ "browser.maximise": "Maximaliseren",
+ "browser.restore": "Herstellen",
+ "browser.close": "Sluiten"
 }

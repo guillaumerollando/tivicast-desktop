@@ -263,5 +263,9 @@
  "browser.sending": "Enviando…",
  "browser.onTV": "Reproduciendo en {0}",
  "browser.onPC": "Reproduciendo en {0}",
- "browser.failed": "No se pudo reproducir este vídeo. Prueba otro vídeo de la página."
+ "browser.failed": "No se pudo reproducir este vídeo. Prueba otro vídeo de la página.",
+ "browser.minimise": "Minimizar",
+ "browser.maximise": "Maximizar",
+ "browser.restore": "Restaurar",
+ "browser.close": "Cerrar"
 }

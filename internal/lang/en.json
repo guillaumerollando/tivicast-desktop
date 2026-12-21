@@ -263,5 +263,9 @@
  "browser.sending": "Sending…",
  "browser.onTV": "Playing on {0}",
  "browser.onPC": "Playing in {0}",
- "browser.failed": "This video couldn’t be played. Try another video from the page."
+ "browser.failed": "This video couldn’t be played. Try another video from the page.",
+ "browser.minimise": "Minimise",
+ "browser.maximise": "Maximise",
+ "browser.restore": "Restore",
+ "browser.close": "Close"
 }

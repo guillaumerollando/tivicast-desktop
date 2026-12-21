@@ -259,5 +259,9 @@
  "browser.sending": "กำลังส่ง…",
  "browser.onTV": "กำลังเล่นบน {0}",
  "browser.onPC": "กำลังเล่นใน {0}",
- "browser.failed": "เล่นวิดีโอนี้ไม่ได้ ลองวิดีโออื่นในหน้านี้"
+ "browser.failed": "เล่นวิดีโอนี้ไม่ได้ ลองวิดีโออื่นในหน้านี้",
+ "browser.minimise": "ย่อหน้าต่าง",
+ "browser.maximise": "ขยายเต็มจอ",
+ "browser.restore": "คืนขนาด",
+ "browser.close": "ปิด"
 }

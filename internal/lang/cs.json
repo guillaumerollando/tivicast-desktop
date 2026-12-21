@@ -271,5 +271,9 @@
  "browser.sending": "Odesílání…",
  "browser.onTV": "Přehrává se na: {0}",
  "browser.onPC": "Přehrává se v: {0}",
- "browser.failed": "Toto video se nepodařilo přehrát. Zkuste jiné video ze stránky."
+ "browser.failed": "Toto video se nepodařilo přehrát. Zkuste jiné video ze stránky.",
+ "browser.minimise": "Minimalizovat",
+ "browser.maximise": "Maximalizovat",
+ "browser.restore": "Obnovit",
+ "browser.close": "Zavřít"
 }

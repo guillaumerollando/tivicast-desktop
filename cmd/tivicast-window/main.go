@@ -54,11 +54,11 @@ func main() {
 			},
 		},
 	})
-	win = app.Window.NewWithOptions(application.WebviewWindowOptions{
+	win = app.Window.NewWithOptions(framed(application.WebviewWindowOptions{
 		Title: "Tivicast", Width: 1180, Height: 780, MinWidth: 720, MinHeight: 560, URL: "/",
 		BackgroundColour:           application.NewRGB(0x0f, 0x11, 0x15),
 		DefaultContextMenuDisabled: true,
-	})
+	}))
 	// Le programme qui partage s'est arrêté : la fenêtre n'a plus rien à montrer.
 	go func() {
 		c := control.Client(dir)
@@ -94,6 +94,7 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) { w.WriteHeader(http.StatusBadGateway) }
 	mux.Handle("/api/", proxy)
 	photoPicker(mux, win)
+	frameRoutes(mux, win)
 	mux.HandleFunc("POST /window/pick", func(w http.ResponseWriter, r *http.Request) {
 		// Fenêtre de choix du système : le programme ne voit que le dossier choisi.
 		p, err := application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).

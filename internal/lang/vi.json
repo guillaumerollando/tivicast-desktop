@@ -259,5 +259,9 @@
  "browser.sending": "Đang gửi…",
  "browser.onTV": "Đang phát trên {0}",
  "browser.onPC": "Đang phát trong {0}",
- "browser.failed": "Không phát được video này. Hãy thử video khác trên trang."
+ "browser.failed": "Không phát được video này. Hãy thử video khác trên trang.",
+ "browser.minimise": "Thu nhỏ",
+ "browser.maximise": "Phóng to",
+ "browser.restore": "Khôi phục",
+ "browser.close": "Đóng"
 }

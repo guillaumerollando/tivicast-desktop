@@ -259,5 +259,9 @@
  "browser.sending": "Mengirim…",
  "browser.onTV": "Diputar di {0}",
  "browser.onPC": "Diputar di {0}",
- "browser.failed": "Video ini tidak dapat diputar. Coba video lain dari halaman."
+ "browser.failed": "Video ini tidak dapat diputar. Coba video lain dari halaman.",
+ "browser.minimise": "Minimalkan",
+ "browser.maximise": "Maksimalkan",
+ "browser.restore": "Pulihkan",
+ "browser.close": "Tutup"
 }

@@ -23,7 +23,15 @@
   <main id="main"></main>
   <section id="cast" hidden></section>
 </div>
+<!-- Boutons de la fenêtre (Linux, Windows) : au-dessus de tout, même d'une fiche ou d'une photo ouverte. -->
+<div id="winctl" hidden>
+  <button type="button" data-win="minimise"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+  <button type="button" data-win="maximise"><svg viewBox="0 0 24 24"><path d="M6.500 6.500h11v11h-11z"/></svg></button>
+  <button type="button" data-win="close" class="x"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
+<!-- Le « runtime » de Wails : déplacer la fenêtre par l'en-tête, la redimensionner par ses bords. -->
+<script type="module" src="/wails/runtime.js"></script>
 <script src="library.js"></script>
 <script src="channels.js"></script>
 <script src="tv.js"></script>

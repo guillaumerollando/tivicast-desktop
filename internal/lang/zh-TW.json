@@ -259,5 +259,9 @@
  "browser.sending": "傳送中…",
  "browser.onTV": "正在 {0} 上播放",
  "browser.onPC": "正在 {0} 中播放",
- "browser.failed": "無法播放這部影片。請試試網頁中的其他影片。"
+ "browser.failed": "無法播放這部影片。請試試網頁中的其他影片。",
+ "browser.minimise": "最小化",
+ "browser.maximise": "最大化",
+ "browser.restore": "還原",
+ "browser.close": "關閉"
 }

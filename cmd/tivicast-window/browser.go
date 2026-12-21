@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -72,11 +73,12 @@ func (b *browser) open(address string) {
 	_ = b.get("/api/browser", &info)
 	b.texts = info.Texts
 	texts, _ := json.Marshal(info.Texts)
-	js := strings.Replace(pageScript, "/*TEXTES*/{}", string(texts), 1)
-	w := application.Get().Window.NewWithOptions(application.WebviewWindowOptions{
+	goos, _ := json.Marshal(runtime.GOOS)
+	js := strings.Replace(pageScript, `/*TEXTES*/{}, ""`, string(texts)+", "+string(goos), 1)
+	w := application.Get().Window.NewWithOptions(framed(application.WebviewWindowOptions{
 		Name: "navigateur", Title: info.Texts["browser.title"], Width: 1280, Height: 820, MinWidth: 720, MinHeight: 480,
-		URL: address, JS: js, BackgroundColour: application.NewRGB(0x14, 0x17, 0x1d),
-	})
+		URL: address, JS: js, BackgroundColour: application.NewRGB(0x0f, 0x11, 0x15),
+	}))
 	b.ids.Store(w.ID(), true)
 	// La barre dès que la nouvelle page commence, sans attendre qu'elle ait tout chargé (Linux).
 	w.OnWindowEvent(events.Linux.WindowLoadCommitted, func(*application.WindowEvent) { w.ExecJS(js) })
@@ -96,8 +98,8 @@ func (b *browser) message(win application.Window, msg string, _ *application.Ori
 		return
 	}
 	var q struct {
-		Do, URL, Page, Title, Image, Cookie, UA string
-		HLS, Here, On                           bool
+		Do, URL, Page, Title, Image, Cookie, UA, What string
+		HLS, Here, On                                 bool
 	}
 	if json.Unmarshal([]byte(body), &q) != nil {
 		return
@@ -105,6 +107,12 @@ func (b *browser) message(win application.Window, msg string, _ *application.Ori
 	switch q.Do {
 	case "hello":
 		go b.hello(win, q.Page)
+	case "window": // boutons réduire / agrandir / fermer de la barre
+		go func() {
+			if f := windowDo(win, q.What); q.What != "close" {
+				call(win, "frame", f)
+			}
+		}()
 	case "fav":
 		go b.post("/api/browser/favorites", map[string]any{"URL": q.Page, "Title": q.Title, "Remove": !q.On}, nil)
 	case "play":

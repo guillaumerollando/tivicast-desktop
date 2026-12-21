@@ -340,6 +340,7 @@ function render(force) {
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
   document.body.dataset.view = view;
   $("title").setAttribute("aria-label", T.title);
+  drawFrame(frame.last);
   drawRail();
   drawLinks();
   drawTVButton();
@@ -442,5 +443,36 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key === "f" && $("search")) { e.preventDefault(); $("search").select(); }
   if (e.key === "Escape" && TV.menu) closeTVMenu();
 });
+
+// Haut de la fenêtre (cmd/tivicast-window/frame.go) : sous Linux et Windows, nos boutons réduire / agrandir / fermer.
+const MAXIMISE = "M6.500 6.500h11v11h-11z", RESTORE = "M8.500 8.500h9v9h-9zM6 15V6h9";
+function drawFrame(f) {
+  if (!f) return;
+  const ctl = $("winctl");
+  document.documentElement.dataset.os = f.os;
+  document.documentElement.classList.toggle("maximised", f.maximised);
+  ctl.hidden = f.os !== "linux" && f.os !== "windows";
+  ctl.querySelector("[data-win=maximise] path").setAttribute("d", f.maximised ? RESTORE : MAXIMISE);
+  for (const b of ctl.children) {
+    b.title = (T && T.browser && T.browser[b.dataset.win === "maximise" && f.maximised ? "restore" : b.dataset.win]) || "";
+    b.setAttribute("aria-label", b.title);
+  }
+}
+async function frame(what) {
+  try {
+    const r = await fetch("/window/" + (what || "frame"), { method: what ? "POST" : "GET" });
+    if (r.ok) drawFrame(frame.last = await r.json());
+  } catch {}
+}
+$("winctl").addEventListener("click", e => { const b = e.target.closest("[data-win]"); if (b) frame(b.dataset.win); });
+// Double-clic sur l'en-tête : agrandir ou rendre sa taille (macOS : le système s'en charge).
+addEventListener("dblclick", e => {
+  if (frame.last && frame.last.os !== "darwin" && e.button === 0 &&
+    getComputedStyle(e.target).getPropertyValue("--wails-draggable").trim() === "drag") frame("maximise");
+});
+addEventListener("resize", () => { clearTimeout(frame.timer); frame.timer = setTimeout(frame, 250); });
+// Tirer la bande du bord droit (style.css) redimensionne la fenêtre sans sélectionner la page au passage.
+addEventListener("mousedown", e => { if (e.target === document.documentElement) e.preventDefault(); });
+frame();
 send("POST", "/api/verify");
 listen();

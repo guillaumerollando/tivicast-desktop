@@ -51,6 +51,28 @@ header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-i
 .pill:hover { background: #2b2f37; }
 .share { padding: 0 6px 0 0; }
 .share .share-name { height: 40px; padding: 0 10px 0 16px; background: none; }
+/* Le haut de la fenêtre (cmd/tivicast-window/frame.go) : l'en-tête sert de barre de titre, comme dans Chrome. On déplace
+   la fenêtre en tirant l'en-tête ou le menu de gauche hors de leurs boutons, on l'agrandit d'un double-clic. Linux et
+   Windows : nos boutons réduire / agrandir / fermer ; macOS : les pastilles du système, en haut à gauche, sur le menu. */
+header, #rail, #winctl { --wails-draggable: drag; }
+header button, header input, header .pill, #links > *, #rail > *, #winctl button { --wails-draggable: no-drag; }
+#winctl { position: fixed; top: 0; right: 0; z-index: 60; height: var(--head); display: flex; align-items: center; gap: 12px; padding-right: 20px; }
+#winctl button { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(34 38 45 / .8); color: var(--text); }
+#winctl button:hover { background: #3a3e46; }
+#winctl button:active { background: #4a4f58; }
+#winctl svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-os=linux] header { padding-right: 140px; }
+/* Windows 11 : trois rectangles collés au coin, la croix rouge au survol. */
+[data-os=windows] #winctl { height: 32px; gap: 0; padding: 0; align-items: stretch; }
+[data-os=windows] #winctl button { width: 46px; height: auto; border-radius: 0; background: none; }
+[data-os=windows] #winctl button:hover { background: rgb(255 255 255 / .08); }
+[data-os=windows] #winctl .x:hover { background: #c42b1c; color: #fff; }
+[data-os=windows] #winctl svg { width: 14px; height: 14px; stroke-width: 1.3; stroke-linecap: butt; stroke-linejoin: miter; }
+[data-os=windows] header { padding-right: 160px; }
+/* Le bord droit, sous la barre de défilement de la page : une bande par-dessus, pour que la tirer redimensionne la fenêtre. */
+:is([data-os=linux], [data-os=windows]):not(.maximised)::after { content: ""; position: fixed; top: 12px; right: 0; bottom: 12px; width: 5px; z-index: 101; cursor: ew-resize; }
+/* Sans cadre du système, un filet discret marque le bord de la fenêtre sur un bureau sombre. */
+[data-os=linux]:not(.maximised) body::after { content: ""; position: fixed; inset: 0; z-index: 100; pointer-events: none; border: 1px solid rgb(255 255 255 / .08); }
 #notice { position: relative; z-index: 3; margin: var(--head) var(--edge) 0; padding: 12px 16px; border-radius: 12px; background: #3d3520; color: #ffe6a8; }
 
 button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radius: 99px; padding: 10px 18px; background: var(--high); cursor: pointer; }

@@ -267,5 +267,9 @@
  "browser.sending": "Se trimite…",
  "browser.onTV": "Se redă pe {0}",
  "browser.onPC": "Se redă în {0}",
- "browser.failed": "Acest videoclip nu a putut fi redat. Încearcă alt videoclip din pagină."
+ "browser.failed": "Acest videoclip nu a putut fi redat. Încearcă alt videoclip din pagină.",
+ "browser.minimise": "Minimizează",
+ "browser.maximise": "Maximizează",
+ "browser.restore": "Restabilește",
+ "browser.close": "Închide"
 }

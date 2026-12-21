@@ -263,5 +263,9 @@
  "browser.sending": "Gönderiliyor…",
  "browser.onTV": "{0} üzerinde oynatılıyor",
  "browser.onPC": "{0} ile oynatılıyor",
- "browser.failed": "Bu video oynatılamadı. Sayfadaki başka bir videoyu deneyin."
+ "browser.failed": "Bu video oynatılamadı. Sayfadaki başka bir videoyu deneyin.",
+ "browser.minimise": "Simge durumuna küçült",
+ "browser.maximise": "Ekranı kapla",
+ "browser.restore": "Geri yükle",
+ "browser.close": "Kapat"
 }

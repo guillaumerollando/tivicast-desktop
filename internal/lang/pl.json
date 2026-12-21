@@ -271,5 +271,9 @@
  "browser.sending": "Wysyłanie…",
  "browser.onTV": "Odtwarzanie na: {0}",
  "browser.onPC": "Odtwarzanie w: {0}",
- "browser.failed": "Nie udało się odtworzyć tego filmu. Spróbuj innego filmu ze strony."
+ "browser.failed": "Nie udało się odtworzyć tego filmu. Spróbuj innego filmu ze strony.",
+ "browser.minimise": "Minimalizuj",
+ "browser.maximise": "Maksymalizuj",
+ "browser.restore": "Przywróć",
+ "browser.close": "Zamknij"
 }

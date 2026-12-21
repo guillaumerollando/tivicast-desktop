@@ -263,5 +263,9 @@
  "browser.sending": "Wird gesendet…",
  "browser.onTV": "Läuft auf {0}",
  "browser.onPC": "Läuft in {0}",
- "browser.failed": "Dieses Video konnte nicht abgespielt werden. Versuche ein anderes Video der Seite."
+ "browser.failed": "Dieses Video konnte nicht abgespielt werden. Versuche ein anderes Video der Seite.",
+ "browser.minimise": "Minimieren",
+ "browser.maximise": "Maximieren",
+ "browser.restore": "Wiederherstellen",
+ "browser.close": "Schließen"
 }

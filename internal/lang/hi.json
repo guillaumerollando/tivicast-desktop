@@ -263,5 +263,9 @@
  "browser.sending": "भेजा जा रहा है…",
  "browser.onTV": "{0} पर चल रहा है",
  "browser.onPC": "{0} में चल रहा है",
- "browser.failed": "यह वीडियो नहीं चल सका। पेज का कोई दूसरा वीडियो आज़माएँ।"
+ "browser.failed": "यह वीडियो नहीं चल सका। पेज का कोई दूसरा वीडियो आज़माएँ।",
+ "browser.minimise": "छोटा करें",
+ "browser.maximise": "बड़ा करें",
+ "browser.restore": "पहले जैसा करें",
+ "browser.close": "बंद करें"
 }

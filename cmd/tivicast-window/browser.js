@@ -1,12 +1,12 @@
 // Ajouté par Tivicast à chaque page du navigateur (cadre principal) : la barre d'adresse et le repérage des vidéos.
 // La page est celle d'un site quelconque : ce script ne sait rien de l'utilisateur et ne peut que proposer une vidéo
-// au code Go de la fenêtre, qui vérifie tout. « T » : les phrases, remplies par la fenêtre.
-(function boot(T) {
+// au code Go de la fenêtre, qui vérifie tout. « T » : les phrases, « OS » : le système, remplis par la fenêtre.
+(function boot(T, OS) {
   "use strict";
   if (window !== window.top) return;
   if (window.__tivicast) { window.__tivicast.scan(); return; }
   if (!document.documentElement || !document.body) { // page à peine commencée : on revient un peu plus tard
-    setTimeout(function () { boot(T); }, 100);
+    setTimeout(function () { boot(T, OS); }, 100);
     return;
   }
   var H = 52; // hauteur de la barre
@@ -141,52 +141,82 @@
   host.style.cssText = "all:initial;position:fixed;top:0;left:0;right:0;z-index:2147483647;display:block";
   var root = host.attachShadow({ mode: "closed" });
   var ICON = {
+    min: "M6 12h12", max: "M6.5 6.5h11v11h-11z", restore: "M8.5 8.5h9v9h-9zM6 15V6h9", close: "M7 7l10 10M17 7L7 17",
     back: "M15 6l-6 6 6 6", forward: "M9 6l6 6-6 6", reload: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
     star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z", play: "M8 5v14l11-7z",
   };
-  function icon(n) {
-    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" ' +
+  function icon(n, size) {
+    return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) + '" fill="none" stroke="currentColor" stroke-width="2" ' +
       'stroke-linecap="round" stroke-linejoin="round"><path d="' + ICON[n] + '"/></svg>';
   }
+  // Couleurs de l'appli (frontend/style.css). Tout est dans une ombre fermée : les styles du site n'y entrent pas, et
+  // l'hôte remet à zéro tout ce qui s'hérite (police, couleur…), d'où les couleurs posées sur .tv et sur chaque champ.
+  var MAC = OS === "darwin", FRAMED = OS === "linux" || OS === "windows";
   root.innerHTML =
     "<style>" +
-    ":host{font:14px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#e8eaee}" +
-    ".bar{box-sizing:border-box;height:" + H + "px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#14171d;border-bottom:1px solid #262a33}" +
-    "button{font:inherit;color:inherit;background:none;border:0;border-radius:8px;cursor:pointer;height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;white-space:nowrap}" +
-    "button:hover{background:#232833}button:disabled{opacity:.35;cursor:default;background:none}" +
-    ".ic{width:36px;padding:0;justify-content:center}" +
-    "form{flex:1 1 auto;max-width:760px;display:flex}" +
-    "input{flex:1;min-width:120px;height:36px;box-sizing:border-box;border:1px solid #303643;border-radius:18px;background:#0f1115;color:inherit;font:inherit;padding:0 16px;outline:none}" +
-    "input:focus{border-color:#4c8dff}" +
-    ".fav svg{fill:none}.fav.on{color:#f5c542}.fav.on svg{fill:currentColor}" +
-    ".grow{flex:1 1 0}" +
-    ".hint{color:#9aa1ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}" +
-    ".main{background:#4c8dff;color:#fff;font-weight:600}.main:hover{background:#3d7cf0}" +
-    ".soft{background:#232833}.soft:hover{background:#2c3240}" +
-    ".list{position:absolute;right:10px;top:" + (H + 6) + "px;width:min(520px,calc(100vw - 20px));max-height:60vh;overflow:auto;background:#1b1f27;border:1px solid #303643;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:6px}" +
-    ".row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}.row:hover{background:#232833}" +
-    ".row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small{color:#9aa1ad}" +
-    ".toast{position:absolute;left:50%;transform:translateX(-50%);top:" + (H + 8) + "px;background:#1b1f27;border:1px solid #303643;border-radius:10px;padding:8px 14px;max-width:80vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}" +
+    ".tv{all:initial;display:block;color-scheme:dark;font:14px/1.3 Inter,'Segoe UI',Cantarell,'Ubuntu Sans',Ubuntu,system-ui,-apple-system,sans-serif;color:#ece7e1;cursor:default;user-select:none;-webkit-user-select:none}" +
+    ".tv *{box-sizing:border-box}" +
+    ".bar{height:" + H + "px;display:flex;align-items:center;gap:4px;padding:0 0 0 " + (MAC ? 80 : 12) + "px;background:#0f1115;border-bottom:1px solid #22262d}" +
+    ".logo{font-weight:800;font-size:17px;letter-spacing:-.02em;margin:0 10px 0 2px;white-space:nowrap;color:#ece7e1}.logo i{font-style:normal;color:#ffb86b}" +
+    "button{font:inherit;font-weight:600;color:#ece7e1;background:none;border:0;border-radius:99px;cursor:pointer;height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;white-space:nowrap;outline:none}" +
+    "button:hover{background:#22262d}button:disabled{opacity:.35;cursor:default;background:none}" +
+    "button:focus-visible{box-shadow:0 0 0 2px #ffb86b}" +
+    ".ic{width:36px;padding:0;justify-content:center;color:#bdb6ad}.ic:hover{color:#ece7e1}" +
+    "form{flex:1 1 auto;max-width:760px;display:flex;margin:0 4px}" +
+    "input{all:unset;flex:1;min-width:120px;height:36px;box-sizing:border-box;border:1px solid #22262d;border-radius:99px;background:#1a1d23;color:#ece7e1;caret-color:#ffb86b;font:inherit;font-weight:400;padding:0 16px;user-select:text;-webkit-user-select:text;cursor:text}" +
+    "input::placeholder{color:#bdb6ad;opacity:1}" +
+    "input::selection{background:#ffb86b;color:#3a2000}" +
+    "input:hover{background:#22262d}input:focus{border-color:#ffb86b;background:#1a1d23}" +
+    ".fav.on{color:#ffc94d}.fav.on svg{fill:currentColor}" +
+    ".grow{flex:1 1 0;align-self:stretch}" +
+    ".hint{color:#bdb6ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0 6px}" +
+    ".main{background:#ffb86b;color:#3a2000}.main:hover{background:#ffc588}" +
+    ".soft{background:#22262d}.soft:hover{background:#2b2f37}" +
+    ".acts{display:flex;align-items:center;gap:6px;padding-right:12px}" +
+    // Boutons de la fenêtre : ronds et discrets comme GNOME ; rectangles collés au coin comme Windows 11.
+    ".win{display:flex;align-items:center;gap:12px;padding:0 14px 0 6px}" +
+    ".win button{width:24px;height:24px;padding:0;justify-content:center;background:rgb(255 255 255 / .1);color:#ece7e1}" +
+    ".win button:hover{background:rgb(255 255 255 / .18)}.win button:active{background:rgb(255 255 255 / .26)}" +
+    ".os-windows .win{align-self:stretch;align-items:stretch;gap:0;padding:0}" +
+    ".os-windows .win button{width:46px;height:auto;border-radius:0;background:none}" +
+    ".os-windows .win button:hover{background:rgb(255 255 255 / .08)}.os-windows .win .x:hover{background:#c42b1c;color:#fff}" +
+    ".list{position:absolute;right:10px;top:" + (H + 6) + "px;width:min(520px,calc(100vw - 20px));max-height:60vh;overflow:auto;background:#1a1d23;border:1px solid #3a3e46;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:6px}" +
+    ".row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px}.row:hover{background:#22262d}" +
+    ".row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small{color:#bdb6ad}" +
+    ".toast{position:absolute;left:50%;transform:translateX(-50%);top:" + (H + 8) + "px;background:#ece7e1;color:#0f1115;font-weight:600;border-radius:12px;padding:10px 16px;max-width:80vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}" +
+    ".edge{position:fixed;z-index:2147483647}.max .edge{display:none}" +
+    "[data-edge=n],[data-edge=s]{left:12px;right:12px;height:4px;cursor:ns-resize}[data-edge=n]{top:0}[data-edge=s]{bottom:0}" +
+    "[data-edge=e],[data-edge=w]{top:12px;bottom:12px;width:4px;cursor:ew-resize}[data-edge=e]{right:0}[data-edge=w]{left:0}" +
+    "[data-edge=ne],[data-edge=nw],[data-edge=se],[data-edge=sw]{width:12px;height:12px}" +
+    "[data-edge=ne],[data-edge=nw]{top:0}[data-edge=se],[data-edge=sw]{bottom:0}[data-edge=ne],[data-edge=se]{right:0}[data-edge=nw],[data-edge=sw]{left:0}" +
+    "[data-edge=ne],[data-edge=sw]{cursor:nesw-resize}[data-edge=nw],[data-edge=se]{cursor:nwse-resize}" +
     "[hidden]{display:none!important}" +
     "</style>" +
-    '<div class="bar">' +
+    '<div class="tv os-' + OS + '"><div class="bar">' +
+    '<span class="logo">Tivi<i>cast</i></span>' +
     '<button class="ic" data-do="back">' + icon("back") + '</button>' +
     '<button class="ic" data-do="forward">' + icon("forward") + '</button>' +
     '<button class="ic" data-do="reload">' + icon("reload") + '</button>' +
     '<form><input type="text" spellcheck="false" autocomplete="off"></form>' +
     '<button class="ic fav" data-do="fav">' + icon("star") + '</button>' +
     '<div class="grow"></div>' +
-    '<span class="hint"></span>' +
+    '<div class="acts"><span class="hint"></span>' +
     '<button class="soft" data-do="player" hidden></button>' +
     '<button class="soft" data-do="list" hidden></button>' +
     '<button class="soft" data-do="here" hidden></button>' +
-    '<button class="main" data-do="tv" hidden>' + icon("play") + '<b></b></button>' +
+    '<button class="main" data-do="tv" hidden>' + icon("play") + '<b></b></button></div>' +
+    (FRAMED ? '<div class="win"><button data-do="minimise">' + icon("min", 16) + '</button>' +
+      '<button data-do="maximise">' + icon("max", 16) + '</button><button class="x" data-do="close">' + icon("close", 16) + '</button></div>' : "") +
     "</div>" +
-    '<div class="list" hidden></div><div class="toast" hidden></div>';
+    '<div class="list" hidden></div><div class="toast" hidden></div>' +
+    (FRAMED ? ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(function (e) { return '<div class="edge" data-edge="' + e + '"></div>'; }).join("") : "") +
+    "</div>";
   function $(q) { return root.querySelector(q); }
   var input = $("input"), list = $(".list"), toast = $(".toast");
-  [["back", "browser.back"], ["forward", "browser.forward"], ["reload", "browser.reload"]].forEach(function (b) {
-    $('[data-do="' + b[0] + '"]').title = T[b[1]] || "";
+  [["back", "browser.back"], ["forward", "browser.forward"], ["reload", "browser.reload"], ["minimise", "browser.minimise"],
+    ["maximise", "browser.maximise"], ["close", "browser.close"]].forEach(function (b) {
+    var el = $('[data-do="' + b[0] + '"]');
+    if (el) el.title = el.ariaLabel = T[b[1]] || "";
   });
   input.placeholder = T["browser.address"] || "";
   input.value = location.href;
@@ -258,6 +288,10 @@
     location.href = t;
   }
   $("form").addEventListener("submit", function (e) { e.preventDefault(); go(input.value); });
+  // Un clic dans l'adresse la sélectionne en entier (le relâchement du clic ne doit pas défaire la sélection).
+  var fresh = false;
+  input.addEventListener("mousedown", function () { fresh = root.activeElement !== input; });
+  input.addEventListener("mouseup", function (e) { if (fresh) { e.preventDefault(); input.select(); } fresh = false; });
   input.addEventListener("focus", function () { input.select(); });
   root.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-do]") : null;
@@ -271,6 +305,7 @@
       case "list": list.hidden = !list.hidden; if (!list.hidden) fill(); break;
       case "tv": play(found[0], !state.tv); break;
       case "here": play(found[0], true); break;
+      case "minimise": case "maximise": case "close": send({ do: "window", what: b.dataset.do }); break;
     }
   });
   // Raccourcis habituels d'un navigateur.
@@ -311,11 +346,58 @@
     }
   }
 
+  // ---------------------------------------------------------------- haut de fenêtre (Linux, Windows : fenêtre sans cadre)
+  // On déplace la fenêtre en tirant la barre (hors boutons et champ), on l'agrandit d'un double-clic, on tire ses bords
+  // pour la redimensionner. Wails fait le geste lui-même ; le site pourrait envoyer les mêmes messages, sans plus d'effet
+  // que l'utilisateur à la souris.
+  var maximised = false;
+  function frame(f) {
+    maximised = !!f.maximised;
+    root.querySelector(".tv").classList.toggle("max", maximised);
+    var m = $('[data-do="maximise"]');
+    if (!m) return;
+    m.innerHTML = icon(maximised ? "restore" : "max", 16);
+    m.title = m.ariaLabel = T[maximised ? "browser.restore" : "browser.maximise"] || "";
+  }
+  function handle(e) { // un endroit vide de la barre
+    var t = e.target;
+    return t && t.closest && !t.closest("button, input, form, .list, .toast") && !!t.closest(".bar");
+  }
+  if (FRAMED || MAC) {
+    var armed = false;
+    root.addEventListener("mousedown", function (e) { armed = e.isTrusted && e.button === 0 && e.detail === 1 && handle(e); });
+    root.addEventListener("mousemove", function (e) {
+      if (armed && e.buttons & 1) post("wails:drag");
+      armed = false;
+    });
+    root.addEventListener("mouseup", function () { armed = false; });
+    root.addEventListener("dblclick", function (e) {
+      if (!e.isTrusted || !handle(e)) return;
+      if (MAC) post("wails:drag:doubleclick"); else send({ do: "window", what: "maximise" });
+    });
+  }
+  // Les bords : de fines bandes par-dessus la page (et ses barres de défilement), qui tirent la fenêtre.
+  if (FRAMED) {
+    root.querySelectorAll(".edge").forEach(function (el) {
+      el.addEventListener("mousedown", function (e) {
+        if (!e.isTrusted || e.button !== 0) return;
+        e.preventDefault();
+        post("wails:resize:" + el.dataset.edge + "-resize");
+      });
+    });
+    var sized = 0; // agrandie ou rendue à sa taille par le système (Super+Haut…) : l'icône suit
+    window.addEventListener("resize", function () {
+      clearTimeout(sized);
+      sized = setTimeout(function () { send({ do: "window", what: "" }); }, 250);
+    });
+  }
+
   // ---------------------------------------------------------------- réponses du code Go
   window.__tivicast = {
     scan: scan,
     state: function (s) { state.tv = !!s.tv; state.fav = !!s.fav; render(); },
     answer: function (text) { busy = false; say(text); },
+    frame: frame,
   };
   document.documentElement.appendChild(host);
   render();
@@ -324,4 +406,5 @@
   // Wails n'envoie les réponses du code Go qu'une fois son « runtime » prêt, ce qu'il ne dit pas sur la page d'un site.
   post("wails:runtime:ready");
   send({ do: "hello", page: location.href });
-})(/*TEXTES*/{});
+  if (FRAMED) send({ do: "window", what: "" });
+})(/*TEXTES*/{}, "");

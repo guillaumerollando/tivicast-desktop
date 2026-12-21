@@ -263,5 +263,9 @@
  "browser.sending": "Invio…",
  "browser.onTV": "In riproduzione su {0}",
  "browser.onPC": "In riproduzione in {0}",
- "browser.failed": "Impossibile riprodurre questo video. Prova un altro video della pagina."
+ "browser.failed": "Impossibile riprodurre questo video. Prova un altro video della pagina.",
+ "browser.minimise": "Riduci a icona",
+ "browser.maximise": "Ingrandisci",
+ "browser.restore": "Ripristina",
+ "browser.close": "Chiudi"
 }

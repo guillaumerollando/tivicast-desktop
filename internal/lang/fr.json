@@ -263,5 +263,9 @@
  "browser.sending": "Envoi…",
  "browser.onTV": "Lecture sur {0}",
  "browser.onPC": "Lecture dans {0}",
- "browser.failed": "Cette vidéo n’a pas pu être lue. Essaie une autre vidéo de la page."
+ "browser.failed": "Cette vidéo n’a pas pu être lue. Essaie une autre vidéo de la page.",
+ "browser.minimise": "Réduire",
+ "browser.maximise": "Agrandir",
+ "browser.restore": "Restaurer",
+ "browser.close": "Fermer"
 }

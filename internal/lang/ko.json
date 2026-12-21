@@ -259,5 +259,9 @@
  "browser.sending": "보내는 중…",
  "browser.onTV": "{0}에서 재생 중",
  "browser.onPC": "{0}에서 재생 중",
- "browser.failed": "이 동영상을 재생할 수 없습니다. 페이지의 다른 동영상을 시도해 보세요."
+ "browser.failed": "이 동영상을 재생할 수 없습니다. 페이지의 다른 동영상을 시도해 보세요.",
+ "browser.minimise": "최소화",
+ "browser.maximise": "최대화",
+ "browser.restore": "이전 크기로",
+ "browser.close": "닫기"
 }

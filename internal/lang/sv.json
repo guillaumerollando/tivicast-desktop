@@ -263,5 +263,9 @@
  "browser.sending": "Skickar…",
  "browser.onTV": "Spelas på {0}",
  "browser.onPC": "Spelas i {0}",
- "browser.failed": "Videon kunde inte spelas upp. Prova en annan video från sidan."
+ "browser.failed": "Videon kunde inte spelas upp. Prova en annan video från sidan.",
+ "browser.minimise": "Minimera",
+ "browser.maximise": "Maximera",
+ "browser.restore": "Återställ",
+ "browser.close": "Stäng"
 }

@@ -259,5 +259,9 @@
  "browser.sending": "送信中…",
  "browser.onTV": "{0} で再生中",
  "browser.onPC": "{0} で再生中",
- "browser.failed": "この動画を再生できませんでした。ページの別の動画を試してください。"
+ "browser.failed": "この動画を再生できませんでした。ページの別の動画を試してください。",
+ "browser.minimise": "最小化",
+ "browser.maximise": "最大化",
+ "browser.restore": "元に戻す",
+ "browser.close": "閉じる"
 }
