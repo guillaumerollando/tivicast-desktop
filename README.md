@@ -10,9 +10,12 @@ press play. No account needed.)*
 
 ## Ce que fait le programme, et ce qu'il ne fait pas
 - Il partage **seulement** les dossiers choisis, en **lecture seule**, avec les téléphones reliés, sur le réseau de la maison.
-- Ni compte, ni statistique. Une seule chose sort de l'ordinateur : pour montrer les affiches et les résumés dans
-  « Ma collection », le titre et l'année des films sont envoyés à [TMDB](https://www.themoviedb.org), quand la collection
-  est ouverte. Jamais la vidéo, ni le chemin du fichier. Réglages › « Affiches et résumés » pour couper.
+- Ni compte, ni statistique. Pour montrer les affiches et les résumés, le titre et l'année des films sont envoyés à
+  [TMDB](https://www.themoviedb.org), quand la collection est ouverte. Jamais la vidéo, ni le chemin du fichier.
+  Réglages › « Affiches et résumés » pour couper.
+- Les chaînes, abonnements et disques réseau viennent du téléphone relié. L'ordinateur s'y connecte directement pour en
+  montrer les films et les lire. Ils sont effacés quand on retire le téléphone.
+- Un film se lit sur l'ordinateur, ou sur une télé (DLNA, Google Cast) du même réseau.
 - Il ne demande pas de droits administrateur (seul le pare-feu de Windows peut poser une question).
 - Au repos, il ne fait rien : le système le prévient quand un fichier change. La fenêtre est un programme à part, qui ne
   tourne que lorsqu'on l'ouvre.

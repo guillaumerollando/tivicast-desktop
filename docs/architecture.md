@@ -30,6 +30,10 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/thumbs` | Miniatures : affiche à côté du film, sinon `ffmpeg` déjà installé ou le système ; une à la fois, puis gardées |
 | `internal/channels` | Chaînes de télé reçues des téléphones, une liste par téléphone, et leurs logos (réduits à 256 px : certains pèsent des dizaines de Mo une fois ouverts) |
 | `internal/relay` | Adresse locale (127.0.0.1, clé au hasard) qui donne une chaîne au lecteur : en-têtes, HTTPS, une seule qualité |
+| `internal/history` | Où l'on en est de chaque vidéo, en commun avec les téléphones reliés |
+| `internal/online` | Films et séries d'abonnement, des disques réseau et des sources libres |
+| `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo |
+| `internal/tv` | Télés DLNA et Google Cast : recherche, lecture, pause, avance, volume |
 | `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
 | `internal/netx` | Filtre des adresses, annonce mDNS, changement de réseau |
@@ -37,10 +41,10 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/engine` | Assemble tout |
 | `internal/control` | Fenêtre et icône ↔ partage |
 | `internal/client` | Imite l'appli : exemple à suivre pour Android et iPhone |
-| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil ; `library.js` : la collection ; `channels.js` : les chaînes |
+| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil ; `library.js` : la collection ; `channels.js` : les chaînes ; `tv.js` : choix de la télé et barre de lecture |
 
 ## Choix à connaître
-- **Rien n'est ouvert sur le réseau avant le premier dossier** : c'est à ce moment que Windows pose sa question de pare-feu,
+- **Rien n'est ouvert sur le réseau avant le premier dossier ou le premier téléphone relié** : c'est à ce moment que Windows pose sa question de pare-feu,
   après que la fenêtre l'a expliquée.
 - **Un seul compteur** pour le catalogue et les événements. À chaque démarrage il saute d'un million : après une coupure de
   courant, un numéro déjà donné ne resservira pas.
@@ -67,7 +71,13 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   une fenêtre VLC à part (`:demux=avformat`). Avant d'ouvrir un lecteur, on vérifie que la chaîne répond.
 - **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
 
+- **Clés communes de l'historique** : `pc:<identifiant>` pour un fichier de ce PC, `smb:<appareil>/<chemin>` pour un partage,
+  sinon l'adresse. Le relevé le plus récent gagne. Seul le profil principal du téléphone y participe.
+- **Position dans le lecteur** : lue par MPRIS sous Linux, par la page locale de VLC sous Windows ; inconnue sous macOS.
+- **Longues listes** : `content-visibility` sur les vignettes, sans fondu d'image. À remesurer avant d'y toucher.
+
 ## Pas encore fait
+- Arte et Plex, déjà sur le téléphone ; liaison directe avec l'appli Tivicast de la télé ; ambiance et navigateur.
 - macOS : événement de mise en veille, FSEvents à la place de kqueue (gourmand au-delà de quelques milliers de fichiers).
 - Recherche d'une nouvelle version, bouton « Noter » : quand le dépôt et la page du projet existeront.
 - V2 : miniatures. V3 : tri depuis le téléphone.
