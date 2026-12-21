@@ -91,9 +91,8 @@ dialog p { margin-bottom: 20px; }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 .offscreen { position: fixed; left: -999px; }
 
-#tabs { position: relative; grid-area: 1 / 2; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 99px; background: rgb(42 60 58 / .6); }
-#tabs::before { content: ""; position: absolute; inset: 4px 50% 4px 4px; border-radius: 99px; background: var(--amber); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-#tabs[data-view=library]::before { transform: translateX(100%); }
+#tabs { --count: 2; --at: 0; position: relative; grid-area: 1 / 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 99px; background: rgb(42 60 58 / .6); }
+#tabs::before { content: ""; position: absolute; inset-block: 4px; inset-inline-start: 4px; width: calc((100% - 8px) / var(--count)); transform: translateX(calc(100% * var(--at))); border-radius: 99px; background: var(--amber); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
 #tabs button { position: relative; background: none; color: var(--soft); padding: 7px 18px; transition: color .2s; }
 #tabs button:hover { color: var(--text); }
 #tabs button[aria-current=page] { color: var(--on-amber); }
@@ -110,7 +109,8 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .chip[aria-pressed=true] { background: #5b3a12; color: #ffddba; }
 .empty { text-align: center; padding: 80px 24px; }
 .library { display: flex; flex-direction: column; gap: 22px; }
-.shelf .head { justify-content: space-between; min-height: 40px; }
+.shelf .head { gap: 4px; min-height: 40px; }
+.shelf > .section + .grid { margin-top: 12px; }
 
 /* Cartes : l'affiche seule, comme dans l'appli ; le nom sous l'image pour une vidéo sans affiche. */
 .tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; background: none; text-align: start; border-radius: 12px; scroll-snap-align: start; }
@@ -233,8 +233,7 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .draw-text .plot { -webkit-line-clamp: 5; }
 
 /* Écriture de droite à gauche (arabe) */
-[dir=rtl] #tabs::before { inset: 4px 4px 4px 50%; }
-[dir=rtl] #tabs[data-view=library]::before { transform: translateX(-100%); }
+[dir=rtl] #tabs::before { transform: translateX(calc(-100% * var(--at))); }
 [dir=rtl] .round .icon { transform: scaleX(-1); }
 [dir=rtl] .backdrop { right: auto; left: 0; -webkit-mask-image: linear-gradient(-90deg, transparent, #000 60%), linear-gradient(#000 55%, transparent); mask-image: linear-gradient(-90deg, transparent, #000 60%), linear-gradient(#000 55%, transparent); }
 [dir=rtl] .display, [dir=rtl] .section { letter-spacing: 0; }
@@ -262,3 +261,12 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .folder-name .icon { width: 20px; height: 20px; color: var(--amber); }
 .folder-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-buttons { flex: none; display: flex; gap: 4px; }
+
+/* Chaînes : le logo entier sur une vignette, comme dans l'appli. */
+.grid.channels { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
+.channel .art { aspect-ratio: 16 / 10; }
+.channel .art img { inset: 14%; width: 72%; height: 72%; object-fit: contain; }
+.channel .has-logo .blank { visibility: hidden; }
+.channel .light { background: linear-gradient(#f4f1ec, #dcd7cf); }
+.channel .blank { color: var(--text); font-size: 15px; font-weight: 600; }
+.channel .tile-name { -webkit-line-clamp: 1; color: var(--soft); }

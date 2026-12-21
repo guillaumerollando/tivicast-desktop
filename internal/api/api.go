@@ -20,6 +20,7 @@ import (
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
+	"github.com/rollandostudio/tivicast-desktop/internal/channels"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
@@ -34,6 +35,8 @@ const (
 	answerTime = 15 * time.Second
 	pingEvery  = 40 * time.Second
 	maxBody    = 16 << 10
+	maxList    = 32 << 20 // liste de chaînes
+	listTime   = time.Minute
 	verifyAge  = 30 * time.Second
 )
 
@@ -43,6 +46,7 @@ type Server struct {
 	Catalog   *catalog.Catalog
 	Pairing   *pairing.Pairing
 	Media     *media.Server
+	Channels  *channels.Store
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -59,6 +63,7 @@ type Route struct {
 	Method, Path string
 	open         bool // sans clé
 	paused       bool // répond même en pause
+	list         bool // reçoit une longue liste
 	handle       func(*Server, http.ResponseWriter, *http.Request, config.Device) error
 }
 
@@ -69,6 +74,8 @@ var Routes = []Route{
 	{Method: "DELETE", Path: "/v1/pair", paused: true, handle: (*Server).unpair},
 	{Method: "GET", Path: "/v1/catalog", handle: (*Server).catalog},
 	{Method: "POST", Path: "/v1/play", handle: (*Server).play},
+	{Method: "GET", Path: "/v1/channels", handle: (*Server).channelsHash},
+	{Method: "PUT", Path: "/v1/channels", list: true, handle: (*Server).putChannels},
 	{Method: "GET", Path: "/v1/events", paused: true, handle: (*Server).events},
 }
 
@@ -110,9 +117,13 @@ func (s *Server) serve(rt Route, w http.ResponseWriter, r *http.Request) error {
 		return apierr.Paused
 	}
 	rc := http.NewResponseController(w)
-	_ = rc.SetReadDeadline(time.Now().Add(answerTime))
-	_ = rc.SetWriteDeadline(time.Now().Add(answerTime))
-	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+	limit, wait := int64(maxBody), answerTime
+	if rt.list {
+		limit, wait = maxList, listTime
+	}
+	_ = rc.SetReadDeadline(time.Now().Add(wait))
+	_ = rc.SetWriteDeadline(time.Now().Add(wait))
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	return rt.handle(s, w, r, d)
 }
 
@@ -153,7 +164,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events"}})
+		Features: []string{"catalog", "play", "events", "channels"}})
 }
 
 type pairReply struct {
@@ -250,6 +261,29 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request, d config.Device) e
 		return err
 	}
 	return reply(w, r, out)
+}
+
+type channelsReply struct {
+	Hash string `json:"hash"`
+}
+
+// channelsHash dit au téléphone quelle liste de lui est déjà là, pour qu'il ne la renvoie pas pour rien.
+func (s *Server) channelsHash(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	return reply(w, r, channelsReply{s.Channels.Hash(d.ID)})
+}
+
+func (s *Server) putChannels(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	var l channels.List
+	if err := read(r, &l); err != nil {
+		return err
+	}
+	if err := s.Channels.Put(d.ID, l, s.Config.Get().Devices); err != nil {
+		return err
+	}
+	s.Log.Info("chaînes reçues", "appareil", d.ID, "nombre", len(l.Channels))
+	s.OnDevices()
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 // Connected dit si un appareil est à l'écoute (appli à l'écran).

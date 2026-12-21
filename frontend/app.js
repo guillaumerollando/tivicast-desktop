@@ -20,7 +20,7 @@ function texts(json, lang) {
 let S = null;          // dernier état reçu
 let T = null;         // phrases de la langue choisie
 let spoken = "";
-let view = "home";     // home, library, pair, paired, settings
+let view = "home";     // home, library, channels, pair, paired, settings
 let known = null;      // appareils connus à l'ouverture de l'écran « Relier »
 let back = "home";     // écran à retrouver en quittant les réglages
 let newPhone = "";
@@ -300,14 +300,19 @@ function render(force) {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
   const setup = S.status === "setup";
-  if (setup && view !== "settings") view = "home";
+  if (setup && view !== "settings" || view === "channels" && !S.channels) view = "home";
   $("title").setAttribute("aria-label", T.title);
   $("status").textContent = setup ? "" : T[S.status];
   $("status").className = S.status;
-  const tabs = view === "home" || view === "library";
+  // Les chaînes viennent du téléphone : sans elles, pas d'onglet vide.
+  const list = [["tab-home", "home", T.sharing], ["tab-library", "library", T.library], ["tab-channels", "channels", T.channels]];
+  const shown = list.filter(([, v]) => v !== "channels" || S.channels > 0);
+  const tabs = list.some(([, v]) => v === view);
   $("tabs").hidden = setup || !tabs;
-  if (tabs) $("tabs").dataset.view = view;
-  for (const [id, v, text] of [["tab-home", "home", T.sharing], ["tab-library", "library", T.library]]) {
+  $("tab-channels").hidden = shown.length < list.length;
+  $("tabs").style.setProperty("--count", shown.length);
+  if (tabs) $("tabs").style.setProperty("--at", shown.findIndex(([, v]) => v === view));
+  for (const [id, v, text] of list) {
     $(id).textContent = text;
     $(id).setAttribute("aria-current", view === v ? "page" : "false");
   }
@@ -321,13 +326,15 @@ function render(force) {
   $("notice").textContent = note;
 
   if (picker.close && !picker.owner.isConnected) picker.close();
+  if (view !== "channels") C.root = null;
   if (view === "library") return renderLibrary(force);
   L.root = null;
   closeSheet();
+  if (view === "channels") return renderChannels(force);
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
-  const { version, catalog, titles, ...shown } = S;
-  const key = view + JSON.stringify(shown);
+  const { version, catalog, titles, channels, channelsKey, ...rest } = S;
+  const key = view + JSON.stringify(rest);
   if (key === drawn && !force) return;
   if (!force && view === "settings" && document.activeElement && document.activeElement.type === "text") return;
   drawn = key;
@@ -392,10 +399,13 @@ $("settings").addEventListener("click", () => {
 });
 $("tab-home").addEventListener("click", () => view !== "home" && go("home"));
 $("tab-library").addEventListener("click", () => view !== "library" && go("library"));
-$("main").addEventListener("scroll", fill, { passive: true });
-addEventListener("resize", fill);
+$("tab-channels").addEventListener("click", () => view !== "channels" && go("channels"));
+for (const f of [fill, fillChannels]) {
+  $("main").addEventListener("scroll", f, { passive: true });
+  addEventListener("resize", f);
+}
 addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === "f" && view === "library") { e.preventDefault(); $("search").select(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "f" && (view === "library" || view === "channels")) { e.preventDefault(); $("search").select(); }
 });
 send("POST", "/api/verify");
 listen();

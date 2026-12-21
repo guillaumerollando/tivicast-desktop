@@ -1,0 +1,312 @@
+// Package channels : les chaînes de télé que chaque téléphone relié envoie à ce PC. Leurs adresses peuvent contenir les
+// identifiants d'un abonnement : elles restent dans le dossier de l'utilisateur, et partent avec le téléphone retiré.
+package channels
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/rollandostudio/tivicast-desktop/internal/config"
+)
+
+// Channel est une chaîne, telle que le téléphone l'envoie.
+type Channel struct {
+	Name    string            `json:"name"`
+	URL     string            `json:"url"`
+	Logo    string            `json:"logo,omitempty"`
+	Group   string            `json:"group,omitempty"`
+	Page    string            `json:"page,omitempty"` // chaîne d'un site : sa page, à ouvrir dans le navigateur
+	Fav     bool              `json:"fav,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
+}
+
+// ID ne dépend que de l'adresse. La fenêtre ne connaît que lui, jamais l'adresse.
+func (c Channel) ID() string {
+	h := sha256.Sum256([]byte(c.URL))
+	return base64.RawURLEncoding.EncodeToString(h[:12])
+}
+
+// List est la liste d'un téléphone. Hash est calculé par lui : il ne renvoie la liste que si elle a changé.
+type List struct {
+	Hash     string    `json:"hash"`
+	Channels []Channel `json:"channels"`
+}
+
+const (
+	maxChannels = 50000
+	maxLogo     = 2 << 20
+	retryLogo   = time.Hour
+)
+
+// Store garde les listes, une par téléphone.
+type Store struct {
+	dir    string
+	mu     sync.Mutex
+	lists  map[string]List
+	rev    int64
+	merged []Channel
+	byID   map[string]Channel
+	missed map[string]time.Time // logos introuvables, à ne pas redemander tout de suite
+	slots  chan struct{}
+	client *http.Client
+}
+
+var safeID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// Open lit les listes gardées des téléphones encore reliés, et efface les autres.
+func Open(dir string, devices []config.Device) *Store {
+	s := &Store{dir: dir, lists: map[string]List{}, missed: map[string]time.Time{}, slots: make(chan struct{}, 6), rev: time.Now().UnixMilli(),
+		client: &http.Client{Timeout: 15 * time.Second}}
+	for _, d := range devices {
+		var l List
+		if b, err := os.ReadFile(s.file(d.ID)); err == nil && json.Unmarshal(b, &l) == nil {
+			s.lists[d.ID] = l
+		}
+	}
+	s.merge(devices)
+	s.prune()
+	return s
+}
+
+func (s *Store) file(device string) string { return filepath.Join(s.dir, device+".json") }
+
+// Hash dit quelle liste de ce téléphone est déjà là.
+func (s *Store) Hash(device string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lists[device].Hash
+}
+
+// Put remplace la liste d'un téléphone. Ce qui n'est pas lisible est écarté.
+func (s *Store) Put(device string, l List, devices []config.Device) error {
+	if !safeID.MatchString(device) || len(l.Hash) > 128 {
+		return errors.New("liste de chaînes non valable")
+	}
+	ok := make([]Channel, 0, len(l.Channels))
+	for _, c := range l.Channels {
+		if c, valid := clean(c); valid && len(ok) < maxChannels {
+			ok = append(ok, c)
+		}
+	}
+	l.Channels = ok
+	b, err := json.Marshal(l)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := os.MkdirAll(s.dir, 0o700); err != nil {
+		return err
+	}
+	if err := config.WriteFile(s.file(device), b); err != nil {
+		return err
+	}
+	s.lists[device] = l
+	s.merge(devices)
+	s.prune()
+	return nil
+}
+
+// Remove efface tout ce qu'un téléphone avait envoyé.
+func (s *Store) Remove(devices []config.Device) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.merge(devices)
+	s.prune()
+}
+
+// merge réunit les listes des téléphones reliés : une chaîne n'y est qu'une fois, les favorites d'abord.
+func (s *Store) merge(devices []config.Device) {
+	lists := map[string]List{}
+	at, all := map[string]int{}, []Channel{}
+	for _, d := range devices {
+		l, ok := s.lists[d.ID]
+		if !ok {
+			continue
+		}
+		lists[d.ID] = l
+		for _, c := range l.Channels {
+			if i, seen := at[c.URL]; seen {
+				all[i].Fav = all[i].Fav || c.Fav
+				continue
+			}
+			at[c.URL] = len(all)
+			all = append(all, c)
+		}
+	}
+	s.lists, s.byID = lists, map[string]Channel{}
+	s.merged = make([]Channel, 0, len(all))
+	for _, fav := range []bool{true, false} {
+		for _, c := range all {
+			if c.Fav == fav {
+				s.merged = append(s.merged, c)
+				s.byID[c.ID()] = c
+			}
+		}
+	}
+	s.rev++
+}
+
+// prune efface les listes des téléphones partis et les logos qui ne servent plus.
+func (s *Store) prune() {
+	keep := map[string]bool{}
+	for _, c := range s.merged {
+		keep[c.ID()] = true
+	}
+	files, _ := os.ReadDir(s.dir)
+	for _, f := range files {
+		id, isList := strings.CutSuffix(f.Name(), ".json")
+		if _, here := s.lists[id]; !f.IsDir() && !(isList && here) {
+			_ = os.Remove(filepath.Join(s.dir, f.Name()))
+		}
+	}
+	logos := filepath.Join(s.dir, "logos")
+	files, _ = os.ReadDir(logos)
+	for _, f := range files {
+		if !keep[f.Name()] {
+			_ = os.Remove(filepath.Join(logos, f.Name()))
+		}
+	}
+}
+
+// State rend le nombre de chaînes, et un numéro qui change avec la liste.
+func (s *Store) State() (int, string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.merged), strconv.FormatInt(s.rev, 36)
+}
+
+// All rend toutes les chaînes, les favorites d'abord.
+func (s *Store) All() []Channel {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.merged // jamais modifiée sur place : merge en fait une neuve
+}
+
+// Find retrouve une chaîne par son identifiant.
+func (s *Store) Find(id string) (Channel, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.byID[id]
+	return c, ok
+}
+
+func web(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && len(s) <= 4096 && u.Host != "" && (u.Scheme == "http" || u.Scheme == "https")
+}
+
+func line(s string) bool {
+	return !strings.ContainsFunc(s, func(r rune) bool { return r < ' ' || r == 0x7f })
+}
+
+func clean(c Channel) (Channel, bool) {
+	c.Name = strings.TrimSpace(c.Name)
+	u, err := url.Parse(c.URL)
+	if err != nil || u.Host == "" || len(c.URL) > 4096 || !line(c.URL) || c.Name == "" || len(c.Name) > 300 || !line(c.Name) {
+		return c, false
+	}
+	switch u.Scheme { // jamais un fichier de ce PC, ni une option du lecteur vidéo
+	case "http", "https", "rtsp", "rtp", "udp", "rtmp", "mms":
+	default:
+		return c, false
+	}
+	if !web(c.Logo) {
+		c.Logo = ""
+	}
+	if !web(c.Page) {
+		c.Page = ""
+	}
+	if len(c.Group) > 200 {
+		c.Group = ""
+	}
+	h := map[string]string{}
+	for k, v := range c.Headers {
+		if k = http.CanonicalHeaderKey(k); (k == "User-Agent" || k == "Referer") && v != "" && len(v) < 1000 && line(v) {
+			h[k] = v
+		}
+	}
+	c.Headers = h
+	return c, true
+}
+
+var errNoLogo = errors.New("pas de logo")
+
+// Logo rend le fichier du logo d'une chaîne, demandé une fois à son adresse puis gardé.
+func (s *Store) Logo(ctx context.Context, id string) (string, error) {
+	c, ok := s.Find(id)
+	if !ok || c.Logo == "" {
+		return "", errNoLogo
+	}
+	file := filepath.Join(s.dir, "logos", id)
+	if _, err := os.Stat(file); err == nil {
+		return file, nil
+	}
+	s.mu.Lock()
+	wait := time.Since(s.missed[c.Logo]) < retryLogo
+	s.mu.Unlock()
+	if wait {
+		return "", errNoLogo
+	}
+	select {
+	case s.slots <- struct{}{}:
+		defer func() { <-s.slots }()
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+	b, err := s.fetch(ctx, c.Logo)
+	if err != nil {
+		if ctx.Err() == nil {
+			s.mu.Lock()
+			s.missed[c.Logo] = time.Now()
+			s.mu.Unlock()
+		}
+		return "", err
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return "", err
+	}
+	return file, config.WriteFile(file, b)
+}
+
+func (s *Store) fetch(ctx context.Context, u string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "Tivicast (+https://rollandostudio.com)")
+	res, err := s.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(res.Body, maxLogo+1))
+	if err != nil || res.StatusCode != http.StatusOK || len(b) > maxLogo || ImageType(b) == "" {
+		return nil, errNoLogo
+	}
+	return b, nil
+}
+
+// ImageType rend le type d'une image d'après son contenu, ou rien si ce n'en est pas une.
+func ImageType(b []byte) string {
+	if t := http.DetectContentType(b); strings.HasPrefix(t, "image/") {
+		return t
+	}
+	if strings.Contains(string(b[:min(len(b), 2048)]), "<svg") {
+		return "image/svg+xml"
+	}
+	return ""
+}

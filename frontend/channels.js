@@ -1,0 +1,112 @@
+"use strict";
+// « Chaînes » : les chaînes de télé du téléphone, reçues toutes seules. Les favorites d'abord ; un clic lance la chaîne.
+
+const C = { key: "", all: [], list: [], query: "", group: "", shown: 0, root: null, grid: null, timer: 0, busy: false };
+
+async function loadChannels() {
+  if (C.busy) return;
+  C.busy = true;
+  try {
+    while (view === "channels" && C.key !== S.channelsKey) {
+      const key = S.channelsKey, r = await fetch("/api/channels");
+      if (!r.ok) throw new Error(r.status);
+      C.all = (await r.json()).map(c => ({ ...c, groups: (c.group || "").split(";").map(g => g.trim()).filter(Boolean), search: fold(c.name) }));
+      C.key = key;
+      if (view === "channels") arrangeChannels(true);
+    }
+  } catch {
+    toast(T.error);
+  } finally {
+    C.busy = false;
+  }
+}
+
+async function watchChannel(c) {
+  const r = await send("POST", "/api/channels/" + c.id + "/watch", undefined, { lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc) });
+  if (r) toast(r.player ? T.openingIn(c.name, r.player) : T.opening(c.name));
+}
+
+// suit choisit le fond du logo, comme l'appli : sa propre couleur s'il est plein, un fond clair si son dessin est sombre.
+function suit(box, img) {
+  const n = 32, g = Object.assign(suit.canvas ||= document.createElement("canvas"), { width: n, height: n }).getContext("2d", { willReadFrequently: true });
+  let d;
+  try {
+    g.drawImage(img, 0, 0, n, n);
+    d = g.getImageData(0, 0, n, n).data;
+  } catch { return; } // image sans taille : le fond habituel convient
+  const edge = new Map();
+  let ink = 0, seen = 0, rim = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = (y * n + x) * 4, [r, v, b, a] = d.subarray(i, i + 4), side = !x || !y || x === n - 1 || y === n - 1;
+    if (side) rim++;
+    if (a < 128) continue;
+    ink += (.2126 * r + .7152 * v + .0722 * b) / 255;
+    seen++;
+    if (side && a > 220) {
+      const k = [r >> 4, v >> 4, b >> 4].join();
+      edge.set(k, [(edge.get(k) || [0])[0] + 1, `rgb(${r} ${v} ${b})`]);
+    }
+  }
+  const top = [...edge.values()].sort((a, b) => b[0] - a[0])[0];
+  if (top && top[0] > rim * .7) box.style.background = top[1];
+  else if (seen && ink / seen < .3) box.classList.add("light");
+}
+
+function channelCard(c) {
+  const box = el("span", { class: "art" }, el("span", { class: "blank" }, el("span", { dir: "auto" }, c.name)));
+  if (c.logo) {
+    const img = picture(`/api/channels/${c.id}/logo`);
+    img.addEventListener("load", () => { box.classList.add("has-logo"); suit(box, img); });
+    box.append(img);
+  }
+  const node = el("button", { class: "tile channel", type: "button", title: c.name, onclick: () => watchChannel(c) }, box,
+    c.logo ? el("span", { class: "tile-name", dir: "auto" }, c.name) : null);
+  node.setAttribute("aria-label", c.name);
+  return node;
+}
+
+function arrangeChannels(keep) {
+  if (!C.root) return;
+  const top = $("main").scrollTop, had = keep ? C.shown : 0;
+  const c = new Intl.Collator(S.lang, { numeric: true, sensitivity: "base" });
+  const groups = [...new Set(C.all.flatMap(x => x.groups))].sort(c.compare);
+  if (!groups.includes(C.group)) C.group = "";
+  $("groups").replaceChildren(groups.length > 1 ? picker(T.channels, [["", T.allChannels], ...groups.map(g => [g, g])], C.group, v => { C.group = v; arrangeChannels(); }, "chip") : "");
+  const words = fold(C.query).split(/\s+/).filter(Boolean);
+  const favs = words.length || C.group ? [] : C.all.filter(x => x.fav);
+  C.list = C.all.filter(x => words.every(w => x.search.includes(w)) && (!C.group || x.groups.includes(C.group)) && !(favs.length && x.fav));
+  const nodes = [];
+  if (favs.length) nodes.push(el("section", { class: "shelf" }, el("h2", { class: "section" }, T.favorites), el("div", { class: "grid channels" }, ...favs.map(channelCard))));
+  if (!C.list.length && !favs.length) nodes.push(el("p", { class: "soft empty" }, C.key ? T.noMatch(C.query) : ""));
+  C.grid = el("div", { class: "grid channels" });
+  C.root.replaceChildren(...nodes, el("section", { class: "shelf" }, favs.length && C.list.length ? el("h2", { class: "section" }, T.allChannels) : null, C.grid));
+  C.shown = 0;
+  do moreChannels(); while (C.shown < Math.min(had, C.list.length));
+  $("main").scrollTop = keep ? top : 0;
+  fillChannels();
+}
+
+function moreChannels() {
+  C.grid.append(...C.list.slice(C.shown, C.shown + BATCH).map(channelCard));
+  C.shown = Math.min(C.shown + BATCH, C.list.length);
+}
+
+function fillChannels() {
+  const m = $("main");
+  while (view === "channels" && C.root && C.shown < C.list.length && m.scrollHeight - m.scrollTop - m.clientHeight < 900) moreChannels();
+}
+
+function renderChannels(force) {
+  if (force || drawn !== "channels" + S.lang) {
+    drawn = "channels" + S.lang;
+    const search = el("input", { type: "search", id: "search", placeholder: T.searchChannel, value: C.query, oninput: () => {
+      clearTimeout(C.timer);
+      C.timer = setTimeout(() => { C.query = search.value.trim(); arrangeChannels(); }, 120);
+    } });
+    search.setAttribute("aria-label", T.searchChannel);
+    C.root = el("div", { class: "library" });
+    $("main").replaceChildren(el("div", {}, el("div", { class: "tools" }, el("div", { id: "groups", class: "chips" }), el("span", { class: "grow" }), search), C.root));
+    arrangeChannels();
+  }
+  loadChannels();
+}

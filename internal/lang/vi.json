@@ -157,5 +157,9 @@
  "genres.western": "Miền Tây",
  "ep": "S{0} E{1}",
  "openFolder": "Mở thư mục",
- "showFile": "Hiện trong thư mục"
+ "showFile": "Hiện trong thư mục",
+ "channels": "Kênh",
+ "favorites": "Mục yêu thích",
+ "allChannels": "Tất cả kênh",
+ "searchChannel": "Tìm kênh"
 }

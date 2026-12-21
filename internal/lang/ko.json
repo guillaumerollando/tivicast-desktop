@@ -157,5 +157,9 @@
  "genres.western": "서부",
  "ep": "S{0} E{1}",
  "openFolder": "폴더 열기",
- "showFile": "폴더에서 보기"
+ "showFile": "폴더에서 보기",
+ "channels": "채널",
+ "favorites": "즐겨찾기",
+ "allChannels": "전체 채널",
+ "searchChannel": "채널 검색"
 }

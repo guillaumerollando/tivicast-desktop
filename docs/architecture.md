@@ -28,6 +28,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/media` | Vidéo en HTTP par lien temporaire, avance rapide, en-têtes DLNA |
 | `internal/lang` | Les phrases du programme en 23 langues, celles de l'appli mobile ; un test vérifie qu'il n'en manque aucune |
 | `internal/thumbs` | Miniatures : affiche à côté du film, sinon `ffmpeg` déjà installé ou le système ; une à la fois, puis gardées |
+| `internal/channels` | Chaînes de télé reçues des téléphones, une liste par téléphone, et leurs logos |
 | `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
 | `internal/netx` | Filtre des adresses, annonce mDNS, changement de réseau |
@@ -35,7 +36,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/engine` | Assemble tout |
 | `internal/control` | Fenêtre et icône ↔ partage |
 | `internal/client` | Imite l'appli : exemple à suivre pour Android et iPhone |
-| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil ; `library.js` : la collection |
+| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil ; `library.js` : la collection ; `channels.js` : les chaînes |
 
 ## Choix à connaître
 - **Rien n'est ouvert sur le réseau avant le premier dossier** : c'est à ce moment que Windows pose sa question de pare-feu,
@@ -57,6 +58,10 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 - **Lire sur ce PC** : jamais le programme par défaut les yeux fermés, un logiciel de montage s'attribue souvent les vidéos.
   Linux : catégorie « Player » exigée. Windows et macOS : nom d'un lecteur reconnu, sinon on demande avec quoi ouvrir.
   Aucun lecteur : on propose VLC. Le choix se change dans les réglages.
+- **Chaînes** : le téléphone les donne à la liaison et à chaque changement, seulement si leur empreinte a changé. Une adresse peut
+  contenir les identifiants d'un abonnement : fichier réservé à l'utilisateur, jamais dans le journal ni dans la page (qui
+  ne connaît qu'un identifiant), effacé quand le téléphone est retiré. Le programme par défaut n'est jamais utilisé pour
+  les ouvrir : pour une adresse, ce serait le navigateur. Une chaîne venue d'un site ouvre sa page.
 - **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
 
 ## Pas encore fait

@@ -21,6 +21,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/api"
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
+	"github.com/rollandostudio/tivicast-desktop/internal/channels"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
@@ -55,7 +56,9 @@ type Engine struct {
 	Pairing *pairing.Pairing
 	Media   *media.Server
 	API     *api.Server
-	Log     *slog.Logger
+	// Channels : les chaînes de télé envoyées par les téléphones.
+	Channels *channels.Store
+	Log      *slog.Logger
 
 	APIPort, VideoPort int
 
@@ -88,11 +91,12 @@ func Start(o Options) (*Engine, error) {
 	e.Pairing = pairing.New(cfg, fingerprint)
 	e.Catalog = catalog.Open(o.Dir, o.Log)
 	e.Catalog.OnChange = e.Touch
+	e.Channels = channels.Open(filepath.Join(o.Dir, "chaines"), cfg.Get().Devices)
 	e.Media = media.New(o.Log)
 	e.Media.OnPlaying = e.playing
 	e.Media.OnMissing = func() { e.Catalog.Verify(0) }
 
-	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Log: o.Log,
+	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Log: o.Log,
 		OnDevices: e.Touch, Forget: e.RemoveDevice}
 	e.opt, e.cert = o, cert
 	folders := cfg.Get().Folders
@@ -326,6 +330,7 @@ func (e *Engine) RemoveDevice(id string) error {
 	}
 	e.Media.Revoke(func(g *media.Grant) bool { return g.Device == id })
 	e.API.Dismiss(id)
+	e.Channels.Remove(e.Config.Get().Devices)
 	e.Log.Info("appareil retiré", "appareil", id)
 	e.Touch()
 	return nil

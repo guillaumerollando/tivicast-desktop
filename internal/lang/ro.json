@@ -163,5 +163,9 @@
  "genres.western": "Western",
  "ep": "S{0} E{1}",
  "openFolder": "Deschide dosarul",
- "showFile": "Arată în dosar"
+ "showFile": "Arată în dosar",
+ "channels": "Canale",
+ "favorites": "Favoritele mele",
+ "allChannels": "Toate canalele",
+ "searchChannel": "Caută un canal"
 }

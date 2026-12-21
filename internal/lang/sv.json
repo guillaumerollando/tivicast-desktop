@@ -160,5 +160,9 @@
  "genres.western": "Western",
  "ep": "S{0} E{1}",
  "openFolder": "Öppna mappen",
- "showFile": "Visa i mappen"
+ "showFile": "Visa i mappen",
+ "channels": "Kanaler",
+ "favorites": "Mina favoriter",
+ "allChannels": "Alla kanaler",
+ "searchChannel": "Sök efter en kanal"
 }

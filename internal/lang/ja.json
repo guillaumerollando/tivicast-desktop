@@ -157,5 +157,9 @@
  "genres.western": "西部劇",
  "ep": "S{0} E{1}",
  "openFolder": "フォルダーを開く",
- "showFile": "フォルダーに表示"
+ "showFile": "フォルダーに表示",
+ "channels": "チャンネル",
+ "favorites": "お気に入り",
+ "allChannels": "すべてのチャンネル",
+ "searchChannel": "チャンネルを検索"
 }

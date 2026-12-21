@@ -164,5 +164,9 @@
  "genres.western": "Вестерн",
  "ep": "S{0} E{1}",
  "openFolder": "Открыть папку",
- "showFile": "Показать в папке"
+ "showFile": "Показать в папке",
+ "channels": "Каналы",
+ "favorites": "Избранное",
+ "allChannels": "Все каналы",
+ "searchChannel": "Найти канал"
 }

@@ -160,5 +160,9 @@
  "genres.western": "Western",
  "ep": "S{0} E{1}",
  "openFolder": "Klasörü aç",
- "showFile": "Klasörde göster"
+ "showFile": "Klasörde göster",
+ "channels": "Kanallar",
+ "favorites": "Favorilerim",
+ "allChannels": "Tüm kanallar",
+ "searchChannel": "Kanal ara"
 }

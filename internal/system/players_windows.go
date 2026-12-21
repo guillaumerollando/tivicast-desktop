@@ -83,3 +83,17 @@ func PlayVideo(id, file, _ string) (string, error) {
 	go func() { _ = c.Wait() }()
 	return p.Name, nil
 }
+
+// PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
+func PlayStream(id, address string, headers map[string]string) (string, error) {
+	p, err := streamPlayer(Players(), id)
+	if err != nil {
+		return "", err
+	}
+	c := exec.Command(p.ID, streamArgs(p.Name, address, headers)...)
+	if err := c.Start(); err != nil {
+		return "", err
+	}
+	go func() { _ = c.Wait() }()
+	return p.Name, nil
+}

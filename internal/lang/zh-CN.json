@@ -157,5 +157,9 @@
  "genres.western": "西部",
  "ep": "S{0} E{1}",
  "openFolder": "打开文件夹",
- "showFile": "在文件夹中显示"
+ "showFile": "在文件夹中显示",
+ "channels": "频道",
+ "favorites": "我的收藏",
+ "allChannels": "所有频道",
+ "searchChannel": "搜索频道"
 }

@@ -166,5 +166,9 @@
  "genres.western": "Western",
  "ep": "S{0} E{1}",
  "openFolder": "Otevřít složku",
- "showFile": "Zobrazit ve složce"
+ "showFile": "Zobrazit ve složce",
+ "channels": "Kanály",
+ "favorites": "Moje oblíbené",
+ "allChannels": "Všechny kanály",
+ "searchChannel": "Hledat kanál"
 }

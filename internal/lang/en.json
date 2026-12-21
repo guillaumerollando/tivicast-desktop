@@ -160,5 +160,9 @@
  "genres.western": "Western",
  "ep": "S{0} E{1}",
  "openFolder": "Open folder",
- "showFile": "Show in folder"
+ "showFile": "Show in folder",
+ "channels": "Channels",
+ "favorites": "My favourites",
+ "allChannels": "All channels",
+ "searchChannel": "Search a channel"
 }

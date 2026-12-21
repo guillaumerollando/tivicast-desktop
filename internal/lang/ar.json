@@ -169,5 +169,9 @@
  "genres.western": "غربي",
  "ep": "S{0} E{1}",
  "openFolder": "فتح المجلد",
- "showFile": "إظهار في المجلد"
+ "showFile": "إظهار في المجلد",
+ "channels": "القنوات",
+ "favorites": "مفضلاتي",
+ "allChannels": "كل القنوات",
+ "searchChannel": "البحث عن قناة"
 }

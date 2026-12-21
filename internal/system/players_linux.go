@@ -143,6 +143,10 @@ func PlayVideo(id, file, mime string) (string, error) {
 
 // command découpe la ligne « Exec » d'une application (norme XDG) et y met le fichier. Aucun shell n'est utilisé.
 func command(line, file string) []string {
+	return fill(line, file, (&url.URL{Scheme: "file", Path: file}).String())
+}
+
+func fill(line, file, uri string) []string {
 	var args []string
 	var b strings.Builder
 	quoted, started := false, false
@@ -174,7 +178,7 @@ func command(line, file string) []string {
 		case "%f", "%F":
 			out, placed = append(out, file), true
 		case "%u", "%U":
-			out, placed = append(out, (&url.URL{Scheme: "file", Path: file}).String()), true
+			out, placed = append(out, uri), true
 		case "%i", "%c", "%k", "%d", "%D", "%n", "%N", "%v", "%m":
 		default:
 			out = append(out, strings.ReplaceAll(a, "%%", "%"))
@@ -184,4 +188,23 @@ func command(line, file string) []string {
 		out = append(out, file)
 	}
 	return out
+}
+
+// PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
+func PlayStream(id, address string, headers map[string]string) (string, error) {
+	l, ok := choose(launchers(), id, "video/mp4", usual)
+	if !ok {
+		return "", ErrNoPlayer
+	}
+	extra := streamArgs(l.Name+" "+l.exec, address, headers)
+	args := fill(l.exec, address, address)
+	if len(args) == 0 {
+		return "", ErrNoPlayer
+	}
+	c := exec.Command(args[0], append(args[1:], extra[1:]...)...)
+	if err := c.Start(); err != nil {
+		return "", err
+	}
+	go func() { _ = c.Wait() }()
+	return l.Name, nil
 }

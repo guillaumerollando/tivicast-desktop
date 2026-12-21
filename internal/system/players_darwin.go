@@ -52,3 +52,12 @@ func PlayVideo(id, file, mime string) (string, error) {
 	}
 	return p.Name, exec.Command("/usr/bin/open", "-a", p.ID, file).Run()
 }
+
+// PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
+func PlayStream(id, address string, _ map[string]string) (string, error) {
+	p, err := streamPlayer(Players(), id)
+	if err != nil {
+		return "", err
+	}
+	return p.Name, exec.Command("/usr/bin/open", "-a", p.ID, address).Run()
+}

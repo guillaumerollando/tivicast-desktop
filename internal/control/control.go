@@ -43,6 +43,9 @@ type Server struct {
 	Tray func() bool
 	// Open ouvre une vidéo dans un lecteur et rend son nom ; system.PlayVideo si rien n'est donné.
 	Open func(player, file, mime string) (string, error)
+	// Stream ouvre une chaîne dans un lecteur, Browse une page dans le navigateur ; ceux de system si rien n'est donné.
+	Stream func(player, address string, headers map[string]string) (string, error)
+	Browse func(address string) error
 	// Reveal montre un fichier ou un dossier ; system.Reveal si rien n'est donné.
 	Reveal func(path string, dir bool) error
 
@@ -247,6 +250,7 @@ func (s *Server) handler() http.Handler {
 		http.ServeFile(w, r, file)
 	})
 	s.titleRoutes(mux, do)
+	s.channelRoutes(mux)
 	mux.HandleFunc("GET /api/lang/{code}", func(w http.ResponseWriter, r *http.Request) {
 		b := lang.Raw(r.PathValue("code"))
 		if b == nil {

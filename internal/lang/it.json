@@ -160,5 +160,9 @@
  "genres.western": "Western",
  "ep": "S{0} E{1}",
  "openFolder": "Apri la cartella",
- "showFile": "Mostra nella cartella"
+ "showFile": "Mostra nella cartella",
+ "channels": "Canali",
+ "favorites": "I miei preferiti",
+ "allChannels": "Tutti i canali",
+ "searchChannel": "Cerca un canale"
 }

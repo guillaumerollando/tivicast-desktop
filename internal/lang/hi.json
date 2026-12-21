@@ -160,5 +160,9 @@
  "genres.western": "वेस्टर्न",
  "ep": "S{0} E{1}",
  "openFolder": "फ़ोल्डर खोलें",
- "showFile": "फ़ोल्डर में दिखाएँ"
+ "showFile": "फ़ोल्डर में दिखाएँ",
+ "channels": "चैनल",
+ "favorites": "मेरे पसंदीदा",
+ "allChannels": "सभी चैनल",
+ "searchChannel": "चैनल खोजें"
 }

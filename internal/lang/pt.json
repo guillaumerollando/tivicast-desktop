@@ -160,5 +160,9 @@
  "genres.western": "Faroeste",
  "ep": "S{0} E{1}",
  "openFolder": "Abrir a pasta",
- "showFile": "Mostrar na pasta"
+ "showFile": "Mostrar na pasta",
+ "channels": "Canais",
+ "favorites": "Meus favoritos",
+ "allChannels": "Todos os canais",
+ "searchChannel": "Procurar um canal"
 }

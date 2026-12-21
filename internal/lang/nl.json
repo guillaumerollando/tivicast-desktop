@@ -160,5 +160,9 @@
  "genres.western": "Western",
  "ep": "S{0} E{1}",
  "openFolder": "Map openen",
- "showFile": "In map tonen"
+ "showFile": "In map tonen",
+ "channels": "Zenders",
+ "favorites": "Mijn favorieten",
+ "allChannels": "Alle zenders",
+ "searchChannel": "Zender zoeken"
 }
