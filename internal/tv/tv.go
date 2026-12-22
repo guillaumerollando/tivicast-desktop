@@ -192,7 +192,10 @@ func (m *Manager) add(seen map[string]bool, host, name string, d *dlna, g *gcast
 	m.mu.Lock()
 	id := ""
 	for k, x := range m.devices {
-		if d != nil && x.dlna != nil && x.dlna.udn == d.udn || g != nil && x.cast != nil && x.cast.id == g.id || k == host {
+		// Une télé gardée d'une ancienne version (identifiant « uuid: ») n'a pas encore son UDN tant que sa description
+		// n'est pas relue : on la reconnaît aussi à l'adresse de sa description, sinon elle apparaît deux fois.
+		if d != nil && x.dlna != nil && x.dlna.udn == d.udn || d != nil && d.location != "" && x.Location == d.location ||
+			g != nil && x.cast != nil && x.cast.id == g.id || k == host {
 			id = k
 		}
 	}
