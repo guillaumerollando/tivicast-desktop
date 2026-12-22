@@ -170,6 +170,7 @@ func Start(o Options) (*Engine, error) {
 	e.TV = &tv.Manager{Log: o.Log, Base: e.VideoBase, OnChange: e.tvChanged, OnProgress: func(string, float64, float64, bool) {}}
 	e.Streams.Failed = e.TV.SourceFailed
 	e.Media.Text = e.Texts.Current
+	e.Streams.Text = e.Texts.Current
 	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History,
 		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources, Home: e.Home, Pack: e.Pack, Profiles: e.Profiles}
 	e.Sources.OnOrders = e.API.SourcesChanged

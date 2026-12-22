@@ -189,6 +189,7 @@ func (s *Server) handler() http.Handler {
 			Autostart *bool
 			Posters   *bool
 			Free      *bool
+			Embed     *bool
 			Player    *string
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
@@ -209,6 +210,11 @@ func (s *Server) handler() http.Handler {
 		}
 		if q.Posters != nil {
 			if err := e.Config.Update(func(c *config.Data) error { c.NoTitles = !*q.Posters; return nil }); err != nil {
+				return err
+			}
+		}
+		if q.Embed != nil {
+			if err := e.Config.Update(func(c *config.Data) error { c.NoEmbedSubs = !*q.Embed; return nil }); err != nil {
 				return err
 			}
 		}

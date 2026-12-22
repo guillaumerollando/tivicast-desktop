@@ -279,6 +279,7 @@ function settings() {
   const lang = picker(T.language, [["", `${T.playerAuto} (${LANGS.find(l => l[0] === S.detected)[1]})`], ...LANGS], S.chosen, v => send("POST", "/api/settings", { lang: v }), "end");
   const auto = el("input", { type: "checkbox", checked: S.autostart, onchange: () => send("POST", "/api/settings", { autostart: auto.checked }) });
   const free = el("input", { type: "checkbox", checked: S.free, onchange: () => send("POST", "/api/settings", { free: free.checked }) });
+  const embed = el("input", { type: "checkbox", checked: S.embed, onchange: () => send("POST", "/api/settings", { embed: embed.checked }) });
   const posters = el("input", { type: "checkbox", checked: S.posters, onchange: () => { L.epoch = ""; send("POST", "/api/settings", { posters: posters.checked }); } });
   const player = picker(T.player, [["", T.playerAuto]], "", v => send("POST", "/api/settings", { player: v }), "end");
   players().then(p => player.set([["", T.playerAuto], ...p.players.map(x => [x.id, x.name || T.playerSystem])], p.current));
@@ -290,6 +291,7 @@ function settings() {
       line(T.autostart, T.autostartText, auto, "label"),
       line(T.posters, T.postersText, posters, "label"),
       line(T.free, T.freeText, free, "label"),
+      line(T.embed, T.embedText, embed, "label"),
       line(T.player, T.playerText, player),
       line(T.pcName, T.pcNameText, name, "label"),
       line(T.language, "", lang)),

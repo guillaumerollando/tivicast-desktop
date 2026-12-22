@@ -764,5 +764,8 @@
  "help.tvCast": "Twój telewizor używa Google Cast: napisy pojawiają się od razu.",
  "help.tvDlna": "Twój telewizor używa DLNA: napisy są wbudowywane tylko w filmy MP4.",
  "help.noTv": "Nie wybrano jeszcze telewizora.",
- "help.open": "Pomoc"
+ "help.open": "Pomoc",
+ "embed": "Wbudowane napisy (TV z DLNA)",
+ "embedText": "Dodaje napisy do wnętrza filmów MP4 dla telewizorów, które ignorują osobne napisy.",
+ "help.subsBody": "Tivicast sam znajduje napisy na podstawie nazwy wideo i wybiera Twój język. Na telewizorach z Google Cast pojawiają się od razu. Na innych telewizorach aplikacja wbudowuje je w filmy MP4 (ustawienie „Wbudowane napisy”). Dla innych formatów na tych telewizorach wybierz wersję wideo z wbudowanymi napisami."
 }

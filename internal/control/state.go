@@ -79,6 +79,7 @@ type State struct {
 	Titles    string        `json:"titles"`   // change quand des affiches sont arrivées
 	Posters   bool          `json:"posters"`  // affiches et résumés demandés à TMDB
 	Free      bool          `json:"free"`     // films libres demandés
+	Embed     bool          `json:"embed"`    // sous-titres intégrés aux MP4 pour les télés DLNA
 	Autostart bool          `json:"autostart"`
 	Tray      bool          `json:"tray"`
 	Settings  bool          `json:"settings"` // réglages demandés par le menu de l'icône
@@ -125,7 +126,7 @@ func (s *Server) state() State {
 	v, _ := e.Changed()
 	c := e.Config.Get()
 	st := State{Version: v, App: engine.Version, OS: runtime.GOOS, Name: c.Name, Lang: s.lang(), Chosen: c.Lang, Detected: Lang(""), Folders: []Folder{}, Devices: []Device{},
-		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Titles: s.titles.Seq(), Posters: !c.NoTitles, Free: c.FreeFilms, Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
+		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Titles: s.titles.Seq(), Posters: !c.NoTitles, Free: c.FreeFilms, Embed: !c.NoEmbedSubs, Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
 	st.Channels, st.ChanKey = e.Channels.State()
 	st.Online, _ = e.Online.Rev()
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, c.TV.ID, s.tv.Now()

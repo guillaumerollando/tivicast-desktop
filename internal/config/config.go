@@ -57,6 +57,9 @@ type Data struct {
 	NoTitles bool `json:"noTitles,omitempty"`
 	// FreeFilms : les films libres (domaine public) sur l'accueil ; coupés tant qu'on ne les a pas demandés.
 	FreeFilms bool `json:"freeFilms,omitempty"`
+	// NoEmbedSubs : ne pas intégrer les sous-titres aux vidéos MP4 envoyées à une télé DLNA (intégrés par défaut, comme le
+	// réglage « Sous-titres intégrés » du téléphone).
+	NoEmbedSubs bool `json:"noEmbedSubs,omitempty"`
 	// Player : le lecteur vidéo choisi. Vide : Tivicast en trouve un.
 	Player string `json:"player,omitempty"`
 	// TV : la télé choisie dans la fenêtre. Vide : les vidéos se lisent sur ce PC.

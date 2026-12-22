@@ -735,5 +735,8 @@
  "help.tvCast": "你的电视使用 Google Cast：字幕会直接显示。",
  "help.tvDlna": "你的电视使用 DLNA：字幕仅能嵌入 MP4 视频。",
  "help.noTv": "尚未选择电视。",
- "help.open": "帮助"
+ "help.open": "帮助",
+ "embed": "内嵌字幕（DLNA 电视）",
+ "embedText": "将字幕加入 MP4 视频，适用于不显示外挂字幕的电视。",
+ "help.subsBody": "Tivicast 会根据视频名称自动查找字幕，并选择你的语言。在 Google Cast 电视上，字幕会直接显示。在其他电视上，应用会将字幕嵌入 MP4 视频（“内嵌字幕”设置）。在这些电视上播放其他格式时，请选择自带字幕的视频版本。"
 }

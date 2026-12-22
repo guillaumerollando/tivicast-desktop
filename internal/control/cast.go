@@ -20,11 +20,13 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/inside"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
+	"github.com/rollandostudio/tivicast-desktop/internal/mp4sub"
 	"github.com/rollandostudio/tivicast-desktop/internal/nas"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/subs"
 	"github.com/rollandostudio/tivicast-desktop/internal/titles"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
+	"golang.org/x/text/language"
 )
 
 // L'écran « En cours » propose, comme celui du téléphone (PlayerScreen.kt, PlayerOptions.kt, SkipSegment.kt) : la langue
@@ -52,7 +54,7 @@ type castNext struct {
 type castSession struct {
 	key, tv string
 	media   tv.Media // tel qu'envoyé, sans les sous-titres
-	open    func() (io.ReaderAt, int64, func(), error)
+	open    func(context.Context) (io.ReaderAt, int64, func(), error)
 	name    string // nom du fichier, pour la recherche en ligne et les génériques
 	size    int64
 
@@ -67,6 +69,8 @@ type castSession struct {
 	searching bool // recherche en ligne en cours
 	held      bool // mise en pause pour un réglage, à relancer quand il se referme
 	timer     *time.Timer
+	mp4       *mp4sub.File // index du MP4, lu une fois pour y intégrer les sous-titres (télés DLNA)
+	noMP4     bool         // ce MP4 ne s'y prête pas
 }
 
 // castMore : ce que la fenêtre montre sur l'écran « En cours » (voir tv.js).
@@ -193,7 +197,7 @@ func (s *Server) session(ctx context.Context, v video, m tv.Media, tvID string) 
 	case v.root != "":
 		x.name, x.size = v.item.Path, v.item.Size
 		root, rel := v.root, v.item.Path
-		x.open = func() (io.ReaderAt, int64, func(), error) {
+		x.open = func(context.Context) (io.ReaderAt, int64, func(), error) {
 			f, info, err := safefs.Open(root, rel)
 			if err != nil {
 				return nil, 0, nil, err
@@ -208,7 +212,7 @@ func (s *Server) session(ctx context.Context, v video, m tv.Media, tvID string) 
 	case v.src.Host != nil:
 		h, p := *v.src.Host, v.src.Path
 		x.name = or(v.src.Name, v.title)
-		x.open = func() (io.ReaderAt, int64, func(), error) {
+		x.open = func(ctx context.Context) (io.ReaderAt, int64, func(), error) {
 			f, err := nas.Open(ctx, h, p)
 			if err != nil {
 				return nil, 0, nil, err
@@ -219,7 +223,7 @@ func (s *Server) session(ctx context.Context, v video, m tv.Media, tvID string) 
 	case v.src.URL != "":
 		address := v.src.URL
 		x.name = or(v.src.Name, v.title)
-		x.open = func() (io.ReaderAt, int64, func(), error) {
+		x.open = func(ctx context.Context) (io.ReaderAt, int64, func(), error) {
 			n := httpSize(ctx, address)
 			if n <= 0 {
 				return nil, 0, nil, errors.New("taille inconnue")
@@ -246,8 +250,10 @@ func (x *castSession) probe() {
 		return
 	}
 	done := make(chan inside.Found, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	go func() {
-		r, n, closer, err := x.open()
+		defer cancel()
+		r, n, closer, err := x.open(ctx)
 		if err != nil {
 			done <- inside.Found{}
 			return
@@ -343,7 +349,75 @@ func (s *Server) withSubtitles(ctx context.Context, x *castSession) tv.Media {
 		m.SubtitleLang = subs.Norm(x.subs[x.sub].Lang)
 		m.SubtitleName = or(x.subs[x.sub].Name, m.SubtitleLang)
 	}
+	if p, caption := s.embed(ctx, x, cues, m); p != "" {
+		m.Path, m.Mime, m.Retype = p, "video/mp4", nil
+		if old := m.Caption; old != nil { // aussi pour le lien de la vidéo de ce PC, s'il est encore lu
+			m.Caption = func(u string) { old(u); caption(u) }
+		} else {
+			m.Caption = caption
+		}
+	}
 	return m
+}
+
+// embed : pour une télé DLNA, le MP4 avec les sous-titres choisis intégrés (piste de texte ajoutée sans réencodage,
+// comme le réglage « Sous-titres intégrés » du téléphone) : bien des télés ignorent les sous-titres séparés. Rend le
+// chemin de ce MP4, vide si la vidéo ne s'y prête pas (autre format, fragmentée, chaîne en direct, Google Cast…).
+func (s *Server) embed(ctx context.Context, x *castSession, cues []subs.Cue, m tv.Media) (string, func(string)) {
+	if len(cues) == 0 || x.open == nil || x.noMP4 || m.Live || s.Engine.Config.Get().NoEmbedSubs || !isMP4(m.Mime, x.name) {
+		return "", nil
+	}
+	if d, ok := s.tv.Find(x.tv); !ok || d.Location == "" { // DLNA passe en premier (Google Cast, en secours, lit aussi ce MP4)
+		return "", nil
+	}
+	open := x.open
+	if x.mp4 == nil {
+		r, n, done, err := open(ctx)
+		if err == nil {
+			x.mp4, err = mp4sub.Open(r, n)
+			done()
+		}
+		if err != nil {
+			s.Engine.Log.Info("sous-titres non intégrés", "err", err)
+			x.noMP4 = true
+			return "", nil
+		}
+	}
+	shift := int64(x.delay * 1000)
+	list := make([]mp4sub.Cue, 0, len(cues))
+	for _, c := range cues {
+		if c.End+shift > 0 {
+			list = append(list, mp4sub.Cue{Start: max(0, c.Start+shift), End: c.End + shift, Text: c.Text})
+		}
+	}
+	lang := "und"
+	if x.sub >= 0 {
+		if t, err := language.Parse(subs.Norm(x.subs[x.sub].Lang)); err == nil {
+			if b, _ := t.Base(); b.ISO3() != "" {
+				lang = b.ISO3()
+			}
+		}
+	}
+	plan, err := x.mp4.Build(list, lang)
+	if err != nil {
+		s.Engine.Log.Info("sous-titres non intégrés", "err", err)
+		x.noMP4 = true
+		return "", nil
+	}
+	name := strings.TrimSuffix(path.Base(x.name), path.Ext(x.name)) + ".mp4"
+	return s.Engine.Streams.OpenEmbedded(func(ctx context.Context) (io.ReaderAt, func(), error) {
+		r, _, done, err := open(ctx)
+		return r, done, err
+	}, plan, name)
+}
+
+// isMP4 : une vidéo MP4 (ou M4V, MOV), d'après son format ou son nom.
+func isMP4(mime, name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".mp4", ".m4v", ".mov":
+		return true
+	}
+	return strings.Contains(mime, "mp4") || mime == "video/quicktime"
 }
 
 // castVideo envoie une vidéo de la fenêtre à la télé, avec ce que l'écran « En cours » proposera.

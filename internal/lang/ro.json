@@ -749,5 +749,8 @@
  "help.tvCast": "Televizorul tău folosește Google Cast: subtitrările apar direct.",
  "help.tvDlna": "Televizorul tău folosește DLNA: subtitrările sunt integrate doar în videoclipurile MP4.",
  "help.noTv": "Niciun TV ales încă.",
- "help.open": "Ajutor"
+ "help.open": "Ajutor",
+ "embed": "Subtitrări integrate (TV-uri DLNA)",
+ "embedText": "Adaugă subtitrările în videoclipurile MP4, pentru televizoarele care ignoră subtitrările separate.",
+ "help.subsBody": "Tivicast găsește automat subtitrările după numele videoclipului și alege limba ta. Pe televizoarele Google Cast apar direct. Pe alte televizoare, le integrează în videoclipurile MP4 (setarea „Subtitrări integrate”). Pentru alte formate pe aceste televizoare, alege o versiune a videoclipului cu subtitrări integrate."
 }

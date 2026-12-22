@@ -742,5 +742,8 @@
  "help.tvCast": "Je tv gebruikt Google Cast: ondertiteling verschijnt meteen.",
  "help.tvDlna": "Je tv gebruikt DLNA: ondertiteling wordt alleen in MP4-video’s ingebouwd.",
  "help.noTv": "Nog geen tv gekozen.",
- "help.open": "Hulp"
+ "help.open": "Hulp",
+ "embed": "Ingebouwde ondertiteling (DLNA-tv’s)",
+ "embedText": "Voegt de ondertiteling toe in MP4-video’s, voor tv’s die losse ondertiteling negeren.",
+ "help.subsBody": "Tivicast zoekt de ondertiteling zelf op basis van de videonaam en kiest jouw taal. Op tv’s met Google Cast verschijnt ze meteen. Op andere tv’s bouwt de app ze in MP4-video’s in (instelling ‘Ingebouwde ondertiteling’). Kies voor andere formaten op die tv’s een versie met ingebouwde ondertiteling."
 }

@@ -15,13 +15,16 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/mkv"
+	"github.com/rollandostudio/tivicast-desktop/internal/mp4sub"
 )
 
 // Streams sert à la télé une vidéo ou une chaîne qui vient d'Internet : la télé ne sait pas toujours s'y connecter seule.
@@ -30,6 +33,9 @@ import (
 type Streams struct {
 	// Failed : la source refuse de donner la vidéo à la télé (code HTTP), ou ne répond pas (0).
 	Failed func(code int)
+	// Text : les sous-titres en cours (SRT, ou WebVTT), servis aussi à côté d'un MP4 sous-titré (media.srt), comme le
+	// font media et le relais du téléphone pour les télés qui les cherchent là.
+	Text func(vtt bool) []byte
 
 	mu    sync.Mutex
 	open  map[string]*source
@@ -42,6 +48,9 @@ type source struct {
 	live    bool
 	client  *http.Client
 	file    func(context.Context) (io.ReadSeekCloser, error)
+	plan    *mp4sub.Plan // MP4 avec sous-titres intégrés : morceaux de l'original (lu par at) et morceaux en mémoire
+	at      func(context.Context) (io.ReaderAt, func(), error)
+	caption atomic.Pointer[string] // adresse complète des sous-titres, en en-tête CaptionInfo.sec
 	name    string
 	once    sync.Once
 	patches []mkv.Patch
@@ -65,6 +74,13 @@ func (s *Streams) Open(address string, headers map[string]string, live bool, nam
 // OpenFile sert un fichier que nous savons lire, et pas la télé : celui d'un disque réseau.
 func (s *Streams) OpenFile(open func(context.Context) (io.ReadSeekCloser, error), name string) string {
 	return s.add(&source{file: open, name: name})
+}
+
+// OpenEmbedded sert un MP4 auquel une piste de sous-titres a été ajoutée sans le recopier (voir mp4sub) ; open lit
+// l'original, par plages. caption : à appeler avec l'adresse complète des sous-titres séparés (Media.Caption).
+func (s *Streams) OpenEmbedded(open func(context.Context) (io.ReaderAt, func(), error), plan *mp4sub.Plan, name string) (string, func(string)) {
+	src := &source{at: open, plan: plan, name: name}
+	return s.add(src), func(u string) { src.caption.Store(&u) }
 }
 
 func (s *Streams) add(src *source) string {
@@ -137,7 +153,36 @@ func (s *Streams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		op = "00"
 	}
 	h["contentFeatures.dlna.org"] = []string{"DLNA.ORG_OP=" + op + ";DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"}
-	if src.file != nil {
+	if src.plan != nil {
+		_, rest, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/s/"), "/")
+		if ext := strings.ToLower(path.Ext(rest)); (ext == ".srt" || ext == ".vtt") && s.Text != nil {
+			b := s.Text(ext == ".vtt")
+			if b == nil {
+				http.Error(w, "introuvable", http.StatusNotFound)
+				return
+			}
+			h.Set("Content-Type", "text/srt; charset=utf-8")
+			if ext == ".vtt" {
+				h.Set("Content-Type", "text/vtt; charset=utf-8")
+			}
+			h.Set("Content-Length", strconv.Itoa(len(b)))
+			if r.Method == http.MethodGet {
+				_, _ = w.Write(b)
+			}
+			return
+		}
+		if c := src.caption.Load(); c != nil && *c != "" {
+			h["CaptionInfo.sec"] = []string{*c}
+		}
+		f, done, err := src.at(r.Context())
+		if err != nil {
+			http.Error(w, "fichier injoignable", http.StatusBadGateway)
+			return
+		}
+		defer done()
+		h.Set("Content-Type", "video/mp4")
+		http.ServeContent(w, r, "", time.Time{}, src.plan.Reader(f))
+	} else if src.file != nil {
 		f, err := src.file(r.Context())
 		if err != nil {
 			http.Error(w, "fichier injoignable", http.StatusBadGateway)

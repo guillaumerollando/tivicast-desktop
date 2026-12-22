@@ -745,5 +745,8 @@
  "help.tvCast": "La tua TV usa Google Cast: i sottotitoli compaiono direttamente.",
  "help.tvDlna": "La tua TV usa DLNA: i sottotitoli vengono integrati solo nei video MP4.",
  "help.noTv": "Nessuna TV ancora scelta.",
- "help.open": "Aiuto"
+ "help.open": "Aiuto",
+ "embed": "Sottotitoli integrati (TV DLNA)",
+ "embedText": "Inserisce i sottotitoli nei video MP4, per le TV che ignorano i sottotitoli separati.",
+ "help.subsBody": "Tivicast trova i sottotitoli da solo a partire dal nome del video e sceglie la tua lingua. Sulle TV Google Cast compaiono direttamente. Sulle altre, l’app li integra nei video MP4 (impostazione «Sottotitoli integrati»). Per gli altri formati su quelle TV, scegli una versione del video con sottotitoli integrati."
 }

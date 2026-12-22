@@ -493,7 +493,9 @@ func lanFolderKey(h nas.Host, ref string) string {
 }
 
 // lanVideoKey : la clé commune de l'historique, « smb:<appareil>/<partage/chemin> ».
-func lanVideoKey(h nas.Host, p string) string { return "smb:" + h.Address() + "/" + strings.Trim(p, "/") }
+func lanVideoKey(h nas.Host, p string) string {
+	return "smb:" + h.Address() + "/" + strings.Trim(p, "/")
+}
 
 // lanFavorite dit si le dossier est dans « Mes favoris » (mis par un téléphone ou ici, pas retiré).
 func (s *Server) lanFavorite(h nas.Host, ref string) bool {

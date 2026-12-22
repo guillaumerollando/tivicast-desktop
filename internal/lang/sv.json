@@ -742,5 +742,8 @@
  "help.tvCast": "Din tv använder Google Cast: undertexter visas direkt.",
  "help.tvDlna": "Din tv använder DLNA: undertexter bäddas bara in i MP4-videor.",
  "help.noTv": "Ingen tv vald än.",
- "help.open": "Hjälp"
+ "help.open": "Hjälp",
+ "embed": "Inbäddade undertexter (DLNA-tv)",
+ "embedText": "Lägger in undertexterna i MP4-videor, för tv-apparater som ignorerar separata undertexter.",
+ "help.subsBody": "Tivicast hittar undertexter automatiskt utifrån videons namn och väljer ditt språk. På Google Cast-tv visas de direkt. På andra tv-apparater bäddas de in i MP4-videor (inställningen ”Inbäddade undertexter”). För andra format på de tv-apparaterna, välj en version av videon med inbäddade undertexter."
 }

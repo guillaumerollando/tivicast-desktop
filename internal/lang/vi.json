@@ -735,5 +735,8 @@
  "help.tvCast": "TV của bạn dùng Google Cast: phụ đề hiển thị trực tiếp.",
  "help.tvDlna": "TV của bạn dùng DLNA: phụ đề chỉ được gắn vào video MP4.",
  "help.noTv": "Chưa chọn TV nào.",
- "help.open": "Trợ giúp"
+ "help.open": "Trợ giúp",
+ "embed": "Phụ đề gắn sẵn (TV DLNA)",
+ "embedText": "Gắn phụ đề vào video MP4, dành cho TV bỏ qua phụ đề riêng.",
+ "help.subsBody": "Tivicast tự động tìm phụ đề theo tên video và chọn ngôn ngữ của bạn. Trên TV Google Cast, phụ đề hiển thị trực tiếp. Trên các TV khác, ứng dụng gắn phụ đề vào video MP4 (cài đặt “Phụ đề gắn sẵn”). Với các định dạng khác trên những TV này, hãy chọn phiên bản video có sẵn phụ đề."
 }

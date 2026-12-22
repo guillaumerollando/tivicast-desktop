@@ -139,6 +139,10 @@ func TestEnCours(t *testing.T) {
 	if _, h := fetch(t, video[1]); h.Get("CaptionInfo.sec") != sub[1] {
 		t.Fatal("CaptionInfo.sec", h)
 	}
+	// Télé DLNA et MP4 : les sous-titres sont aussi intégrés à la vidéo (piste de texte), comme le fait le téléphone.
+	if b, _ := fetch(t, video[1]); !strings.Contains(b, "tx3g") || !strings.Contains(b, "Bonjour") {
+		t.Fatal("sous-titres non intégrés au MP4", video[1])
+	}
 	st := get(t, c, "")
 	m := st.CastMore
 	if m == nil || len(m.Voices) != 2 || m.Voices[0].Lang != "fr" || len(m.Subs) != 2 || m.Subs[m.Sub].Lang != "fr" || m.Next == nil || !strings.Contains(m.Next.Title, "E02") {

@@ -745,5 +745,8 @@
  "help.tvCast": "Sua TV usa Google Cast: as legendas aparecem direto.",
  "help.tvDlna": "Sua TV usa DLNA: as legendas são embutidas só em vídeos MP4.",
  "help.noTv": "Nenhuma TV escolhida ainda.",
- "help.open": "Ajuda"
+ "help.open": "Ajuda",
+ "embed": "Legendas embutidas (TVs DLNA)",
+ "embedText": "Adiciona as legendas dentro dos vídeos MP4, para TVs que ignoram legendas separadas.",
+ "help.subsBody": "O Tivicast encontra as legendas sozinho pelo nome do vídeo e escolhe seu idioma. Nas TVs com Google Cast, elas aparecem direto. Nas outras, o app as embute nos vídeos MP4 (configuração “Legendas embutidas”). Para outros formatos nessas TVs, use uma versão do vídeo com legendas embutidas."
 }

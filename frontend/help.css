@@ -18,3 +18,5 @@
 .help-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .help-report { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
 .help-report p { margin: 0; }
+.help-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.help-switch span { order: -1; }

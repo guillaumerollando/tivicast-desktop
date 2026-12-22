@@ -745,5 +745,8 @@
  "help.tvCast": "Ta télé utilise Google Cast : les sous-titres s’affichent directement.",
  "help.tvDlna": "Ta télé utilise le DLNA : les sous-titres ne sont intégrés qu’aux vidéos MP4.",
  "help.noTv": "Aucune télé choisie pour l’instant.",
- "help.open": "Aide"
+ "help.open": "Aide",
+ "embed": "Sous-titres intégrés (télés DLNA)",
+ "embedText": "Ajoute les sous-titres dans les vidéos MP4, pour les télés qui ignorent les sous-titres séparés.",
+ "help.subsBody": "Tivicast trouve les sous-titres tout seul à partir du nom de la vidéo et choisit ta langue. Sur les télés Google Cast, ils s’affichent directement. Sur les autres, l’appli les intègre aux vidéos MP4 (réglage « Sous-titres intégrés »). Pour les autres formats sur ces télés, prends une version de la vidéo avec sous-titres intégrés."
 }

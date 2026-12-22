@@ -40,7 +40,8 @@ function fillHelp() {
   const d = HELP.node;
   if (!d) return;
   const c = S.cast && !S.cast.live ? S.cast : null;
-  const key = JSON.stringify([S.lang, HELP.ips, S.tvs.filter(t => t.online).length, S.tvSearching, c && [c.mime, c.via, c.title]]);
+  const more = c && S.castMore;
+  const key = JSON.stringify([S.lang, HELP.ips, S.tvs.filter(t => t.online).length, S.tvSearching, c && [c.mime, c.via, c.title], more && more.subs.length, S.embed, S.tv]);
   if (key === HELP.key) return;
   HELP.key = key;
   const h = T.help, opened = new Set([...d.querySelectorAll("details[open]")].map(x => x.dataset.k));
@@ -62,10 +63,17 @@ function fillHelp() {
   const formatItem = item("format", h.formatTitle, h.formatBody,
     c ? el("p", {}, h.current(helpFormat(c.mime), c.via || "—")) : el("p", {}, h.noVideo),
     !tv ? el("p", { class: "small soft" }, h.noTv) : null);
+  // Sous-titres : Google Cast les montre lui-même ; en DLNA, ils sont intégrés aux MP4 (réglage, comme le téléphone).
+  const embed = el("input", { type: "checkbox", checked: S.embed, onchange: () => send("POST", "/api/settings", { embed: embed.checked }) });
+  const cast = c ? c.via === "Google Cast" : !!(tv && tv.cast && !tv.location);
+  const subsItem = item("subs", h.subsTitle, h.subsBody,
+    el("p", {}, !tv && !c ? h.noTv : cast ? h.tvCast : h.tvDlna),
+    more ? helpStatus(more.subs.length > 0, h.subsFound(more.subs.length)) : null,
+    el("label", { class: "help-switch" }, embed, el("span", {}, T.embed)));
   d.replaceChildren(
     el("div", { class: "head" }, el("h2", { class: "grow" }, h.title), button(T.photos.close, () => d.close(), "quiet")),
     el("h3", { class: "section" }, h.section),
-    tvItem, formatItem,
+    tvItem, formatItem, subsItem,
     el("section", { class: "help-report" },
       el("p", { class: "small soft" }, T.bugText),
       el("div", { class: "help-actions" }, button(T.bug, () => send("POST", "/api/open/bug"), "main"), button(T.journal, () => send("POST", "/api/open/journal"), "quiet"))));
