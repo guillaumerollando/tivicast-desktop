@@ -45,11 +45,9 @@ button.src-ib:not(.quiet):not(.main) { background: var(--high); }
 .src-text { display: grid; gap: 2px; min-width: 0; }
 .src-help { gap: 10px; }
 .src-help > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
-.src-help > summary::after, .src-help-block > summary::after { content: "⌄"; color: var(--soft); font-size: 18px; }
-.src-help[open] > summary::after, .src-help-block[open] > summary::after { content: "⌃"; }
-.src-help-block { border-radius: 12px; background: var(--high); }
-.src-help-block > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; padding: 12px 14px; font-weight: 600; color: var(--amber); }
-.src-help-block p { padding: 0 14px 14px; white-space: pre-line; line-height: 1.5; }
+.src-help > summary::after { content: "⌄"; color: var(--soft); font-size: 18px; }
+.src-help[open] > summary::after { content: "⌃"; }
+.src-help-text { white-space: pre-line; line-height: 1.5; }
 .src-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: -12px; }
 .src-crumbs .quiet { padding: 4px 8px; color: var(--amber); }
 .src-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }

@@ -88,7 +88,7 @@ func (s *Server) homeRoutes(mux *http.ServeMux, do func(string, func(*http.Reque
 		}
 		answer(w, out)
 	})
-	// « Fichiers » : {"path": "…"} choisi dans la fenêtre de choix du système, lu sur la télé choisie ou sur ce PC.
+	// Une seule vidéo choisie pour l'album : {"path": "…"}, lue sur la télé choisie ou sur ce PC (comme le téléphone).
 	mux.HandleFunc("POST /api/home/file", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
 			Path string

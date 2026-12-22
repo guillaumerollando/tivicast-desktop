@@ -337,12 +337,11 @@ function srcNetwork() {
 
 function srcHelp(open) {
   const s = st();
-  const block = (title, body) => el("details", { class: "src-help-block" }, el("summary", {}, title), el("p", {}, body));
-  const det = el("details", { class: "card src-help", open },
+  // Sur le PC, seul le NAS compte : les vidéos de ce PC, Tivicast les partage déjà.
+  return el("details", { class: "card src-help", open },
     el("summary", { class: "section" }, s.helpTitle),
     el("p", { class: "soft" }, s.helpIntro),
-    block("Windows", s.helpWindows), block("Mac", s.helpMac), block("Linux", s.helpLinux), block(s.helpNasTitle, s.helpNas));
-  return det;
+    el("p", { class: "src-help-text" }, s.helpNas));
 }
 
 // srcBrowse ouvre un dossier de l'appareil choisi ; sans compte accepté, la fenêtre de connexion d'abord.

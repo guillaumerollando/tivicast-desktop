@@ -7,7 +7,7 @@ const H = { prefs: null, sites: null, starters: [], dismissed: [], presets: [], 
 
 // La palette du téléphone (Palette) et la couleur de chaque façon de caster (ActionColors), la même partout.
 const HUE = { red: "#E53950", orange: "#F08A24", yellow: "#F2C230", green: "#13A86F", teal: "#16A3B8", blue: "#2F7BF5", violet: "#7C4DFF", pink: "#E0457B", slate: "#4E7396" };
-const ACTION_HUE = { web: HUE.blue, album: HUE.pink, network: HUE.green, link: HUE.orange, lists: HUE.violet, files: HUE.slate, movies: HUE.red, ambiance: HUE.teal };
+const ACTION_HUE = { web: HUE.blue, album: HUE.pink, network: HUE.green, link: HUE.orange, lists: HUE.violet, movies: HUE.red, ambiance: HUE.teal };
 
 // Icônes Material Symbols (arrondies) de l'appli du téléphone.
 const HOME_ICONS = {
@@ -16,7 +16,6 @@ const HOME_ICONS = {
   network: "M13 22h8v-7h-3v-4h-5V9h3V2H8v7h3v2H6v4H3v7h8v-7H8v-2h8v2h-3z",
   link: "M3.900 12c0-1.710 1.390-3.100 3.100-3.100h4V7H7a5 5 0 0 0 0 10h4v-1.900H7A3.100 3.100 0 0 1 3.900 12zM8 13h8v-2H8zm9-6h-4v1.900h4a3.100 3.100 0 0 1 0 6.200h-4V17h4a5 5 0 0 0 0-10z",
   lists: "M21 6h-7.590l3.290-3.290L16 2l-4 4-4-4-.710.710L10.590 6H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 14H3V8h18zM9 10v8l7-4z",
-  files: "M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 12H4V8h16z",
   nas: "M19 13H5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1zM7 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 3H5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM7 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4z",
   folder: "M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z",
   movie: "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4z",
@@ -246,7 +245,6 @@ function actions(showLists) {
     exists("openNetwork") && ["network", t.network, HOME_ICONS.network, () => openNetwork()],
     ["link", t.link, HOME_ICONS.link, () => linkDialog()],
     showLists && exists("openLists") && ["lists", t.lists, HOME_ICONS.lists, () => openLists()],
-    ["files", t.files, HOME_ICONS.files, pickFile],
   ].filter(Boolean);
 }
 
@@ -320,17 +318,7 @@ async function importList(url) {
   if (await send("POST", "/api/sources/lists", { url })) openLists();
 }
 
-// ---------------------------------------------------------------- Fichiers
-
-// pickFile : une vidéo (ou un son) du PC, choisie dans la fenêtre du système, lue sur la télé choisie ou sur ce PC.
-async function pickFile() {
-  const q = "?title=" + encodeURIComponent(T.home.filesTitle) + "&filter=" + encodeURIComponent(T.home.filesFilter);
-  let path = "";
-  try { ({ path } = await (await fetch("/window/pick-video" + q, { method: "POST" })).json()); } catch { return toast(T.error); }
-  if (path) playFile(path);
-}
-
-// playFile lit un fichier du PC : sur la télé choisie (ou ici, au choix), sinon dans le lecteur du PC.
+// playFile lit un fichier du PC (une seule vidéo choisie pour l'album) : sur la télé choisie (ou ici, au choix), sinon dans le lecteur du PC.
 function playFile(path) {
   const name = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
   const play = async here => {
@@ -422,8 +410,8 @@ function newcomer() {
     exists("openNetwork") && big("network", t.network, t.networkShort, HOME_ICONS.network, () => openNetwork()),
     big("link", t.paste, t.linkShort, HOME_ICONS.link, () => linkDialog()),
   ].filter(Boolean);
-  const others = actions(true).filter(a => ["lists", "files", "ambiance"].includes(a[0]))
-    .sort((a, b) => ["lists", "files", "ambiance"].indexOf(a[0]) - ["lists", "files", "ambiance"].indexOf(b[0])).map(actionTile);
+  const others = actions(true).filter(a => ["lists", "ambiance"].includes(a[0]))
+    .sort((a, b) => ["lists", "ambiance"].indexOf(a[0]) - ["lists", "ambiance"].indexOf(b[0])).map(actionTile);
   return el("div", { class: "newcomer" },
     el("section", { class: "hello" }, icon(HOME_ICONS.logo, "icon logo"), el("h2", { class: "display" }, t.title), el("p", {}, t.subtitle),
       el("p", { class: "small hello-pc" }, S.os === "windows" ? T.foldersHint + " " + T.welcomeWindows : T.foldersHint),
