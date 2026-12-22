@@ -45,6 +45,9 @@ type Entry struct {
 	// plus récent (relancée) la remet. Un appareil d'avant ce champ voit une vidéo revenue au début (Pos 0), donc hors de
 	// « Reprendre » elle aussi.
 	Removed bool `json:"removed,omitempty"`
+	// Link : un lien direct lu sur un téléphone (vidéo envoyée par une autre appli, lien collé), que ce PC peut lire
+	// lui-même ; dans « Reprendre » comme sur le téléphone, même sans source connue ici.
+	Link bool `json:"link,omitempty"`
 }
 
 const (
@@ -221,6 +224,7 @@ func (s *Store) put(b *book, e Entry) {
 			e.Web, e.Started = true, e.Started || old.Started
 		}
 	}
+	e.Link = e.Link || old.Link && !e.Web // relevé de position (télé, lecteur) : le lien reste un lien
 	if e.Removed {
 		e.Started = false
 	}
@@ -271,8 +275,8 @@ func (s *Store) MergeFor(profile string, list []Entry) (newer []Entry, changed b
 		old, ok := b.all[e.Key]
 		if e.Removed {
 			e.Started = false // retirée de « Reprendre » sur le téléphone
-		} else if e.Web && !ok {
-			e.Started = true // regardée sur le téléphone : à reprendre ici aussi
+		} else if (e.Web || e.Link) && (!ok || old.Removed && e.At > old.At) {
+			e.Started = true // regardée (ou relancée après un retrait) sur le téléphone : à reprendre ici aussi
 		} else {
 			e.Started = old.Started // vue sur le téléphone : lancée ici ou non, comme avant
 		}

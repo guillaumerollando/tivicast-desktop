@@ -459,7 +459,8 @@ function going() {
       continue;
     }
     if (!t) {
-      if (h.orphan && h.resume) cards.push(goingCard({ key: h.id, type: "video", title: h.title, items: [], meta: null, online: h }, { id: h.id }));
+      // Vidéo du téléphone que ce PC lit sans la ranger (abonnement, lien direct) : commencée, ou lancée là-bas.
+      if (h.orphan && (h.resume || h.started && !h.done)) cards.push(goingCard({ key: h.id, type: "video", title: h.title, items: [], meta: null, online: h }, { id: h.id }));
       continue;
     }
     if (seen.has(t.key)) continue;

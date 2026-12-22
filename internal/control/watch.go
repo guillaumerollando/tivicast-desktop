@@ -75,7 +75,7 @@ func (s *Server) find(ctx context.Context, id string) (video, error) {
 	}
 	if strings.HasPrefix(id, "h") { // commencée sur le téléphone
 		for _, h := range e.History.All() {
-			if orphan(h) == id && e.Online.Owned(h.Key) {
+			if orphan(h) == id && s.playable(h) {
 				m := tv.FileMime(h.Key, "")
 				return video{key: h.Key, title: h.Title, poster: h.Poster, mime: m, src: online.Source{URL: h.Key, Name: h.Title, Mime: m}}, nil
 			}
@@ -94,6 +94,12 @@ func two(n int) string {
 }
 
 func orphan(h history.Entry) string { return "h" + online.Hash(h.Key) }
+
+// playable : une vidéo du téléphone que ce PC sait lire sans la ranger : celle d'un abonnement qu'il a, ou un lien direct
+// (Link) vers un autre appareil que le téléphone.
+func (s *Server) playable(h history.Entry) bool {
+	return s.Engine.Online.Owned(h.Key) || h.Link && !h.Web && webAddress(h.Key) != nil
+}
 
 type watched struct {
 	Player string `json:"player,omitempty"`
@@ -353,8 +359,8 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 				x.ID = id
 			} else if id, ok := s.services.ByKey(h.Key); ok {
 				x.ID = id
-			} else if h.Title != "" && e.Online.Owned(h.Key) {
-				x.ID, x.Orphan = orphan(h), true
+			} else if h.Title != "" && s.playable(h) {
+				x.ID, x.Orphan, x.Started = orphan(h), true, h.Started
 			} else if h.Web && webAddress(h.Key) != nil {
 				x.ID, x.Web, x.Page, x.Series, x.Season, x.Episode, x.Started = webID(h.Key), true, h.Key, h.Series, h.Season, h.Episode, h.Started
 				x.SID = history.SeriesID(h.Key, h.Series)
