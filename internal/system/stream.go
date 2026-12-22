@@ -40,8 +40,8 @@ func streamArgs(player, address string, headers map[string]string) []string {
 type Relay func(address string, headers map[string]string, best bool) (string, error)
 
 // snapVLC : VLC installé par « snap ». Ses nouvelles connexions HTTP sont refusées par le système, même vers ce PC (le relais) ;
-// celles du lecteur FFmpeg qu'il contient passent, et aussi celles de son ancien module HTTP. Il faut une fenêtre à lui : un
-// VLC déjà ouvert ignorerait ces réglages.
+// celles du lecteur FFmpeg qu'il contient passent, et aussi celles de ses anciens modules HTTP et FTP. Il faut une fenêtre
+// à lui : un VLC déjà ouvert ignorerait ces réglages.
 func snapVLC(player string) bool { return strings.Contains(strings.ToLower(player), "/snap/bin/vlc") }
 
 // snapArgs : comment ce VLC lit la chaîne.
@@ -56,13 +56,15 @@ func snapArgs(onDemand bool) []string {
 	return append([]string{demux}, ownWindow...)
 }
 
-// snapAddress : ce que ce VLC ouvre. Un fichier vidéo (MP4 d'un film libre, film d'un abonnement) passe par le module
-// « avio », la lecture réseau de FFmpeg : l'ancien module HTTP de VLC, le seul autre qui passe, ne sait pas sauter dans un
-// fichier (il ne demande jamais de plage). Un saut lisait alors tout le film jusqu'au point voulu : environ 50 s pour
-// 30 minutes plus loin, et un retour en arrière ne se faisait jamais (retour du 22/12) ; par avio, moins d'une seconde.
-// Une liste HLS reste à VLC (voir snapArgs).
+// snapAddress : ce que ce VLC ouvre. Un fichier vidéo (MP4 d'un film libre, film d'un abonnement) lui arrive du relais en
+// FTP (voir internal/relay/ftp.go) : son module FTP sait sauter dans le fichier et se mettre en pause. L'ancien module HTTP
+// de VLC, le seul autre qui passe avec celui de FFmpeg, ne sait pas sauter (un saut lisait tout le film jusqu'au point
+// voulu : environ 50 s pour 30 minutes plus loin) ; celui de FFmpeg (avio) saute, mais VLC n'y permet pas la pause (retour
+// du 22/12). Il ne sert plus qu'en repli, si le relais n'a pas pu ouvrir son serveur FTP. Une liste HLS reste à VLC (voir
+// snapArgs). Le lecteur FFmpeg (:demux=avformat) lit le fichier dans les deux cas : avec le lecteur MP4 de VLC, chaque saut
+// décode d'abord 4 secondes de film.
 func snapAddress(local string) string {
-	if strings.HasSuffix(local, ".m3u8") {
+	if strings.HasSuffix(local, ".m3u8") || strings.HasPrefix(local, "ftp://") {
 		return local
 	}
 	return "avio://" + local

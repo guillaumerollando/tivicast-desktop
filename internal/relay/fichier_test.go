@@ -29,7 +29,7 @@ func TestFichierVideo(t *testing.T) {
 	}))
 	defer far.Close()
 	r := &Relay{}
-	local, err := r.Open(far.URL+"/download/film_libre/Film%20libre.mp4", nil, true)
+	local, err := r.Open(far.URL+"/download/film_libre/Film%20libre.mp4", nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestRedirectionGardee(t *testing.T) {
 	}))
 	defer far.Close()
 	r := &Relay{}
-	local, _ := r.Open(far.URL+"/download/film/film.mp4", nil, true)
+	local, _ := r.Open(far.URL+"/download/film/film.mp4", nil, false)
 	for _, at := range []string{"bytes=0-", "bytes=5000-", "bytes=9000-"} {
 		if code, b := get(t, local, map[string]string{"Range": at}); code != 206 || len(b) == 0 {
 			t.Fatal(at, code, len(b))

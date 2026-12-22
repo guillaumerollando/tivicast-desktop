@@ -38,6 +38,7 @@ var stall = 8 * time.Second
 type Relay struct {
 	mu    sync.Mutex
 	base  string
+	ftp   string // le serveur FTP, pour le VLC de « snap » (voir ftp.go)
 	order []string
 	open  map[string]session
 	// Listes et clés fabriquées dans une page (inline.go) : elles n'ont pas d'adresse sur le réseau, le relais les sert.
@@ -76,6 +77,8 @@ func (m *moved) set(to string) {
 }
 
 // Open rend l'adresse locale d'une chaîne, ou d'un fichier vidéo (voir entry). Elle ne montre pas l'adresse d'origine, qui peut contenir un mot de passe.
+// best : pour le VLC de « snap » ; un fichier vidéo lui est alors donné en FTP (« ftp://127.0.0.1:… », voir ftp.go), une
+// liste HLS en HTTP.
 func (r *Relay) Open(address string, headers map[string]string, best bool) (string, error) {
 	u, err := url.Parse(address)
 	if err != nil {
@@ -85,7 +88,13 @@ func (r *Relay) Open(address string, headers map[string]string, best bool) (stri
 	if err != nil {
 		return "", err
 	}
-	return base + r.add(base, u, headers, best), nil
+	p := r.add(base, u, headers, best)
+	if best && entry(u) != first {
+		if ftp, err := r.listenFTP(); err == nil {
+			return ftp + p, nil
+		}
+	}
+	return base + p, nil
 }
 
 // listen ouvre le relais sur ce PC seulement (127.0.0.1), une fois, et rend son adresse.

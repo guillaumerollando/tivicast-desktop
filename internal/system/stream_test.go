@@ -81,9 +81,11 @@ func TestVideoALaDemande(t *testing.T) {
 	}
 }
 
-// Un fichier vidéo passe par la lecture réseau de FFmpeg (avio), qui sait sauter dans le fichier ; une liste HLS, non.
+// Un fichier vidéo arrive du relais en FTP (saut et pause) ; s'il arrive en HTTP (repli), par la lecture réseau de FFmpeg
+// (avio), qui sait sauter dans le fichier. Une liste HLS reste en HTTP.
 func TestAdresseSnap(t *testing.T) {
 	for local, want := range map[string]string{
+		"ftp://127.0.0.1:9/K/video.mp4":    "ftp://127.0.0.1:9/K/video.mp4",
 		"http://127.0.0.1:9/K/video.mp4":   "avio://http://127.0.0.1:9/K/video.mp4",
 		"http://127.0.0.1:9/K/video.mkv":   "avio://http://127.0.0.1:9/K/video.mkv",
 		"http://127.0.0.1:9/K/chaine.m3u8": "http://127.0.0.1:9/K/chaine.m3u8",
