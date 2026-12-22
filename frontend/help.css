@@ -1,22 +1,30 @@
-/* L'aide « ? » (help.js), comme celle du téléphone. */
+/* L'aide « ? » (help.js), comme celle du téléphone : en-tête des autres fenêtres, rubriques serrées dans une carte,
+   « Signaler un problème » comme dans les réglages. */
 .pill.help { width: 40px; padding: 0; justify-content: center; }
 .pill.help .icon { width: 22px; height: 22px; }
-.help-dialog { width: 620px; max-width: calc(100vw - 48px); max-height: calc(100vh - 96px); overflow-y: auto; }
-.help-dialog[open] { display: grid; gap: 4px; }
-.help-dialog h2 { margin: 0; }
-.help-dialog h3.section { margin: 12px 0 4px; }
-.help-item { border-top: 1px solid var(--line); }
-.help-item > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; font-size: 16px; }
-.help-item > summary::after { content: "⌄"; color: var(--soft); font-size: 18px; }
-.help-item[open] > summary::after { content: "⌃"; }
-.help-item > p { margin: 0 0 12px; line-height: 1.5; }
-.help-diag { display: grid; gap: 8px; margin-bottom: 16px; padding: 14px 16px; border-radius: 14px; background: var(--high); }
-.help-diag p { margin: 0; }
+dialog.help-dialog { width: 640px; max-width: calc(100vw - 48px); max-height: calc(100vh - 64px); overflow: auto; padding: 20px 24px 24px; }
+dialog.help-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+dialog.help-dialog p { margin: 0; }
+.help-head { gap: 10px; }
+.help-head > .icon { width: 24px; height: 24px; color: var(--amber); flex: none; }
+.help-head .close { padding: 8px; display: grid; place-items: center; margin-inline-end: -8px; }
+.help-label { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--amber); }
+.help-list { display: flex; flex-direction: column; border-radius: 16px; background: var(--card); overflow: hidden; flex: none; }
+.help-item + .help-item { border-top: 1px solid var(--line); }
+.help-item > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-weight: 600; }
+.help-item > summary::-webkit-details-marker { display: none; }
+.help-item > summary:hover { background: var(--hover); }
+.help-item > summary .icon { width: 22px; height: 22px; color: var(--soft); flex: none; transition: rotate .15s; }
+.help-item[open] > summary .icon { rotate: 180deg; }
+.help-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+.help-body > p { line-height: 1.5; }
+.help-diag { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--high); }
 .help-status { display: flex; align-items: center; gap: 10px; }
 .help-status .icon { width: 18px; height: 18px; color: var(--amber); flex: none; }
 .help-status.ok .icon { color: var(--teal); }
-.help-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.help-report { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
-.help-report p { margin: 0; }
-.help-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
-.help-switch span { order: -1; }
+.help-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.help-actions button:not(.quiet) { background: var(--hover); }
+.help-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.help-report { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; padding: 12px 12px 12px 16px; border-radius: 16px; background: var(--card); }
+.help-report > div { flex: 1 1 120px; min-width: 0; }
+.help-report button { white-space: nowrap; }
