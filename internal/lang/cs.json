@@ -763,6 +763,8 @@
  "help.open": "Nápověda",
  "embed": "Vložené titulky (TV s DLNA)",
  "embedText": "Vloží titulky přímo do videí MP4 pro televize, které ignorují samostatné titulky.",
+ "smooth": "Plynulá prezentace",
+ "smoothText": "Experimentální. Pošle album jako jedno živé video s prolínáním mezi fotkami. Mnoho televizí ho zobrazuje se zpožděním: pokud se fotky mění pomalu, nech vypnuté.",
  "help.subsBody": "Tivicast najde titulky automaticky podle názvu videa a vybere tvůj jazyk. Na televizích s Google Cast se zobrazí přímo. Na ostatních televizích je vloží do videí MP4 (nastavení „Vložené titulky“). Pro jiné formáty na těchto televizích vyber verzi videa s vloženými titulky.",
  "style.title": "Přizpůsobení",
  "style.color": "Barva",

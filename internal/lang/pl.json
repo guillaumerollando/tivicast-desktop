@@ -767,6 +767,8 @@
  "help.open": "Pomoc",
  "embed": "Wbudowane napisy (TV z DLNA)",
  "embedText": "Dodaje napisy do wnętrza filmów MP4 dla telewizorów, które ignorują osobne napisy.",
+ "smooth": "Płynny pokaz slajdów",
+ "smoothText": "Eksperymentalne. Wysyła album jako jedno wideo na żywo, z przenikaniem między zdjęciami. Wiele telewizorów pokazuje je z opóźnieniem: wyłącz, jeśli zdjęcia zmieniają się wolno.",
  "help.subsBody": "Tivicast sam znajduje napisy na podstawie nazwy wideo i wybiera Twój język. Na telewizorach z Google Cast pojawiają się od razu. Na innych telewizorach aplikacja wbudowuje je w filmy MP4 (ustawienie „Wbudowane napisy”). Dla innych formatów na tych telewizorach wybierz wersję wideo z wbudowanymi napisami.",
  "style.title": "Personalizacja",
  "style.color": "Kolor",

@@ -748,6 +748,8 @@
  "help.open": "Aide",
  "embed": "Sous-titres intégrés (télés DLNA)",
  "embedText": "Ajoute les sous-titres dans les vidéos MP4, pour les télés qui ignorent les sous-titres séparés.",
+ "smooth": "Diaporama fluide",
+ "smoothText": "Expérimental. Envoie l’album comme une seule vidéo en direct, avec un fondu entre les photos. Beaucoup de télés l’affichent en retard : laisse désactivé si les photos changent lentement.",
  "help.subsBody": "Tivicast trouve les sous-titres tout seul à partir du nom de la vidéo et choisit ta langue. Sur les télés Google Cast, ils s’affichent directement. Sur les autres, l’appli les intègre aux vidéos MP4 (réglage « Sous-titres intégrés »). Pour les autres formats sur ces télés, prends une version de la vidéo avec sous-titres intégrés.",
  "style.title": "Personnalisation",
  "style.color": "Couleur",

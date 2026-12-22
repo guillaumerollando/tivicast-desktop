@@ -25,8 +25,11 @@ import (
 
 const ambianceKey = "ambiance" // la lecture de l'ambiance, parmi celles que suit tv.Manager
 
-// ambianceLink : la télé, vue de l'ambiance.
-type ambianceLink struct{ s *Server }
+// ambianceLink : la télé, vue de l'ambiance (ou du diaporama fluide de l'album : key, la clé de sa lecture).
+type ambianceLink struct {
+	s   *Server
+	key string
+}
 
 func (l ambianceLink) Target() (string, bool, bool, bool) {
 	t := l.s.Engine.Config.Get().TV
@@ -46,10 +49,10 @@ func (l ambianceLink) Send(ctx context.Context, ts, hls, title string) error {
 		return errors.New("aucune télé")
 	}
 	e := l.s.Engine
-	m := tv.Media{Key: ambianceKey, Title: title, Live: true, Quiet: true} // Quiet : un échec de l'ambiance ne prend pas l'écran « En cours »
+	m := tv.Media{Key: l.key, Title: title, Live: true, Quiet: true} // Quiet : un échec de l'ambiance ne prend pas l'écran « En cours »
 	if ts != "" {
 		// DLNA : la télé lit le flux continu, servi par notre serveur de vidéos (elle ne voit pas l'adresse locale).
-		m.Mime, m.Path = "video/mp2t", e.Streams.Open(ts, nil, true, "ambiance.ts")
+		m.Mime, m.Path = "video/mp2t", e.Streams.Open(ts, nil, true, l.key+".ts")
 	} else {
 		// Google Cast : la liste HLS, servie de même.
 		h, err := e.Relay.OpenAt(engine.RelayPath, hls, nil)
@@ -66,7 +69,7 @@ func (l ambianceLink) Status() string {
 	switch {
 	case n == nil:
 		return ""
-	case n.Key != ambianceKey:
+	case n.Key != l.key:
 		return "other"
 	case n.State == tv.Failed:
 		return "stopped"
@@ -75,7 +78,7 @@ func (l ambianceLink) Status() string {
 }
 
 func (l ambianceLink) Stop(ctx context.Context) {
-	if n := l.s.tv.Now(); n != nil && n.Key == ambianceKey {
+	if n := l.s.tv.Now(); n != nil && n.Key == l.key {
 		_ = l.s.tv.Order(ctx, "stop", 0)
 	}
 }
@@ -148,7 +151,7 @@ func parseColor(s string) uint32 {
 func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
 	ambiance.Fonts = frontend.Files
 	a := ambiance.New(ambiance.Deps{
-		DataDir: s.Engine.Config.Dir(), Version: engine.Version, Link: ambianceLink{s},
+		DataDir: s.Engine.Config.Dir(), Version: engine.Version, Link: ambianceLink{s, ambianceKey},
 		Photos: s.ambiancePhotos, Clock: s.ambianceClock,
 		Title:    func() string { return lang.Text(s.lang(), "ambiance.title") },
 		Log:      s.Engine.Log,
@@ -183,7 +186,7 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		// Sans le pack : les réglages qui partiront (ceux de l'idée), et pas d'ambiances gardées (ni sur l'accueil).
 		pack := a.Pack()
 		set := a.Effective()
-		name, dlna, cast, ok := ambianceLink{s}.Target()
+		name, dlna, cast, ok := ambianceLink{s, ambianceKey}.Target()
 		ideas := []map[string]any{}
 		for _, i := range ambiance.Ideas {
 			ideas = append(ideas, map[string]any{"theme": i.Theme, "mood": i.Mood, "seconds": i.Seconds, "hex": colorOf(i.Color),

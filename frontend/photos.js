@@ -4,7 +4,9 @@
 // choisie, l'élément regardé part aussi sur la télé. Une photo reste 6 secondes en diaporama ; une vidéo est lue
 // jusqu'au bout, puis l'album passe à la suite (sur la télé comme dans la fenêtre).
 
-const P = { photos: null, viewer: null, auto: false, wait: 0, sending: false, queued: null };
+// stream : le flux du diaporama fluide sur la télé (sa clé, et s'il y a été vu), quand le réglage est pris ; fresh : le
+// prochain envoi est le premier de cet album (le programme réessaie alors le flux s'il avait échoué).
+const P = { photos: null, viewer: null, auto: false, wait: 0, sending: false, queued: null, stream: null, fresh: false };
 const SLIDE_EVERY = 6000; // comme le téléphone (« une photo toutes les 6 s »)
 const STRIP_MAX = 500;   // vignettes sous la photo
 const PLAY_BADGE = "M8 5v14l11-7z";
@@ -54,6 +56,8 @@ function openViewer(at, slideshow) {
   node.setAttribute("aria-modal", "true");
   node.setAttribute("aria-label", T.home.album);
   P.viewer = { node, img, video, mark, name, play, album, at, back: document.activeElement, clip: null, poll: 0 };
+  P.stream = null;
+  P.fresh = true;
   video.addEventListener("ended", videoEnded);
   video.addEventListener("error", () => { if (P.viewer && P.viewer.clip && P.viewer.clip.here) videoFailed(); });
   for (const e of ["play", "pause", "timeupdate", "durationchange"]) video.addEventListener(e, drawClip);
@@ -164,6 +168,7 @@ function followTV() {
   const v = P.viewer;
   clearInterval(v.poll);
   v.poll = setInterval(() => {
+    followStream();
     const c = P.viewer && P.viewer.clip;
     if (!c || c.here || !c.key) return;
     const s = S.cast;
@@ -174,6 +179,19 @@ function followTV() {
     } else if (c.seen) return c.dur && c.pos < c.dur - 15 ? stoppedOnTV() : videoEnded();
     drawClip();
   }, 500);
+}
+
+// followStream : le diaporama fluide quitté sur la télé (télécommande, autre lecture) : comme le téléphone, le
+// diaporama s'arrête au lieu de ramener la télé dans l'album à la photo suivante.
+function followStream() {
+  const st = P.stream;
+  if (!st || P.sending) return;
+  const s = S.cast;
+  if (s && s.key === st.key) st.seen = s.state !== "failed";
+  else if (st.seen) {
+    P.stream = null;
+    if (P.auto) toggleSlideshow();
+  }
 }
 
 // stoppedOnTV : la vidéo arrêtée sur la télé avant la fin (télécommande) : comme le téléphone, le diaporama s'arrête,
@@ -253,8 +271,13 @@ function drawPlay() {
 async function toTV(p) {
   if (P.sending) { P.queued = p; return; }
   P.sending = true;
-  const r = await send("POST", "/api/photos/show", { photo: p.id }, p.video ? undefined : { tele_refuse: () => toast(T.photos.refused) });
+  const fresh = P.fresh;
+  P.fresh = false;
+  const r = await send("POST", "/api/photos/show", { photo: p.id, fresh }, p.video ? undefined : { tele_refuse: () => toast(T.photos.refused) });
   P.sending = false;
+  // Une photo par le diaporama fluide : la clé de son flux (rien sinon : photo seule, ou vidéo suivie à part).
+  if (!p.video) P.stream = r && r.key ? (P.stream && P.stream.key === r.key ? P.stream : { key: r.key, seen: false }) : null;
+  else P.stream = null;
   const v = P.viewer, c = v && v.clip;
   if (c && c.id === p.id && !c.here) {
     if (r && r.key) c.key = r.key;

@@ -60,6 +60,9 @@ type Data struct {
 	// NoEmbedSubs : ne pas intégrer les sous-titres aux vidéos MP4 envoyées à une télé DLNA (intégrés par défaut, comme le
 	// réglage « Sous-titres intégrés » du téléphone).
 	NoEmbedSubs bool `json:"noEmbedSubs,omitempty"`
+	// SmoothSlides : l'album part à la télé comme une seule vidéo en direct, avec un fondu entre les photos (réglage
+	// expérimental « Diaporama fluide » du téléphone, désactivé par défaut comme lui ; il faut le FFmpeg de l'Ambiance).
+	SmoothSlides bool `json:"smoothSlides,omitempty"`
 	// Accent et Oled : la couleur de la fenêtre et le noir intégral, réservés au pack soutien comme sur le téléphone
 	// (Look.kt) ; sans le pack, ils restent gardés mais la fenêtre reprend l'ambre d'origine.
 	Accent string `json:"accent,omitempty"`

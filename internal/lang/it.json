@@ -748,6 +748,8 @@
  "help.open": "Aiuto",
  "embed": "Sottotitoli integrati (TV DLNA)",
  "embedText": "Inserisce i sottotitoli nei video MP4, per le TV che ignorano i sottotitoli separati.",
+ "smooth": "Presentazione fluida",
+ "smoothText": "Sperimentale. Invia l’album come un unico video in diretta, con dissolvenza tra le foto. Molte TV lo mostrano in ritardo: lascialo disattivato se le foto cambiano lentamente.",
  "help.subsBody": "Tivicast trova i sottotitoli da solo a partire dal nome del video e sceglie la tua lingua. Sulle TV Google Cast compaiono direttamente. Sulle altre, l’app li integra nei video MP4 (impostazione «Sottotitoli integrati»). Per gli altri formati su quelle TV, scegli una versione del video con sottotitoli integrati.",
  "style.title": "Personalizzazione",
  "style.color": "Colore",

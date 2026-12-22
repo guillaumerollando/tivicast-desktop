@@ -191,6 +191,7 @@ func (s *Server) handler() http.Handler {
 			Posters   *bool
 			Free      *bool
 			Embed     *bool
+			Smooth    *bool // diaporama fluide de l'album
 			Player    *string
 			Accent    *string
 			Oled      *bool
@@ -227,6 +228,11 @@ func (s *Server) handler() http.Handler {
 				return err
 			}
 			e.API.LookChanged() // les téléphones reliés la reprennent (POST /v1/look)
+		}
+		if q.Smooth != nil {
+			if err := e.Config.Update(func(c *config.Data) error { c.SmoothSlides = *q.Smooth; return nil }); err != nil {
+				return err
+			}
 		}
 		if q.Embed != nil {
 			if err := e.Config.Update(func(c *config.Data) error { c.NoEmbedSubs = !*q.Embed; return nil }); err != nil {

@@ -748,6 +748,8 @@
  "help.open": "Ajuda",
  "embed": "Legendas embutidas (TVs DLNA)",
  "embedText": "Adiciona as legendas dentro dos vídeos MP4, para TVs que ignoram legendas separadas.",
+ "smooth": "Apresentação fluida",
+ "smoothText": "Experimental. Envia o álbum como um único vídeo ao vivo, com transição entre as fotos. Muitas TVs mostram com atraso: deixe desativado se as fotos trocarem devagar.",
  "help.subsBody": "O Tivicast encontra as legendas sozinho pelo nome do vídeo e escolhe seu idioma. Nas TVs com Google Cast, elas aparecem direto. Nas outras, o app as embute nos vídeos MP4 (configuração “Legendas embutidas”). Para outros formatos nessas TVs, use uma versão do vídeo com legendas embutidas.",
  "style.title": "Personalização",
  "style.color": "Cor",

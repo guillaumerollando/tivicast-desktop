@@ -94,6 +94,8 @@ type Service struct {
 	srvMu sync.Mutex
 	srv   *server
 
+	slideMu sync.Mutex // un seul envoi du diaporama fluide de l'album à la fois (album.go)
+
 	mu        sync.Mutex
 	run       *runner
 	state     State
@@ -685,6 +687,7 @@ type runner struct {
 	cancel      context.CancelFunc
 	theme, mood string
 	hls         bool
+	album       bool // le diaporama fluide de l'album (album.go) : photos entières, fondu rapide, rien par-dessus
 	ffmpeg      string
 	radioURL    string
 
@@ -852,7 +855,12 @@ func (r *runner) frames() {
 			copy(img.Pix, last.Pix)
 		} else {
 			now := start.Add(time.Duration(n) * 40 * time.Millisecond)
-			if r.viz != nil {
+			if r.album {
+				r.mu.Lock()
+				prev, cur := r.prev, r.cur
+				r.mu.Unlock()
+				drawAlbum(img, prev, cur, now)
+			} else if r.viz != nil {
 				r.viz.draw(img, &sf, float64(n)/25)
 			} else {
 				r.mu.Lock()
@@ -861,20 +869,22 @@ func (r *runner) frames() {
 				drawPhotos(img, prev, cur, now, time.Duration(r.slide.Load())*time.Millisecond)
 			}
 			// L'aperçu de la fenêtre : l'image seule, sans l'heure ni le morceau (la fenêtre les écrit à côté).
-			if time.Since(lastPreview) > time.Second {
+			if !r.album && time.Since(lastPreview) > time.Second {
 				lastPreview = time.Now()
 				small := image.NewRGBA(image.Rect(0, 0, 480, 270))
 				xdraw.ApproxBiLinear.Scale(small, small.Rect, img, img.Rect, xdraw.Src, nil)
 				go r.s.setPreview(r, small)
 			}
-			credit := ""
-			r.mu.Lock()
-			if r.cur != nil {
-				credit = r.cur.credit
+			if !r.album {
+				credit := ""
+				r.mu.Lock()
+				if r.cur != nil {
+					credit = r.cur.credit
+				}
+				song := r.track
+				r.mu.Unlock()
+				r.ov.draw(img, time.Now(), r.clock.Load(), credit, song)
 			}
-			song := r.track
-			r.mu.Unlock()
-			r.ov.draw(img, time.Now(), r.clock.Load(), credit, song)
 		}
 		last = img
 		if !r.enc.push(r.ctx, img, snd) {

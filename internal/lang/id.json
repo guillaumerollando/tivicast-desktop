@@ -738,6 +738,8 @@
  "help.open": "Bantuan",
  "embed": "Subtitle tersemat (TV DLNA)",
  "embedText": "Menyematkan subtitle ke dalam video MP4, untuk TV yang mengabaikan subtitle terpisah.",
+ "smooth": "Slideshow halus",
+ "smoothText": "Eksperimental. Mengirim album sebagai satu video langsung, dengan transisi memudar antarfoto. Banyak TV menampilkannya terlambat: biarkan nonaktif jika foto berganti lambat.",
  "help.subsBody": "Tivicast menemukan subtitle secara otomatis dari nama video dan memilih bahasa Anda. Di TV Google Cast, subtitle langsung muncul. Di TV lain, subtitle disematkan ke video MP4 (pengaturan “Subtitle tersemat”). Untuk format lain di TV tersebut, pilih versi video yang sudah memiliki subtitle tersemat.",
  "style.title": "Personalisasi",
  "style.color": "Warna",

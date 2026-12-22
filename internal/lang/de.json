@@ -745,6 +745,8 @@
  "help.open": "Hilfe",
  "embed": "Eingebettete Untertitel (DLNA-Fernseher)",
  "embedText": "Fügt die Untertitel in MP4-Videos ein, für Fernseher, die separate Untertitel ignorieren.",
+ "smooth": "Flüssige Diashow",
+ "smoothText": "Experimentell. Sendet das Album als ein Live-Video mit Überblendung. Viele Fernseher zeigen es verzögert: ausgeschaltet lassen, wenn die Fotos langsam wechseln.",
  "help.subsBody": "Tivicast findet Untertitel automatisch anhand des Videonamens und wählt deine Sprache. Auf Google-Cast-Fernsehern erscheinen sie direkt. Auf anderen bettet die App sie in MP4-Videos ein (Einstellung „Eingebettete Untertitel“). Für andere Formate auf diesen Geräten nimm eine Videoversion mit eingebetteten Untertiteln.",
  "style.title": "Personalisierung",
  "style.color": "Farbe",
