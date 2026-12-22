@@ -98,7 +98,9 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   avoir choisi ; un téléphone d'avant les profils : celui de départ. Les réglages du PC montrent sous chaque profil qui
   l'utilise (ce PC, chaque téléphone) et peuvent changer celui d'un téléphone : la demande (`phones.<id>.asked/want`)
   part dans `switch` de `/v1/profiles` (les téléphones sont prévenus par `profiles_changed`), le téléphone y passe et le
-  dit ; elle est faite quand il annonce ce profil. Le téléphone n'échange l'historique d'un autre profil qu'avec un PC qui a
+  dit ; elle est faite quand il annonce ce profil. À partir du deuxième téléphone relié, la fenêtre propose de lui créer
+  son profil (`phones.<id>.offer`, `POST /api/devices/{id}/offer`) : créé, il lui est demandé aussitôt ; refusé, plus
+  proposé ; le premier garde celui de départ. Le téléphone n'échange l'historique d'un autre profil qu'avec un PC qui a
   répondu à `/v1/profiles` (un ancien PC le mêlerait au sien). Profil enfant : la fenêtre ne montre que les titres de
   la maison (dossiers, disques réseau) dont l'âge conseillé TMDB (le plus strict du pays et des États-Unis, demandé
   seulement s'il y a un profil enfant, `affiches/ages.json`) est connu et pas au-dessus, l'inconnu s'il l'a permis ;

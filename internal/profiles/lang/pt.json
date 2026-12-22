@@ -23,5 +23,9 @@
  "profiles.thisPc": "Este PC",
  "profiles.pending": "aguardando o celular",
  "profiles.color": "Cor",
- "profiles.phonesText": "Cada celular é um perfil: escolha aqui e o celular muda assim que for aberto."
+ "profiles.phonesText": "Cada celular é um perfil: escolha aqui e o celular muda assim que for aberto.",
+ "profiles.offerTitle": "Novo celular conectado: {0}",
+ "profiles.offerText": "Criar um perfil só para ele? Ele terá seu próprio “Continuar” e vistos, e passa para esse perfil na hora.",
+ "profiles.offerCreate": "Criar o perfil dele",
+ "profiles.offerKeep": "Manter o perfil {0}"
 }

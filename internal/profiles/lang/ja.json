@@ -23,5 +23,9 @@
  "profiles.thisPc": "このPC",
  "profiles.pending": "スマホを待っています",
  "profiles.color": "色",
- "profiles.phonesText": "スマホごとにプロフィールがあります。ここで選ぶと、スマホは開いたときにそのプロフィールに切り替わります。"
+ "profiles.phonesText": "スマホごとにプロフィールがあります。ここで選ぶと、スマホは開いたときにそのプロフィールに切り替わります。",
+ "profiles.offerTitle": "新しいスマホを接続しました：{0}",
+ "profiles.offerText": "このスマホ専用のプロフィールを作りますか？自分の「続きを見る」と視聴済みを持ち、すぐにそのプロフィールに切り替わります。",
+ "profiles.offerCreate": "プロフィールを作成",
+ "profiles.offerKeep": "{0}のプロフィールのままにする"
 }

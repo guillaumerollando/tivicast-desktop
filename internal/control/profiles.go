@@ -6,9 +6,11 @@ import (
 	"errors"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
+	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
 )
 
@@ -126,6 +128,33 @@ func (s *Server) profileRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 			return apierr.BadRequest
 		}
 		return profileError(p.Switch(q.ID))
+	})
+	// Téléphone relié alors qu'un autre l'était déjà : lui créer son profil (Create, avec le formulaire d'un profil), et il
+	// passe dessus ; sinon il garde le sien. Dans les deux cas, ce n'est plus proposé.
+	do("POST /api/devices/{id}/offer", func(r *http.Request) error {
+		var q struct {
+			form
+			Create bool
+		}
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		id := r.PathValue("id")
+		if !slices.ContainsFunc(s.Engine.Config.Get().Devices, func(d config.Device) bool { return d.ID == id }) {
+			return apierr.NotFound
+		}
+		if !q.Create {
+			return profileError(p.Decline(id))
+		}
+		age := -1
+		if q.Age != nil {
+			age = *q.Age
+		}
+		if _, err := p.AddFor(id, q.Name, age, q.Unknown, q.Color); err != nil {
+			return profileError(err)
+		}
+		go s.fillAges()
+		return nil
 	})
 	// « Ce téléphone, c'est le profil X » : il passe sur ce profil (vide : celui de départ) au prochain échange.
 	do("POST /api/devices/{id}/profile", func(r *http.Request) error {

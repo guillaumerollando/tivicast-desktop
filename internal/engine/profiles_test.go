@@ -183,6 +183,11 @@ func TestDeuxTelephones(t *testing.T) {
 	if a.Device == b.Device {
 		t.Fatal("même identité d'appareil")
 	}
+	// Le premier téléphone relié garde le profil de départ ; au deuxième, la fenêtre propose de lui créer son profil.
+	if ph := e.Profiles.Phones(); ph[a.Device].Offer || !ph[b.Device].Offer {
+		t.Fatal("proposition de profil", ph)
+	}
+	_ = e.Profiles.Decline(b.Device)
 
 	// A est Léa (enfant, jusqu'à 10 ans), B est Tom : les deux reçoivent la liste avec l'âge de Léa.
 	if r := exchange(a, lea.ID); r.Profile != lea.ID || len(r.Profiles) != 2 || r.Profiles[0].Age != 10 || r.Switch != nil {

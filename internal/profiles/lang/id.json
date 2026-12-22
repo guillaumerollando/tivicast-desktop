@@ -23,5 +23,9 @@
  "profiles.thisPc": "PC ini",
  "profiles.pending": "menunggu ponsel",
  "profiles.color": "Warna",
- "profiles.phonesText": "Setiap ponsel adalah profil: pilih di sini dan ponsel pindah begitu dibuka."
+ "profiles.phonesText": "Setiap ponsel adalah profil: pilih di sini dan ponsel pindah begitu dibuka.",
+ "profiles.offerTitle": "Ponsel baru terhubung: {0}",
+ "profiles.offerText": "Buatkan profil sendiri untuknya? Ponsel ini akan punya “Lanjutkan” dan daftar tontonan sendiri, dan langsung pindah ke profil itu.",
+ "profiles.offerCreate": "Buat profilnya",
+ "profiles.offerKeep": "Tetap di profil {0}"
 }

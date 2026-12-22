@@ -23,5 +23,9 @@
  "profiles.thisPc": "Bu bilgisayar",
  "profiles.pending": "telefon bekleniyor",
  "profiles.color": "Renk",
- "profiles.phonesText": "Her telefon bir profildir: burada seçin, telefon açılır açılmaz ona geçer."
+ "profiles.phonesText": "Her telefon bir profildir: burada seçin, telefon açılır açılmaz ona geçer.",
+ "profiles.offerTitle": "Yeni telefon bağlandı: {0}",
+ "profiles.offerText": "Ona kendi profilini oluşturalım mı? Kendi “Devam et” ve izlenenleri olur, hemen o profile geçer.",
+ "profiles.offerCreate": "Profilini oluştur",
+ "profiles.offerKeep": "{0} profilinde kalsın"
 }

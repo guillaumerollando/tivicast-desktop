@@ -60,7 +60,28 @@ func TestProfilsFenetre(t *testing.T) {
 	if st = get(t, c, ""); st.Profiles.Main.Name != "Papa" || st.Profiles.Main.Age != 16 || st.Profiles.Main.Color != 4283417591 || len(st.Profiles.Colors) != 7 {
 		t.Fatal("profil de départ", st.Profiles.Main)
 	}
-	// Les âges : sans affiches demandées à TMDB, rien n'est demandé, la réponse est vide.
+	// Téléphone relié après un autre : lui créer son profil, qu'il reçoit ; ou refuser.
+	if code, _ := send(t, c, "POST", "/api/devices/inconnu/offer", `{"create":false}`); code != http.StatusNotFound {
+		t.Fatal("téléphone inconnu", code)
+	}
+	s.Engine.Profiles.Paired("tel", 1)
+	if !get(t, c, "").Profiles.Phones["tel"].Offer {
+		t.Fatal("proposition absente")
+	}
+	if code, body := send(t, c, "POST", "/api/devices/tel/offer", `{"create":true,"name":"Tom","color":4283417591}`); code >= 300 {
+		t.Fatal(code, body)
+	}
+	st = get(t, c, "")
+	tom := st.Profiles.List[len(st.Profiles.List)-1]
+	if ph := st.Profiles.Phones["tel"]; ph.Offer || ph.Want != tom.ID || tom.Name != "Tom" || tom.Kid() {
+		t.Fatal("profil du téléphone", ph, tom)
+	}
+	_ = s.Engine.Profiles.Remove(tom.ID)
+	s.Engine.Profiles.Paired("tel", 1)
+	if code, _ := send(t, c, "POST", "/api/devices/tel/offer", `{"create":false}`); code >= 300 || get(t, c, "").Profiles.Phones["tel"].Offer {
+		t.Fatal("refus", code)
+	}
+		// Les âges : sans affiches demandées à TMDB, rien n'est demandé, la réponse est vide.
 	if code, body := send(t, c, "GET", "/api/profiles/ages", ""); code != http.StatusOK || !strings.Contains(body, `"ages":{}`) {
 		t.Fatal(code, body)
 	}

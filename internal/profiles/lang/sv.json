@@ -23,5 +23,9 @@
  "profiles.thisPc": "Den här datorn",
  "profiles.pending": "väntar på telefonen",
  "profiles.color": "Färg",
- "profiles.phonesText": "Varje telefon är en profil: välj den här så byter telefonen så snart den öppnas."
+ "profiles.phonesText": "Varje telefon är en profil: välj den här så byter telefonen så snart den öppnas.",
+ "profiles.offerTitle": "Ny telefon kopplad: {0}",
+ "profiles.offerText": "Skapa en egen profil för den? Den får sin egen ”Fortsätt titta” och sedda, och byter till den direkt.",
+ "profiles.offerCreate": "Skapa dess profil",
+ "profiles.offerKeep": "Behåll profilen {0}"
 }

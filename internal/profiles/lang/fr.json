@@ -23,5 +23,9 @@
  "profiles.thisPc": "Ce PC",
  "profiles.pending": "en attente du téléphone",
  "profiles.color": "Couleur",
- "profiles.phonesText": "Un téléphone, c’est un profil : choisis-le ici, le téléphone passe dessus dès qu’il est ouvert."
+ "profiles.phonesText": "Un téléphone, c’est un profil : choisis-le ici, le téléphone passe dessus dès qu’il est ouvert.",
+ "profiles.offerTitle": "Nouveau téléphone relié : {0}",
+ "profiles.offerText": "Lui créer son propre profil ? Il aura son « Reprendre » et ses « vu », et passera dessus tout de suite.",
+ "profiles.offerCreate": "Créer son profil",
+ "profiles.offerKeep": "Garder le profil {0}"
 }

@@ -6,7 +6,7 @@
 // Le profil choisi est propre à ce PC ; la liste est en commun avec les téléphones reliés. Un téléphone, c'est un profil :
 // les réglages montrent qui est sur chaque profil (ce PC, chaque téléphone), et le PC peut changer celui d'un téléphone.
 
-const PF = { current: null, kids: "", ages: new Map(), agesKey: "", busy: false, menu: null };
+const PF = { current: null, kids: "", ages: new Map(), agesKey: "", busy: false, menu: null, offered: new Set() };
 const PROFILE_AGES = [6, 10, 12, 16];
 const EDIT = "M3 17.250V21h3.750L17.810 9.940l-3.750-3.750zM20.710 7.040a1 1 0 0 0 0-1.410l-2.340-2.340a1 1 0 0 0-1.410 0l-1.830 1.830 3.750 3.750z";
 const PLUS = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z";
@@ -58,6 +58,7 @@ function drawProfiles() {
     }
   }
   if (moved && view === "channels") render(true);
+  offerProfiles();
   PF.current = now;
   PF.kids = kids;
   if (profileMain().age >= 0 || profileList().some(p => p.age >= 0)) {
@@ -200,13 +201,32 @@ function profilesCard() {
     phones.length ? el("div", { class: "profile-phones" }, el("p", { class: "name" }, T.phones), el("p", { class: "small soft" }, t.phonesText), ...phones) : null);
 }
 
+// offerProfiles : un téléphone relié alors qu'un autre l'était déjà (le moteur le note) : proposer de lui créer son
+// profil, une fois. Créé, il lui est donné aussitôt ; refusé (ou fenêtre fermée), il garde le sien et ce n'est plus proposé.
+function offerProfiles() {
+  if (document.querySelector("dialog[open]")) return; // pas par-dessus une autre question ; au prochain état
+  const d = (S.devices || []).find(x => ((S.profiles.phones || {})[x.id] || {}).offer && !PF.offered.has(x.id));
+  if (!d) return;
+  PF.offered.add(d.id);
+  profileDialog(null, d);
+}
+
+// ownerOf : le prénom du propriétaire dans le nom d'un téléphone (« Pixel de Léa », « Léa's iPhone », « iPhone von Max »),
+// sinon le nom du téléphone.
+function ownerOf(name) {
+  const m = name.match(/(?:\s(?:de|d'|d’|di|da|von|van|of|del)\s*)(\p{Lu}[\p{L}-]+)$/u) || name.match(/^(\p{Lu}[\p{L}-]+)['’]s?\s/u);
+  return (m ? m[1] : name).slice(0, 30);
+}
+
 // profileDialog : ajouter ou modifier un profil (prénom, couleur, profil enfant et son âge, l'inconnu), ou le supprimer.
-// Le profil de départ (p.id vide) : son nom peut rester vide (« Principal »), il ne se supprime pas.
-function profileDialog(p) {
+// Le profil de départ (p.id vide) : son nom peut rester vide (« Principal »), il ne se supprime pas. phone : la proposition
+// faite à la liaison d'un nouveau téléphone (« lui créer son profil ? »), qui le lui donne.
+function profileDialog(p, phone = null) {
   const t = T.profiles, main = !!p && p.id === "";
+  let answered = !phone;
   let age = p && p.age >= 0 ? p.age : 10;
   let color = p ? p.color || 0 : 0;
-  const name = el("input", { type: "text", value: p ? p.name : "", maxLength: 30, placeholder: main ? t.main : t.name });
+  const name = el("input", { type: "text", value: p ? p.name : phone ? ownerOf(phone.name) : "", maxLength: 30, placeholder: main ? t.main : t.name });
   name.setAttribute("aria-label", t.name);
   const kid = el("input", { type: "checkbox", checked: !!p && p.age >= 0 });
   const unknown = el("input", { type: "checkbox", checked: !!p && p.unknown });
@@ -235,21 +255,30 @@ function profileDialog(p) {
   show();
   const save = button(t.save, async () => {
     const body = { name: name.value.trim(), age: kid.checked ? age : undefined, unknown: kid.checked && unknown.checked, color };
+    if (phone) {
+      if (await send("POST", "/api/devices/" + encodeURIComponent(phone.id) + "/offer", { ...body, create: true })) { answered = true; d.close(); }
+      return;
+    }
     const path = main ? "/api/main-profile" : "/api/profiles" + (p ? "/" + encodeURIComponent(p.id) : "");
     if (await send("POST", path, body)) d.close();
   }, "main");
+  if (phone) save.textContent = t.offerCreate;
+  // Garder le profil de départ : la proposition ne revient plus (de même si la fenêtre est fermée sans répondre).
+  const keep = () => { if (!answered) { answered = true; send("POST", "/api/devices/" + encodeURIComponent(phone.id) + "/offer", { create: false }); } };
   const ready = () => { save.disabled = !main && !name.value.trim(); };
   name.addEventListener("input", ready);
   name.addEventListener("keydown", e => { if (e.key === "Enter" && !save.disabled) save.click(); });
   ready();
   const remove = p && !main ? button(t.delete, () => { d.close(); ask(`${t.deleteAsk(p.name)} ${t.deleteText}`, t.delete, () => send("DELETE", "/api/profiles/" + encodeURIComponent(p.id))); }, "quiet danger") : null;
-  const d = el("dialog", { class: "profile-dialog", onclose: () => d.remove() },
-    el("h2", { class: "section" }, p ? t.edit : t.add),
+  const d = el("dialog", { class: "profile-dialog", onclose: () => { if (phone) keep(); d.remove(); } },
+    el("h2", { class: "section" }, phone ? t.offerTitle(phone.name) : p ? t.edit : t.add),
+    phone ? el("p", { class: "small soft" }, t.offerText) : null,
     name,
     el("div", { class: "row profile-color-row" }, el("p", { class: "name" }, t.color), swatches),
     line(t.kid, t.kidSub, kid),
     kidOnly,
-    el("div", { class: "head" }, remove, el("span", { class: "grow" }), button(T.cancel, () => d.close(), "quiet"), save));
+    el("div", { class: "head" }, remove, el("span", { class: "grow" }),
+      phone ? button(t.offerKeep(profileName(profileMain())), () => { keep(); d.close(); }, "quiet") : button(T.cancel, () => d.close(), "quiet"), save));
   document.body.append(d);
   d.showModal();
   name.focus();

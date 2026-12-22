@@ -23,5 +23,9 @@
  "profiles.thisPc": "这台电脑",
  "profiles.pending": "等待手机",
  "profiles.color": "颜色",
- "profiles.phonesText": "每部手机对应一个档案：在这里选择，手机一打开就会切换过去。"
+ "profiles.phonesText": "每部手机对应一个档案：在这里选择，手机一打开就会切换过去。",
+ "profiles.offerTitle": "已连接新手机：{0}",
+ "profiles.offerText": "为它创建专属档案吗？它将拥有自己的“继续观看”和已看列表，并立即切换过去。",
+ "profiles.offerCreate": "创建档案",
+ "profiles.offerKeep": "保留{0}档案"
 }

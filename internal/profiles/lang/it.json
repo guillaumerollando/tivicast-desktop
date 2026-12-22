@@ -23,5 +23,9 @@
  "profiles.thisPc": "Questo PC",
  "profiles.pending": "in attesa del telefono",
  "profiles.color": "Colore",
- "profiles.phonesText": "Ogni telefono è un profilo: sceglilo qui e il telefono passa a quel profilo appena viene aperto."
+ "profiles.phonesText": "Ogni telefono è un profilo: sceglilo qui e il telefono passa a quel profilo appena viene aperto.",
+ "profiles.offerTitle": "Nuovo telefono collegato: {0}",
+ "profiles.offerText": "Creargli un profilo tutto suo? Avrà il suo «Riprendi» e i suoi visti, e passerà subito a quel profilo.",
+ "profiles.offerCreate": "Crea il suo profilo",
+ "profiles.offerKeep": "Mantieni il profilo {0}"
 }

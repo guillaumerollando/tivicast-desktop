@@ -23,5 +23,9 @@
  "profiles.thisPc": "This PC",
  "profiles.pending": "waiting for the phone",
  "profiles.color": "Colour",
- "profiles.phonesText": "Each phone is a profile: pick it here and the phone switches to it as soon as it’s open."
+ "profiles.phonesText": "Each phone is a profile: pick it here and the phone switches to it as soon as it’s open.",
+ "profiles.offerTitle": "New phone linked: {0}",
+ "profiles.offerText": "Create a profile for it? It gets its own “Continue” and watched list, and switches to it right away.",
+ "profiles.offerCreate": "Create its profile",
+ "profiles.offerKeep": "Keep the {0} profile"
 }

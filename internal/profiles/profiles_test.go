@@ -273,6 +273,35 @@ func TestProfilDeDepart(t *testing.T) {
 	}
 }
 
+// Deuxième téléphone relié : proposer de lui créer son profil ; créé, il le reçoit ; refusé, plus proposé.
+func TestProfilDuNouveauTelephone(t *testing.T) {
+	s, _, dir := open(t)
+	s.Paired("premier", 0)
+	if s.Phones()["premier"].Offer {
+		t.Fatal("proposé au premier téléphone")
+	}
+	s.Paired("deuxieme", 1)
+	s.Paired("troisieme", 2)
+	if !Open(dir, nil, nil).Phones()["deuxieme"].Offer {
+		t.Fatal("proposition non gardée")
+	}
+	p, err := s.AddFor("deuxieme", "Léa", 10, false, 0)
+	if err != nil || !p.Kid() {
+		t.Fatal(p, err)
+	}
+	if ph := s.Phones()["deuxieme"]; ph.Offer || !ph.Asked || ph.Want != p.ID {
+		t.Fatal("profil créé pas donné", ph)
+	}
+	if err := s.Decline("troisieme"); err != nil || s.Phones()["troisieme"].Offer {
+		t.Fatal("refus", err)
+	}
+	if _, err := s.AddFor("troisieme", " ", -1, false, 0); !errors.Is(err, ErrInvalid) {
+		t.Fatal("nom vide accepté", err)
+	}
+	var none *Store
+	none.Paired("x", 3) // programme sans profils (tests de l'API)
+}
+
 func TestAges(t *testing.T) {
 	for in, want := range map[string]int{"12": 12, "-12": 12, "FSK 16": 16, "PG-13": 13, "TV-14": 14, "TP": 0, "U": 0, "G": 0, "PG": 7,
 		"R": 17, "TV-MA": 17, "X": 18, "NR": -1, "": -1, "  tp ": 0, "99": -1, "Banned": -1} {

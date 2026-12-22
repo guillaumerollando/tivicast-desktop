@@ -23,5 +23,9 @@
  "profiles.thisPc": "Dieser PC",
  "profiles.pending": "wartet auf das Telefon",
  "profiles.color": "Farbe",
- "profiles.phonesText": "Jedes Telefon ist ein Profil: hier auswählen, das Telefon wechselt, sobald es geöffnet ist."
+ "profiles.phonesText": "Jedes Telefon ist ein Profil: hier auswählen, das Telefon wechselt, sobald es geöffnet ist.",
+ "profiles.offerTitle": "Neues Telefon verbunden: {0}",
+ "profiles.offerText": "Ein eigenes Profil dafür anlegen? Es bekommt sein eigenes „Weiterschauen“ und seine Gesehen-Liste und wechselt sofort dorthin.",
+ "profiles.offerCreate": "Profil anlegen",
+ "profiles.offerKeep": "Profil {0} behalten"
 }

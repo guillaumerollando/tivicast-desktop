@@ -23,5 +23,9 @@
  "profiles.thisPc": "이 PC",
  "profiles.pending": "휴대폰 기다리는 중",
  "profiles.color": "색상",
- "profiles.phonesText": "휴대폰마다 프로필이 하나입니다. 여기서 고르면 휴대폰이 열리는 즉시 그 프로필로 바뀝니다."
+ "profiles.phonesText": "휴대폰마다 프로필이 하나입니다. 여기서 고르면 휴대폰이 열리는 즉시 그 프로필로 바뀝니다.",
+ "profiles.offerTitle": "새 휴대폰 연결됨: {0}",
+ "profiles.offerText": "이 휴대폰만의 프로필을 만들까요? 자신의 ‘이어 보기’와 시청한 목록을 갖고, 바로 그 프로필로 바뀝니다.",
+ "profiles.offerCreate": "프로필 만들기",
+ "profiles.offerKeep": "{0} 프로필 유지"
 }

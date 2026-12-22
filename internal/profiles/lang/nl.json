@@ -23,5 +23,9 @@
  "profiles.thisPc": "Deze pc",
  "profiles.pending": "wacht op de telefoon",
  "profiles.color": "Kleur",
- "profiles.phonesText": "Elke telefoon is een profiel: kies het hier en de telefoon schakelt over zodra hij open is."
+ "profiles.phonesText": "Elke telefoon is een profiel: kies het hier en de telefoon schakelt over zodra hij open is.",
+ "profiles.offerTitle": "Nieuwe telefoon gekoppeld: {0}",
+ "profiles.offerText": "Een eigen profiel voor deze telefoon maken? Hij krijgt zijn eigen ‘Verder kijken’ en bekeken lijst, en schakelt er meteen naar over.",
+ "profiles.offerCreate": "Profiel maken",
+ "profiles.offerKeep": "Profiel {0} houden"
 }

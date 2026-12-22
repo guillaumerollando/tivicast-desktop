@@ -23,5 +23,9 @@
  "profiles.thisPc": "Ten komputer",
  "profiles.pending": "czeka na telefon",
  "profiles.color": "Kolor",
- "profiles.phonesText": "Każdy telefon to profil: wybierz go tutaj, a telefon przełączy się, gdy tylko zostanie otwarty."
+ "profiles.phonesText": "Każdy telefon to profil: wybierz go tutaj, a telefon przełączy się, gdy tylko zostanie otwarty.",
+ "profiles.offerTitle": "Nowy telefon połączony: {0}",
+ "profiles.offerText": "Utworzyć dla niego własny profil? Będzie miał swoje „Kontynuuj” i obejrzane, i od razu się na niego przełączy.",
+ "profiles.offerCreate": "Utwórz jego profil",
+ "profiles.offerKeep": "Zostaw profil {0}"
 }

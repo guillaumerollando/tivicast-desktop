@@ -23,5 +23,9 @@
  "profiles.thisPc": "Acest PC",
  "profiles.pending": "se așteaptă telefonul",
  "profiles.color": "Culoare",
- "profiles.phonesText": "Fiecare telefon este un profil: alegeți-l aici și telefonul trece pe el imediat ce este deschis."
+ "profiles.phonesText": "Fiecare telefon este un profil: alegeți-l aici și telefonul trece pe el imediat ce este deschis.",
+ "profiles.offerTitle": "Telefon nou conectat: {0}",
+ "profiles.offerText": "Îi creezi un profil propriu? Va avea propriul „Continuă” și lista de vizionate și va trece imediat pe el.",
+ "profiles.offerCreate": "Creează-i profilul",
+ "profiles.offerKeep": "Păstrează profilul {0}"
 }

@@ -211,8 +211,10 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request, _ config.Device) e
 		return err
 	}
 	s.Log.Info("appareil relié", "appareil", res.Device)
-	s.OnDevices()
 	c := s.Config.Get()
+	// À partir du deuxième téléphone, la fenêtre propose de lui créer son profil.
+	s.Profiles.Paired(res.Device, len(c.Devices)-1)
+	s.OnDevices()
 	return reply(w, r, pairReply{res, c.PCID, c.Name})
 }
 

@@ -23,5 +23,9 @@
  "profiles.thisPc": "PC này",
  "profiles.pending": "đang chờ điện thoại",
  "profiles.color": "Màu",
- "profiles.phonesText": "Mỗi điện thoại là một hồ sơ: chọn ở đây, điện thoại sẽ chuyển sang ngay khi được mở."
+ "profiles.phonesText": "Mỗi điện thoại là một hồ sơ: chọn ở đây, điện thoại sẽ chuyển sang ngay khi được mở.",
+ "profiles.offerTitle": "Đã kết nối điện thoại mới: {0}",
+ "profiles.offerText": "Tạo hồ sơ riêng cho điện thoại này? Nó sẽ có “Xem tiếp” và danh sách đã xem riêng, và chuyển sang hồ sơ đó ngay.",
+ "profiles.offerCreate": "Tạo hồ sơ",
+ "profiles.offerKeep": "Giữ hồ sơ {0}"
 }

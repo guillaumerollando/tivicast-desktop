@@ -23,5 +23,9 @@
  "profiles.thisPc": "Tento počítač",
  "profiles.pending": "čeká na telefon",
  "profiles.color": "Barva",
- "profiles.phonesText": "Každý telefon je profil: vyberte ho tady a telefon se přepne, jakmile se otevře."
+ "profiles.phonesText": "Každý telefon je profil: vyberte ho tady a telefon se přepne, jakmile se otevře.",
+ "profiles.offerTitle": "Nový propojený telefon: {0}",
+ "profiles.offerText": "Vytvořit mu vlastní profil? Bude mít své „Pokračovat“ a zhlédnuté a hned se na něj přepne.",
+ "profiles.offerCreate": "Vytvořit jeho profil",
+ "profiles.offerKeep": "Ponechat profil {0}"
 }

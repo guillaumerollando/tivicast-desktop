@@ -23,5 +23,9 @@
  "profiles.thisPc": "這台電腦",
  "profiles.pending": "等待手機",
  "profiles.color": "顏色",
- "profiles.phonesText": "每支手機對應一個設定檔：在這裡選擇，手機一開啟就會切換過去。"
+ "profiles.phonesText": "每支手機對應一個設定檔：在這裡選擇，手機一開啟就會切換過去。",
+ "profiles.offerTitle": "已連結新手機：{0}",
+ "profiles.offerText": "為它建立專屬設定檔嗎？它將擁有自己的「繼續觀看」和已看清單，並立即切換過去。",
+ "profiles.offerCreate": "建立設定檔",
+ "profiles.offerKeep": "保留{0}設定檔"
 }

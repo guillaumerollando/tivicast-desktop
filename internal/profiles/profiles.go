@@ -65,11 +65,13 @@ type Profile struct {
 func (p Profile) Kid() bool { return p.Age >= 0 }
 
 // Phone : un téléphone relié et son profil. Chosen : celui qu'il a choisi (dit à chaque échange ; vide : le profil de
-// départ). Asked : le PC lui a demandé de passer sur Want, il le fera au prochain échange de /v1/profiles.
+// départ). Asked : le PC lui a demandé de passer sur Want, il le fera au prochain échange de /v1/profiles. Offer : relié
+// alors qu'un autre téléphone l'était déjà, la fenêtre propose de lui créer son profil (une seule fois).
 type Phone struct {
 	Chosen string `json:"chosen,omitempty"`
 	Asked  bool   `json:"asked,omitempty"`
 	Want   string `json:"want,omitempty"`
+	Offer  bool   `json:"offer,omitempty"`
 }
 
 // Now : le profil de ce téléphone tel que le PC le montre (celui demandé, tant qu'il n'y est pas passé).
@@ -566,6 +568,54 @@ func (s *Store) Ask(device, profile string) error {
 	s.mu.Unlock()
 	s.changed(true)
 	return err
+}
+
+// Paired : un téléphone vient d'être relié. others : combien d'autres téléphones l'étaient déjà. Le premier garde le
+// profil de départ ; à partir du deuxième, la fenêtre propose de lui créer son profil (« un téléphone, un profil »).
+func (s *Store) Paired(device string, others int) {
+	if s == nil || others < 1 {
+		return
+	}
+	s.mu.Lock()
+	ph := s.f.Phones[device]
+	ph.Offer = true
+	s.f.Phones[device] = ph
+	if err := s.saveLocked(); err != nil {
+		s.log.Warn("profils non gardés", "err", err)
+	}
+	s.mu.Unlock()
+	s.OnChange()
+}
+
+// Decline : la proposition de profil pour ce téléphone est refusée (il garde son profil) ; elle ne revient plus.
+func (s *Store) Decline(device string) error {
+	s.mu.Lock()
+	ph, ok := s.f.Phones[device]
+	if ok && ph.Offer {
+		ph.Offer = false
+		s.f.Phones[device] = ph
+		if err := s.saveLocked(); err != nil {
+			s.mu.Unlock()
+			return err
+		}
+	}
+	s.mu.Unlock()
+	s.OnChange()
+	return nil
+}
+
+// AddFor crée le profil d'un téléphone relié (la proposition faite à sa liaison) et le lui donne aussitôt (Ask).
+func (s *Store) AddFor(device, name string, age int, unknown bool, color int64) (Profile, error) {
+	p, err := s.Add(name, age, unknown, color)
+	if err != nil {
+		return p, err
+	}
+	s.mu.Lock()
+	ph := s.f.Phones[device]
+	ph.Offer = false
+	s.f.Phones[device] = ph
+	s.mu.Unlock()
+	return p, s.Ask(device, p.ID)
 }
 
 // Forget oublie le réglage d'un téléphone retiré.

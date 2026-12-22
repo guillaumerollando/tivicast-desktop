@@ -23,5 +23,9 @@
  "profiles.thisPc": "هذا الحاسوب",
  "profiles.pending": "بانتظار الهاتف",
  "profiles.color": "اللون",
- "profiles.phonesText": "كل هاتف ملف شخصي: اختره هنا وسينتقل الهاتف إليه فور فتحه."
+ "profiles.phonesText": "كل هاتف ملف شخصي: اختره هنا وسينتقل الهاتف إليه فور فتحه.",
+ "profiles.offerTitle": "تم ربط هاتف جديد: {0}",
+ "profiles.offerText": "هل تريد إنشاء ملف شخصي خاص به؟ سيكون له «متابعة المشاهدة» وقائمة ما شوهد الخاصة به، وسينتقل إليه فورًا.",
+ "profiles.offerCreate": "إنشاء ملفه الشخصي",
+ "profiles.offerKeep": "الإبقاء على الملف الشخصي {0}"
 }
