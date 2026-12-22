@@ -453,7 +453,7 @@ function zapSection(c = S.cast) {
     titled(T.ch.zap, all),
     el("div", { class: "zap-steps" }, step(-1, T.ch.prevChannel, ICONS.prev), step(1, T.ch.nextChannel, ICONS.next),
       list.length ? button(T.ch.random, () => { const ok = zapList().filter(x => x.id !== cur.id); watchChannel(ok[Math.floor(Math.random() * ok.length)]); }, "quiet") : ""),
-    list.length ? el("div", { class: "strip channels zap-strip" }, ...list.map(x => channelTile(x))) : "");
+    list.length ? stripBox(el("div", { class: "strip channels zap-strip" }, ...list.map(x => channelTile(x)))) : "");
   return box;
 }
 

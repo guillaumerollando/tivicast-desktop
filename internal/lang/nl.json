@@ -799,5 +799,9 @@
  "svc.free": "Vrij",
  "svc.myVideos": "Mijn video’s",
  "svc.publicDomain": "Publiek domein",
- "browser.blockAds": "Advertenties op deze site blokkeren"
+ "browser.blockAds": "Advertenties op deze site blokkeren",
+ "home.pairTitle": "Koppel je telefoon",
+ "home.pairText": "Je zenders, favorieten, bronnen en waar je gebleven was: hetzelfde hier en op je telefoon. Gewoon een code scannen.",
+ "home.phoneAway": "{0} reageert niet",
+ "home.phoneAwayText": "Open Tivicast op de telefoon, op dezelfde wifi als deze pc: de favorieten, mappen en bronnen komen dan hier."
 }

@@ -799,5 +799,9 @@
  "svc.free": "Fri",
  "svc.myVideos": "Mina videor",
  "svc.publicDomain": "Public domain",
- "browser.blockAds": "Blockera reklam på den här webbplatsen"
+ "browser.blockAds": "Blockera reklam på den här webbplatsen",
+ "home.pairTitle": "Koppla din telefon",
+ "home.pairText": "Dina kanaler, favoriter, källor och var du slutade: samma här och i telefonen. Skanna bara en kod.",
+ "home.phoneAway": "{0} svarar inte",
+ "home.phoneAwayText": "Öppna Tivicast i telefonen, på samma wifi som den här datorn: dess favoriter, mappar och källor dyker upp här."
 }

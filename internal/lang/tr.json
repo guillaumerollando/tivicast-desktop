@@ -799,5 +799,9 @@
  "svc.free": "Özgür",
  "svc.myVideos": "Videolarım",
  "svc.publicDomain": "Kamu malı",
- "browser.blockAds": "Bu sitede reklamları engelle"
+ "browser.blockAds": "Bu sitede reklamları engelle",
+ "home.pairTitle": "Telefonunu bağla",
+ "home.pairText": "Kanalların, favorilerin, kaynakların ve kaldığın yer: burada ve telefonda aynı. Sadece bir kod tara.",
+ "home.phoneAway": "{0} yanıt vermiyor",
+ "home.phoneAwayText": "Tivicast’i telefonda, bu bilgisayarla aynı Wi-Fi ağında aç: favorileri, klasörleri ve kaynakları burada görünecek."
 }

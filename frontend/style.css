@@ -218,11 +218,14 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .strip .tile { flex: 0 0 164px; }
 .strip .tile.wide { flex-basis: 244px; }
 .strip.wide .tile.wide { flex-basis: 330px; }
-.arrow { position: absolute; top: 0; bottom: 0; width: 56px; padding: 0; display: grid; place-items: center; border-radius: 0; opacity: 0; transition: opacity .15s; }
-.arrow.left { left: 0; background: linear-gradient(90deg, var(--bg) 20%, transparent); }
-.arrow.right { right: 0; background: linear-gradient(-90deg, var(--bg) 20%, transparent); }
-.arrow .icon { width: 36px; height: 36px; }
+/* Flèches des rangées : toujours là tant qu'il y a plus loin (la molette ne fait pas défiler de côté). */
+.arrow { position: absolute; z-index: 2; top: 0; bottom: 0; width: 64px; padding: 0; display: grid; place-items: center; border-radius: 0; opacity: .9; transition: opacity .15s; }
+.arrow[hidden] { display: none; }
+.arrow.left { left: 0; background: linear-gradient(90deg, var(--bg) 25%, transparent); }
+.arrow.right { right: 0; background: linear-gradient(-90deg, var(--bg) 25%, transparent); }
+.arrow .icon { width: 44px; height: 44px; padding: 8px; border-radius: 50%; background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 2px 10px #0008; }
 .strip-box:hover .arrow { opacity: 1; }
+.arrow:hover .icon { background: var(--high); color: var(--amber); }
 
 /* Titre mis en avant et fiche : le fond du film à droite, fondu dans la nuit, comme sur la télé. */
 .star { position: relative; margin: 0 calc(-1 * var(--edge)) 8px; padding: calc(var(--head) + 40px) var(--edge) 20px; min-height: min(62vh, 560px); display: flex; align-items: flex-end; overflow: hidden; }

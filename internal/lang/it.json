@@ -802,5 +802,9 @@
  "svc.free": "Libero",
  "svc.myVideos": "I miei video",
  "svc.publicDomain": "Pubblico dominio",
- "browser.blockAds": "Blocca la pubblicità su questo sito"
+ "browser.blockAds": "Blocca la pubblicità su questo sito",
+ "home.pairTitle": "Collega il tuo telefono",
+ "home.pairText": "I tuoi canali, preferiti, fonti e il punto in cui ti eri fermato: uguali qui e sul telefono. Basta scansionare un codice.",
+ "home.phoneAway": "{0} non risponde",
+ "home.phoneAwayText": "Apri Tivicast sul telefono, sulla stessa Wi-Fi di questo PC: preferiti, cartelle e fonti arriveranno qui."
 }

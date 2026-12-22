@@ -821,5 +821,9 @@
  "svc.free": "Wolny",
  "svc.myVideos": "Moje wideo",
  "svc.publicDomain": "Domena publiczna",
- "browser.blockAds": "Blokuj reklamy na tej stronie"
+ "browser.blockAds": "Blokuj reklamy na tej stronie",
+ "home.pairTitle": "Połącz telefon",
+ "home.pairText": "Twoje kanały, ulubione, źródła i miejsce, w którym skończyłeś: to samo tutaj i na telefonie. Wystarczy zeskanować kod.",
+ "home.phoneAway": "{0} nie odpowiada",
+ "home.phoneAwayText": "Otwórz Tivicast na telefonie, w tej samej sieci Wi-Fi co ten komputer: jego ulubione, foldery i źródła pojawią się tutaj."
 }

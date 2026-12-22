@@ -792,5 +792,9 @@
  "svc.free": "自由",
  "svc.myVideos": "我的视频",
  "svc.publicDomain": "公有领域",
- "browser.blockAds": "屏蔽此网站的广告"
+ "browser.blockAds": "屏蔽此网站的广告",
+ "home.pairTitle": "连接你的手机",
+ "home.pairText": "你的频道、收藏、来源和上次看到的位置：这里和手机上都一样。只需扫一个码。",
+ "home.phoneAway": "{0} 没有响应",
+ "home.phoneAwayText": "在手机上打开 Tivicast，并连接与这台电脑相同的 Wi-Fi：它的收藏、文件夹和来源会出现在这里。"
 }

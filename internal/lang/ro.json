@@ -806,5 +806,9 @@
  "svc.free": "Liber",
  "svc.myVideos": "Videoclipurile mele",
  "svc.publicDomain": "Domeniu public",
- "browser.blockAds": "Blochează reclamele pe acest site"
+ "browser.blockAds": "Blochează reclamele pe acest site",
+ "home.pairTitle": "Conectează-ți telefonul",
+ "home.pairText": "Canalele, favoritele, sursele tale și locul unde ai rămas: aceleași aici și pe telefon. Doar scanezi un cod.",
+ "home.phoneAway": "{0} nu răspunde",
+ "home.phoneAwayText": "Deschide Tivicast pe telefon, în aceeași rețea Wi-Fi cu acest PC: favoritele, dosarele și sursele lui vor apărea aici."
 }

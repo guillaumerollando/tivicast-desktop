@@ -792,5 +792,9 @@
  "svc.free": "Bebas",
  "svc.myVideos": "Video saya",
  "svc.publicDomain": "Domain publik",
- "browser.blockAds": "Blokir iklan di situs ini"
+ "browser.blockAds": "Blokir iklan di situs ini",
+ "home.pairTitle": "Hubungkan ponselmu",
+ "home.pairText": "Saluran, favorit, sumber, dan posisi terakhir tontonanmu: sama di sini dan di ponsel. Cukup pindai kode.",
+ "home.phoneAway": "{0} tidak merespons",
+ "home.phoneAwayText": "Buka Tivicast di ponsel, di Wi-Fi yang sama dengan PC ini: favorit, folder, dan sumbernya akan muncul di sini."
 }

@@ -420,7 +420,7 @@ function homeRows() {
   // Rien encore (ni film, ni reprise, ni chaîne, ni favori) : l'accueil du nouveau venu (home.js), comme le téléphone.
   if (!rows.length && !L.histList.length && !C.all.length && !hasFavorites()) return [newcomer()];
   // Comme le téléphone : Reprendre, Mes favoris (les chaînes favorites y sont), Chaînes, les films, Caster autre chose, À découvrir.
-  return [pick.length ? hero(pick[day % pick.length]) : "", going(), favoritesRow(), seenChannels(), ...rows, castMoreRow(), startRow()];
+  return [pick.length ? hero(pick[day % pick.length]) : "", phoneBand(), going(), favoritesRow(), seenChannels(), ...rows, castMoreRow(), startRow()];
 }
 
 // going : ce qui est commencé, et l'épisode suivant des séries en cours. Un clic reprend.
@@ -617,6 +617,13 @@ function titled(title, ...actions) {
 function shelf(id, title, cards, all, cls = "") {
   const more = all ? el("button", { class: "tile see-all", type: "button", onclick: all }, el("span", { class: "art" }, el("span", { class: "blank" }, icon(ICONS.next), T.seeAll))) : "";
   const strip = el("div", { class: "strip " + cls }, ...cards, more);
+  return el("section", { class: "shelf" }, titled(title), stripBox(strip, id));
+}
+
+// stripBox : une rangée qui défile de côté, avec ses flèches gauche et droite, visibles tant qu'il y a plus loin
+// (la souris ne fait pas défiler de côté : consigne de Guillaume, des flèches sur toutes les rangées). id : garder la
+// place de la rangée quand la page est refaite.
+function stripBox(strip, id) {
   const move = dir => strip.scrollBy({ left: dir * strip.clientWidth * .85, behavior: "smooth" });
   const arrow = (dir, d) => {
     const b = el("button", { class: "arrow " + (dir < 0 ? "left" : "right"), type: "button", tabIndex: -1, onclick: () => move(dir) }, icon(d));
@@ -631,10 +638,13 @@ function shelf(id, title, cards, all, cls = "") {
     right.hidden = rtl ? first : last;
   };
   strip.addEventListener("scroll", edges, { passive: true });
-  requestAnimationFrame(() => { strip.scrollLeft = row.at.get(id) || 0; edges(); strip.addEventListener("scroll", () => row.at.set(id, strip.scrollLeft), { passive: true }); });
-  return el("section", { class: "shelf" },
-    titled(title),
-    el("div", { class: "strip-box" }, strip, left, right));
+  // La largeur change quand la fenêtre change ou qu'une vignette arrive.
+  new ResizeObserver(edges).observe(strip);
+  requestAnimationFrame(() => {
+    if (id) { strip.scrollLeft = row.at.get(id) || 0; strip.addEventListener("scroll", () => row.at.set(id, strip.scrollLeft), { passive: true }); }
+    edges();
+  });
+  return el("div", { class: "strip-box" }, strip, left, right);
 }
 row.at = new Map(); // place de chaque rangée, gardée quand une affiche arrive
 
@@ -1068,7 +1078,7 @@ function library() {
 function renderLibrary(force) {
   // La liste ne dépend que des dossiers, du catalogue et des affiches : le reste de l'état ne la redessine pas.
   const folders = JSON.stringify([S.lang, S.free, S.services, S.folders.map(f => [f.id, f.name, f.available, f.scanning && !f.items])]);
-  const cards = JSON.stringify([S.tv, C.key]);
+  const cards = JSON.stringify([S.tv, C.key, (S.devices || []).map(d => [d.id, d.online])]);
   if (folders !== L.folders) L.dirty = true;
   if (force || drawn !== view + S.lang) {
     drawn = view + S.lang;

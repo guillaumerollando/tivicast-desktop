@@ -101,3 +101,10 @@ body:has(#winctl:not([hidden])) .viewer-top { padding-inline-end: 150px; }
 .album-progress > span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .4s linear; }
 .viewer:has(.album-video:not([hidden])) { padding-bottom: 210px; }
 .viewer:has(.album-video:not([hidden])) .viewer-img { max-height: calc(100vh - 230px); }
+
+/* Bandeau du téléphone en haut de l'accueil : le relier, ou le retrouver quand il ne répond pas. */
+.phone-band { display: flex; align-items: center; gap: 16px; margin: 8px 0 18px; padding: 16px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.phone-band .phone-icon { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 12px; background: var(--high); color: var(--amber); }
+.phone-band .grow { min-width: 0; }
+.phone-band p { margin: 0; }
+.phone-band .small { white-space: normal; }

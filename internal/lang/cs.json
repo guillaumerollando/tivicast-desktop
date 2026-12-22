@@ -817,5 +817,9 @@
  "svc.free": "Volné",
  "svc.myVideos": "Moje videa",
  "svc.publicDomain": "Volné dílo",
- "browser.blockAds": "Blokovat reklamy na tomto webu"
+ "browser.blockAds": "Blokovat reklamy na tomto webu",
+ "home.pairTitle": "Propoj svůj telefon",
+ "home.pairText": "Tvoje kanály, oblíbené, zdroje a místo, kde jsi skončil: stejné tady i v telefonu. Stačí naskenovat kód.",
+ "home.phoneAway": "{0} neodpovídá",
+ "home.phoneAwayText": "Otevři Tivicast v telefonu, ve stejné Wi-Fi jako tento počítač: jeho oblíbené, složky a zdroje se objeví tady."
 }

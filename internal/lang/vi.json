@@ -792,5 +792,9 @@
  "svc.free": "Tự do",
  "svc.myVideos": "Video của tôi",
  "svc.publicDomain": "Phạm vi công cộng",
- "browser.blockAds": "Chặn quảng cáo trên trang này"
+ "browser.blockAds": "Chặn quảng cáo trên trang này",
+ "home.pairTitle": "Liên kết điện thoại",
+ "home.pairText": "Kênh, mục yêu thích, nguồn và chỗ bạn đang xem dở: giống nhau ở đây và trên điện thoại. Chỉ cần quét một mã.",
+ "home.phoneAway": "{0} không phản hồi",
+ "home.phoneAwayText": "Mở Tivicast trên điện thoại, cùng mạng Wi-Fi với PC này: mục yêu thích, thư mục và nguồn của nó sẽ hiện ở đây."
 }

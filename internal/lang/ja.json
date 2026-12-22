@@ -792,5 +792,9 @@
  "svc.free": "フリー",
  "svc.myVideos": "自分の動画",
  "svc.publicDomain": "パブリックドメイン",
- "browser.blockAds": "このサイトの広告をブロック"
+ "browser.blockAds": "このサイトの広告をブロック",
+ "home.pairTitle": "スマホをつなごう",
+ "home.pairText": "チャンネル、お気に入り、ソース、見ていた続き：ここでもスマホでも同じ。コードを読み取るだけ。",
+ "home.phoneAway": "{0} が応答しません",
+ "home.phoneAwayText": "この PC と同じ Wi-Fi でスマホの Tivicast を開くと、お気に入り・フォルダ・ソースがここに届きます。"
 }

@@ -799,5 +799,9 @@
  "svc.free": "Frei",
  "svc.myVideos": "Meine Videos",
  "svc.publicDomain": "Gemeinfrei",
- "browser.blockAds": "Werbung auf dieser Seite blockieren"
+ "browser.blockAds": "Werbung auf dieser Seite blockieren",
+ "home.pairTitle": "Verbinde dein Handy",
+ "home.pairText": "Deine Sender, Favoriten, Quellen und wo du aufgehört hast: gleich hier und auf dem Handy. Nur einen Code scannen.",
+ "home.phoneAway": "{0} antwortet nicht",
+ "home.phoneAwayText": "Öffne Tivicast auf dem Handy, im selben WLAN wie dieser PC: Favoriten, Ordner und Quellen erscheinen dann hier."
 }

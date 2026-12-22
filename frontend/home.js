@@ -259,7 +259,7 @@ function actionTile([id, name, d, act]) {
 function castMoreRow() {
   // « Listes TV » seulement tant qu'aucune chaîne n'a été regardée (sinon « Chaînes » y mène déjà).
   const tiles = actions(!C.all.some(c => c.seen)).map(actionTile);
-  return el("section", { class: "shelf", id: "cast-more" }, titled(T.home.castMore), el("div", { class: "strip-box" }, el("div", { class: "strip home-tiles" }, ...tiles)));
+  return el("section", { class: "shelf", id: "cast-more" }, titled(T.home.castMore), stripBox(el("div", { class: "strip home-tiles" }, ...tiles), "cast-more"));
 }
 
 // showLinkTile : « C'est ici » : l'accueil remonte jusqu'à la tuile « Lien » et la fait briller (comme le téléphone).
@@ -361,6 +361,23 @@ async function dismissStart(id) {
   savePrefs();
 }
 
+// phoneBand : en haut de l'accueil, la liaison avec le téléphone rendue évidente (retour de Guillaume du 22/12 : il ne
+// savait pas comment relier le PC). Aucun téléphone : « Relie ton téléphone ». Un téléphone relié dont rien n'est
+// arrivé (ni favoris ni chaînes) et qui ne répond pas : comment le retrouver, plutôt qu'un accueil vide sans raison.
+function phoneBand() {
+  if (kidNow() || !H.prefs) return "";
+  const t = T.home, devices = S.devices || [];
+  const band = (title, text, ...buttons) => el("section", { class: "phone-band" }, icon(PHONE_ICON, "icon phone-icon"),
+    el("div", { class: "grow" }, el("p", { class: "name" }, title), el("p", { class: "small soft" }, text)), ...buttons);
+  if (!devices.length) {
+    if (H.prefs.dismissed.includes("pair")) return "";
+    return band(t.pairTitle, t.pairText, button(T.addPhone, startPairing, "main"), button(T.later, () => dismissStart("pair"), "quiet"));
+  }
+  if (devices.some(d => d.online) || hasFavorites() || C.all.length) return "";
+  const last = devices.reduce((a, b) => (b.lastSeen > a.lastSeen ? b : a));
+  return band(t.phoneAway(last.name), T.seen(ago(last.lastSeen)) + " · " + t.phoneAwayText, button(T.phones, () => go("sharing"), "quiet"));
+}
+
 // startRow : « À découvrir » : les chaînes gratuites, les vidéos libres, des sites gratuits et légaux, tant qu'on en a peu.
 function startRow() {
   if (kidNow()) return ""; // profil enfant : pas de chaînes ni de services à découvrir
@@ -379,7 +396,7 @@ function startRow() {
       cards.push(startCard(s.name, T.browser[s.desc] || "", siteColor(s.host), siteLogo(s.host, 24), () => openBrowser(s.url), s.host));
   }
   if (!cards.length) return "";
-  return el("section", { class: "shelf" }, titled(t.startTitle), el("div", { class: "strip-box" }, el("div", { class: "strip home-start" }, ...cards)));
+  return el("section", { class: "shelf" }, titled(t.startTitle), stripBox(el("div", { class: "strip home-start" }, ...cards), "start"));
 }
 
 // freeTvDialog : le lien des chaînes gratuites, à copier puis coller dans « Lien » : on apprend le geste.
@@ -420,7 +437,7 @@ function newcomer() {
       el("p", { class: "small hello-pc" }, S.os === "windows" ? T.foldersHint + " " + T.welcomeWindows : T.foldersHint),
       el("div", { class: "actions" }, button(T.choose, pickFolder, "main"), button(T.addPhone, startPairing, "glass"))),
     el("div", { class: "big-actions" }, ...four),
-    others.length ? el("div", { class: "strip-box" }, el("div", { class: "strip home-tiles" }, ...others)) : "",
+    others.length ? stripBox(el("div", { class: "strip home-tiles" }, ...others)) : "",
     startRow());
 }
 

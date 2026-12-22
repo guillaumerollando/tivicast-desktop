@@ -792,5 +792,9 @@
  "svc.free": "자유",
  "svc.myVideos": "내 동영상",
  "svc.publicDomain": "퍼블릭 도메인",
- "browser.blockAds": "이 사이트의 광고 차단"
+ "browser.blockAds": "이 사이트의 광고 차단",
+ "home.pairTitle": "휴대폰을 연결하세요",
+ "home.pairText": "채널, 즐겨찾기, 소스, 보던 위치가 여기와 휴대폰에서 똑같아요. 코드만 스캔하면 돼요.",
+ "home.phoneAway": "{0}이(가) 응답하지 않아요",
+ "home.phoneAwayText": "이 PC와 같은 Wi-Fi에서 휴대폰의 Tivicast를 열면 즐겨찾기, 폴더, 소스가 여기로 와요."
 }
