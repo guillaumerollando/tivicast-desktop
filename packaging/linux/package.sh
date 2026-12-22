@@ -4,7 +4,17 @@ set -eu
 cd "$(dirname "$0")/../.."
 export VERSION="$1"
 mkdir -p build/dist
-go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package -f packaging/linux/nfpm.yaml -p deb -t "build/dist/tivicast-desktop_${VERSION}_amd64.deb"
+deb="build/dist/tivicast-desktop_${VERSION}_amd64.deb"
+go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package -f packaging/linux/nfpm.yaml -p deb -t "$deb"
+# Recompressé par dpkg-deb en xz -9 : les deux programmes ont beaucoup en commun (Go, polices, langues), qu'une seule
+# archive compressée d'un bloc ne garde qu'une fois. Mesuré le 2026-12-22 : 13,8 Mo (gzip de nfpm) → 7,3 Mo ; le xz de
+# nfpm ne donnait que 12,3 Mo. Contenu identique, vérifié octet par octet.
+if command -v dpkg-deb >/dev/null; then
+  rm -rf build/deb
+  dpkg-deb -R "$deb" build/deb
+  dpkg-deb --root-owner-group -Zxz -z9 -b build/deb "$deb" >/dev/null
+  rm -rf build/deb
+fi
 [ $# -ge 2 ] || exit 0
 app=build/AppDir
 id=com.rollandostudio.tivicast-desktop
