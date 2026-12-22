@@ -19,6 +19,17 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 )
 
+// longPath : le chemin tel que le programme le rend. Sous Windows, le dossier temporaire de GitHub s'écrit en forme courte
+// (C:\Users\RUNNER~1\…) et le programme donne la forme longue du même dossier.
+func longPath(t *testing.T, p string) string {
+	t.Helper()
+	l, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
 func start(t *testing.T) (*Server, *http.Client, string) {
 	t.Helper()
 	// Chemin court : le nom d'un socket est limité à une centaine de caractères.
@@ -27,6 +38,7 @@ func start(t *testing.T) (*Server, *http.Client, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	dir = longPath(t, dir)
 	e, err := engine.Start(engine.Options{Dir: dir, Log: slog.New(slog.DiscardHandler), NoAnnounce: true, AnyPort: true})
 	if err != nil {
 		t.Fatal(err)
@@ -117,7 +129,7 @@ func TestCollection(t *testing.T) {
 	s, c, _ := start(t)
 	var opened string
 	s.Open = func(_, f, _ string, _ system.Play) (string, error) { opened = f; return "VLC", nil }
-	films := t.TempDir()
+	films := longPath(t, t.TempDir())
 	film := filepath.Join(films, "Un film.mkv")
 	if err := os.WriteFile(film, []byte("pas une vraie vidéo"), 0o644); err != nil {
 		t.Fatal(err)

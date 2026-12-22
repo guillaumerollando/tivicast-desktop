@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -98,7 +99,7 @@ func TestListesEtOrdres(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Tout est gardé dans un fichier réservé à l'utilisateur.
-	if i, err := os.Stat(filepath.Join(s.dir, fileName)); err != nil || i.Mode().Perm()&0o077 != 0 {
+	if i, err := os.Stat(filepath.Join(s.dir, fileName)); err != nil || (runtime.GOOS != "windows" && i.Mode().Perm()&0o077 != 0) {
 		t.Fatal(i, err)
 	}
 	again := Open(s.dir, slog.New(slog.DiscardHandler))

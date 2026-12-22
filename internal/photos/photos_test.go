@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -97,7 +98,7 @@ func TestChoix(t *testing.T) {
 		t.Fatal("photo hors du choix servie")
 	}
 	// Le choix est gardé, lisible par l'utilisateur seul.
-	if i, err := os.Stat(file); err != nil || i.Mode().Perm() != 0o600 {
+	if i, err := os.Stat(file); err != nil || (runtime.GOOS != "windows" && i.Mode().Perm() != 0o600) {
 		t.Fatal("fichier du choix :", i, err)
 	}
 	if again := New(filepath.Join(data, "photos"), file).Selection(); len(again) != 3 || again[0].ID != list[0].ID {
