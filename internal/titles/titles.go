@@ -428,7 +428,7 @@ func (s *Store) Fix(ctx context.Context, lang, key string, series bool, id int) 
 
 var (
 	imageName  = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}\.(?:jpg|png)$`)
-	imageSizes = map[string]bool{"w185": true, "w300": true, "w342": true, "w500": true, "w1280": true}
+	imageSizes = map[string]bool{"w92": true, "w185": true, "w300": true, "w342": true, "w500": true, "w1280": true}
 )
 
 func (s *Store) imageFile(size, name string) string {

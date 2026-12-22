@@ -400,11 +400,40 @@ function drawTitle() {
   else { h.replaceChildren("Tivi", el("span", {}, "cast")); h.setAttribute("aria-label", T.title); }
 }
 
+// links : sur l'accueil, dans l'en-tête, ce que ce PC partage et le téléphone relié, en deux pastilles qui mènent à la page
+// du partage (ou qui invitent à choisir un dossier, à relier un téléphone). Retirées le 22/12 à midi, remises le soir
+// même : Guillaume ne retrouvait plus son téléphone ni ses dossiers partagés sur l'accueil.
+function links() {
+  const n = S.folders.reduce((a, f) => a + f.items, 0), bad = S.folders.find(f => !f.available), on = S.devices.filter(d => d.online);
+  const names = l => new Intl.ListFormat(S.lang, { type: "unit", style: "short" }).format(l.map(x => x.name));
+  const chip = (d, title, text, cls, act) => {
+    const b = el("button", { class: "link", type: "button", onclick: act }, icon(d, "icon mark"),
+      el("span", { class: "link-text" }, el("span", { class: "name", dir: "auto" }, title), el("span", { class: "small " + (cls || "soft") }, text)));
+    b.title = `${title} · ${text}`;
+    return b;
+  };
+  return [
+    S.folders.length ? chip(ICONS.folder, names(S.folders), S.playing.length ? T.playing(S.playing[0]) : bad ? T.errors[bad.code] || T.error : S.pausedShare ? T.paused
+      : S.folders.some(f => f.scanning) && !n ? T.scanning : T.videos(n), S.playing.length ? "live" : bad ? "warn" : "", () => go("sharing"))
+      : chip(ICONS.folder, T.folders, T.choose, "", pickFolder),
+    S.devices.length ? chip(PHONE_ICON, names(on.length ? on : S.devices), on.length ? T.online : T.seen(ago(Math.max(...S.devices.map(d => d.lastSeen)))), on.length ? "live" : "", () => go("sharing"))
+      : chip(PHONE_ICON, T.addPhone, T.link, "", startPairing),
+  ];
+}
+function drawLinks() {
+  const box = $("links"), home = view === "home" && !kidNow();
+  const key = home && JSON.stringify([S.lang, S.folders, S.devices, S.playing, S.pausedShare, Math.floor(Date.now() / 60000)]);
+  if (box.key === key) return;
+  box.key = key;
+  box.replaceChildren(...(home ? links() : []));
+}
+
 function render(force) {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
   document.body.dataset.view = view;
   drawTitle();
+  drawLinks();
   drawFrame(frame.last);
   drawRail();
   drawProfiles();

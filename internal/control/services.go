@@ -56,6 +56,8 @@ func (s *Server) servicesKey() string {
 type shownService struct {
 	open.Service
 	Region string `json:"region,omitempty"`
+	// Logo : l'image TMDB du service, servie par /api/art/w92/… (repère sur les affiches, comme le téléphone).
+	Logo string `json:"logo,omitempty"`
 }
 
 func (s *Server) servicesRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
@@ -75,6 +77,9 @@ func (s *Server) servicesRoutes(mux *http.ServeMux, do func(string, func(*http.R
 			for _, x := range open.Services {
 				if x.Code == code {
 					svc = shownService{Service: x, Region: open.Region(code, s.pcCountry())}
+					if p := s.services.Logo(code, s.pcCountry()); p != "" {
+						svc.Logo = "/api/art/w92/" + strings.TrimPrefix(p, "/")
+					}
 				}
 			}
 			avail = append(avail, svc)

@@ -231,8 +231,29 @@ function buildOpen(same) {
 const SOURCE_NAMES = { ARTE: "Arte", PLEX: "Plex", ARD: "ARD", ZDF: "ZDF", PEERTUBE: "PeerTube", ARCHIVE: "Archive" };
 const SERVICES = ["ARTE", "PLEX", "ARD", "ZDF"]; // ceux qui s'ouvrent dans le navigateur
 const sourceName = code => (L.svc.avail || []).find(a => a.code === code && a.name)?.name || SOURCE_NAMES[code] || code;
-// badgeOf : le repère en haut de l'affiche ; rien sur mes vidéos (c'est chez nous).
-const badgeOf = t => t.source === "mine" || t.web ? "" : t.open ? SOURCE_NAMES[t.open.on[0]] || "" : t.source === "free" ? T.svc.free : t.sub ? T.subscription : "";
+// badgeOf : le repère de la source sur l'affiche, comme le téléphone (SourceBadge) : le logo du service (Arte, Plex, ARD,
+// ZDF, donné par TMDB), une icône (Libre, Internet Archive, PeerTube) ou, à défaut, son nom ; rien sur mes vidéos.
+const MARK_ICONS = {
+  // Icônes Material : lock_open, account_balance, hub.
+  free: "M12 17c1.100 0 2-.900 2-2s-.900-2-2-2-2 .900-2 2 .900 2 2 2zm6-9h-1V6c0-2.760-2.240-5-5-5S7 3.240 7 6h1.900c0-1.710 1.390-3.100 3.100-3.100 1.710 0 3.100 1.390 3.100 3.100v2H6c-1.100 0-2 .900-2 2v10c0 1.100.900 2 2 2h12c1.100 0 2-.900 2-2V10c0-1.100-.900-2-2-2zm0 12H6V10h12z",
+  ARCHIVE: "M4 10v7h3v-7zm6 0v7h3v-7zM2 22h19v-3H2zm14-12v7h3v-7zm-4.500-9L2 6v2h19V6z",
+  PEERTUBE: "M8.400 18.200c.380.500.600 1.120.600 1.800 0 1.660-1.340 3-3 3s-3-1.340-3-3 1.340-3 3-3c.440 0 .850.090 1.230.260l1.410-1.770c-.920-1.030-1.290-2.390-1.090-3.690l-2.030-.680C4.980 11.950 4.060 12.500 3 12.500c-1.660 0-3-1.340-3-3s1.340-3 3-3 3 1.340 3 3v.200l2.030.680c.640-1.210 1.820-2.090 3.220-2.320V5.910C9.960 5.570 9 4.400 9 3c0-1.660 1.340-3 3-3s3 1.340 3 3c0 1.400-.960 2.570-2.250 2.910v2.160c1.400.230 2.580 1.110 3.220 2.320L18 9.700v-.200c0-1.660 1.340-3 3-3s3 1.340 3 3-1.340 3-3 3c-1.060 0-1.980-.550-2.520-1.370l-2.030.680c.200 1.290-.170 2.660-1.090 3.690l1.410 1.770c.380-.170.790-.260 1.230-.260 1.660 0 3 1.340 3 3s-1.340 3-3 3-3-1.340-3-3c0-.680.220-1.300.600-1.800l-1.410-1.770c-1.350.750-3.010.760-4.370 0z",
+};
+function badgeOf(t) {
+  if (t.source === "mine" || t.web) return null;
+  if (t.open) {
+    const code = t.open.on[0], svc = (L.svc.avail || []).find(a => a.code === code);
+    return { name: sourceName(code), logo: svc && svc.logo, icon: MARK_ICONS[code] };
+  }
+  if (t.source === "free") return { name: T.svc.free, icon: MARK_ICONS.free };
+  return t.sub ? { name: T.subscription } : null;
+}
+function badgeNode(m) {
+  const b = el("span", { class: "from-badge" + (m.logo || m.icon ? " mark" : ""), title: m.name, role: "img" },
+    m.logo ? el("img", { src: m.logo, alt: "", loading: "lazy", decoding: "async" }) : m.icon ? icon(m.icon) : m.name);
+  b.setAttribute("aria-label", m.name);
+  return b;
+}
 
 // openOn : la page du titre chez ce service (ou sa recherche), dans le navigateur de l'appli.
 async function openOn(t, code) {
@@ -575,7 +596,8 @@ function ageText(a) {
 function card(t, place) {
   const wide = t.type === "video" || !!t.file;
   const one = t.file || (t.last ? t.last.it : t.items[0]), done = t.file ? (L.hist.get(t.file.id) || {}).done : t.seen, at = part(one);
-  const sig = [t.title, t.off, t.meta && t.meta.poster + t.meta.backdrop, t.poster, t.open && t.open.on.join(), t.items[0] && t.items[0].modified, done, at.toFixed(2), S.lang].join("|");
+  const mark = !t.file && badgeOf(t);
+  const sig = [t.title, t.off, t.meta && t.meta.poster + t.meta.backdrop, t.poster, t.open && t.open.on.join(), mark && mark.logo, t.items[0] && t.items[0].modified, done, at.toFixed(2), S.lang].join("|");
   const id = place + "|" + t.key + (t.file ? t.file.id : "");
   const old = L.cards.get(id);
   if (old && old.sig === sig) { old.tile.now = t; return old.node; }
@@ -583,17 +605,20 @@ function card(t, place) {
   const poster = !wide && t.meta && t.meta.poster;
   const box = el("span", { class: "art" }, el("span", { class: "blank" }, icon(t.type === "show" ? ICONS.series : ICONS.movie), wide ? "" : el("span", {}, t.title)));
   const file = t.file || t.items[0], still = () => file && file.path && !file.remote && box.append(picture(thumb(file)));
+  let caption = "";
   if (poster) box.append(picture(art("w342", poster)));
   else if (t.file && t.type === "movie" && t.meta.backdrop) box.append(picture(art("w300", t.meta.backdrop), "", still));
   else if (t.online && t.online.poster) box.append(picture(`/api/online/${t.online.id}/poster`));
-  else if (t.poster) box.append(picture(t.poster, t.open && t.open.wide ? "thumb" : ""), el("span", { class: "caption" }, t.title)); // vignette : le titre écrit dessus
-  else if (wide || !L.pending) still();
-  // Le repère de la source, en haut de l'affiche, pour tout ce qui ne vient pas de chez nous.
-  const badge = !t.file && badgeOf(t);
-  if (badge) box.append(el("span", { class: "from-badge" }, badge));
+  else if (t.poster) {
+    box.append(picture(t.poster, t.open && t.open.wide ? "thumb" : ""));
+    caption = el("span", { class: "caption" }, t.title); // vignette : le titre écrit dessus
+  } else if (wide || !L.pending) still();
+  // En bas à gauche : le repère de la source (tout ce qui ne vient pas de chez nous), juste au-dessus du titre écrit
+  // sur l'image, comme le téléphone.
+  if (mark || caption) box.append(el("span", { class: "art-foot" + (at && !done ? " above-bar" : "") + (caption ? " captioned" : "") }, mark ? badgeNode(mark) : "", caption));
   if (done) box.append(el("span", { class: "seen", title: T.seen1 }, icon(TICK)));
   else if (at) box.append(bar(at));
-  const node = el("button", { class: "tile" + (wide ? " wide" : "") + (t.off ? " off" : "") + (badge ? " has-src" : ""), type: "button", title: t.file ? t.file.path : t.title, onclick: () => openSheet(tile.now) }, box,
+  const node = el("button", { class: "tile" + (wide ? " wide" : "") + (t.off ? " off" : ""), type: "button", title: t.file ? t.file.path : t.title, onclick: () => openSheet(tile.now) }, box,
     wide ? el("span", { class: "tile-name" }, t.file ? t.file.name : t.title) : null);
   node.setAttribute("aria-label", t.file ? t.file.name : t.title);
   withContext(node, () => titleActions(tile.now));
@@ -604,7 +629,8 @@ function card(t, place) {
 // row : une rangée de titres ; « Tout voir » ouvre la recherche (ou les dossiers) déjà réglée sur ces titres.
 function row(id, title, list, set) {
   const all = set && (() => { go(set.view || "search"); Object.assign(L, { others: false, kind: "", source: null, genre: "" }, set); arrange(); });
-  return shelf(id, title, list.slice(0, ROW).map(t => card(t, id)), list.length > ROW || set && set.view ? all : set && all);
+  // « Tout voir » seulement s'il reste des titres au-delà de la rangée (retour de Guillaume : 4 vidéos, tout est déjà là).
+  return shelf(id, title, list.slice(0, ROW).map(t => card(t, id)), list.length > ROW && all);
 }
 
 // titled : un titre de section et ses boutons, collés juste à côté de lui (jamais au bout de la ligne). Partout le même.

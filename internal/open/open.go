@@ -152,6 +152,7 @@ type Store struct {
 	busy   map[string]bool
 	failed map[string]time.Time
 	media  map[string]online.Source // vidéos de PeerTube et d'Internet Archive déjà cherchées, par identifiant
+	logos  map[string]string        // logo TMDB de chaque service, par « pays:code » (« FR:ARTE » → « /abc.jpg »)
 	rev    int64
 }
 
@@ -166,10 +167,11 @@ const (
 func New(dir string, log *slog.Logger) *Store {
 	ctx, stop := context.WithCancel(context.Background())
 	s := &Store{OnChange: func() {}, dir: dir, log: log, client: &http.Client{Timeout: 20 * time.Second}, ctx: ctx, stop: stop,
-		lists: map[string]list{}, busy: map[string]bool{}, failed: map[string]time.Time{}, media: map[string]online.Source{}, rev: 1}
+		lists: map[string]list{}, busy: map[string]bool{}, failed: map[string]time.Time{}, media: map[string]online.Source{}, logos: map[string]string{}, rev: 1}
 	var saved struct {
 		Lists map[string]list          `json:"lists"`
 		Media map[string]online.Source `json:"media"`
+		Logos map[string]string        `json:"logos"`
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, fileName)); err == nil && json.Unmarshal(b, &saved) == nil {
 		if saved.Lists != nil {
@@ -177,6 +179,9 @@ func New(dir string, log *slog.Logger) *Store {
 		}
 		if saved.Media != nil {
 			s.media = saved.Media
+		}
+		if saved.Logos != nil {
+			s.logos = saved.Logos
 		}
 	}
 	return s
@@ -190,7 +195,8 @@ func (s *Store) save() {
 	b, err := json.Marshal(struct {
 		Lists map[string]list          `json:"lists"`
 		Media map[string]online.Source `json:"media"`
-	}{s.lists, s.media})
+		Logos map[string]string        `json:"logos"`
+	}{s.lists, s.media, s.logos})
 	if err != nil {
 		return
 	}
@@ -273,6 +279,58 @@ func (s *Store) Titles(on []string, country, lang string) (out []Title, loading 
 		out = []Title{}
 	}
 	return out, loading
+}
+
+// Logo rend le logo TMDB d'un service (« /abc.jpg », image https://image.tmdb.org/t/p/w92/abc.jpg), comme le repère
+// du téléphone ; "" tant qu'il n'est pas connu : la liste des services du pays est alors demandée une fois à TMDB, en
+// arrière-plan, puis gardée.
+func (s *Store) Logo(code, country string) string {
+	_, ok := service(code)
+	region := Region(code, country)
+	if !ok || region == "" || s.TMDB == nil {
+		return ""
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p, ok := s.logos[region+":"+code]; ok {
+		return p
+	}
+	key := "logos-" + region
+	if !s.busy[key] && time.Since(s.failed[key]) > retry {
+		s.busy[key] = true
+		go s.fetchLogos(region, key)
+	}
+	return ""
+}
+
+func (s *Store) fetchLogos(region, key string) {
+	ctx, cancel := context.WithTimeout(s.ctx, time.Minute)
+	defer cancel()
+	var r struct {
+		Results []struct {
+			ID   int    `json:"provider_id"`
+			Logo string `json:"logo_path"`
+		} `json:"results"`
+	}
+	err := s.TMDB(ctx, "watch/providers/movie", url.Values{"watch_region": {region}}, &r)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.busy, key)
+	if err != nil {
+		s.failed[key] = time.Now()
+		return
+	}
+	for _, svc := range Services {
+		s.logos[region+":"+svc.Code] = "" // connu : pas de logo dans ce pays (le nom reste en texte)
+		for _, p := range r.Results {
+			if p.ID == svc.ID && strings.HasPrefix(p.Logo, "/") {
+				s.logos[region+":"+svc.Code] = p.Logo
+			}
+		}
+	}
+	s.rev++
+	s.save()
+	go s.OnChange()
 }
 
 func (s *Store) fetch(w want) {

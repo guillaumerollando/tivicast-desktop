@@ -69,6 +69,8 @@ func TestCatalogue(t *testing.T) {
 			res = `{"results":{"FR":{"rent":[{"provider_id":538}]}}}`
 		case path == "movie/1":
 			res = `{"title":"Once Upon a Time in the West"}`
+		case path == "watch/providers/movie" && q.Get("watch_region") == "FR":
+			res = `{"results":[{"provider_id":234,"logo_path":"/arte.jpg"},{"provider_id":538,"logo_path":"/plex.jpg"},{"provider_id":8,"logo_path":"/n.jpg"}]}`
 		}
 		return json.Unmarshal([]byte(res), out)
 	}
@@ -110,5 +112,23 @@ func TestCatalogue(t *testing.T) {
 	}
 	if _, err := s.Page(context.Background(), "fs:m1", PeerTube, "fr"); err == nil {
 		t.Error("PeerTube n'a pas de page de titre")
+	}
+	// Logos des services (repère sur les affiches) : demandés une fois par pays, puis gardés.
+	if p := s.Logo(Arte, "FR"); p != "" {
+		t.Error("logo avant TMDB", p)
+	}
+	select {
+	case <-changed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("logos pas arrivés")
+	}
+	if s.Logo(Arte, "FR") != "/arte.jpg" || s.Logo(Plex, "FR") != "/plex.jpg" || s.Logo(PeerTube, "FR") != "" {
+		t.Error("logos", s.Logo(Arte, "FR"), s.Logo(Plex, "FR"))
+	}
+	n = count()
+	s3 := New(s.dir, slog.New(slog.DiscardHandler))
+	s3.TMDB = s.TMDB
+	if s3.Logo(Arte, "FR") != "/arte.jpg" || count() != n {
+		t.Error("logos pas gardés")
 	}
 }

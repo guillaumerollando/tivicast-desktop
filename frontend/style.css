@@ -55,6 +55,11 @@ header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-i
 .link .mark { width: 22px; height: 22px; color: var(--amber); }
 .link-text { display: grid; min-width: 0; line-height: 1.3; }
 .link-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Pastilles de l'accueil (dossiers partagés, téléphone relié) : à côté du logo, cachées quand la fenêtre est étroite. */
+#links { display: flex; gap: 8px; min-width: 0; }
+#links > * { --wails-draggable: no-drag; }
+@media (max-width: 1200px) { #links .link-text .small { display: none; } }
+@media (max-width: 980px) { #links { display: none; } }
 .pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 99px; background: rgb(var(--glass-rgb) / .8); color: var(--text); }
 .pill:hover { background: var(--hover); }
 .share { padding: 0 6px 0 0; }
@@ -519,13 +524,19 @@ dialog.hidden-dialog { width: min(520px, 92vw); max-width: none; }
 .look-swatch { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; cursor: pointer; }
 .look-swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--text); }
 
-/* Sources ouvertes (library.js) : repère de la source en haut de l'affiche, vignette « Tout voir » au bout des rangées,
-   titre écrit sur une vignette (PeerTube, Internet Archive), et l'écran des sources. */
-.from-badge { position: absolute; z-index: 1; top: 7px; inset-inline-end: 7px; width: max-content; box-sizing: border-box; max-width: calc(100% - 14px); padding: 2px 7px; border-radius: 6px;
-  background: rgb(0 0 0 / .72); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-.has-src .seen { inset-inline-end: auto; inset-inline-start: 8px; }
+/* Sources ouvertes (library.js) : repère de la source en bas à gauche de l'affiche (au-dessus du titre écrit sur une
+   vignette de PeerTube ou d'Internet Archive), comme le téléphone : logo ou icône dans un carré de 24 px sur fond sombre. */
+.art-foot { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; }
+.art-foot:not(.captioned) { padding: 0 0 7px; padding-inline-start: 7px; }
+.art-foot.captioned .from-badge { margin-inline-start: 7px; }
+.art-foot.above-bar { padding-bottom: 18px; }
+.from-badge { max-width: calc(100% - 14px); padding: 2px 7px; border-radius: 6px; background: rgb(0 0 0 / .72); color: #fff; font-size: 11px; font-weight: 600;
+  line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.from-badge.mark { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; overflow: hidden; }
+.from-badge.mark img { position: static; width: 24px; height: 24px; object-fit: contain; opacity: 1; border-radius: 0; }
+.from-badge.mark .icon { width: 16px; height: 16px; }
 .art img.thumb { object-position: center; }
-.art .caption { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 26px 10px 9px; border-radius: 0 0 12px 12px; background: linear-gradient(transparent, rgb(0 0 0 / .82));
+.art .caption { align-self: stretch; padding: 26px 10px 9px; border-radius: 0 0 12px 12px; background: linear-gradient(transparent, rgb(0 0 0 / .82));
   color: #fff; font-size: 13px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; pointer-events: none; }
 .strip .tile.see-all { flex: 0 0 132px; align-self: stretch; }
 .see-all .art { flex: 1; aspect-ratio: auto; min-height: 120px; }
