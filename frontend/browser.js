@@ -39,6 +39,7 @@ const WEB_ICONS = {
 
 // openBrowser : sans adresse, l'écran du navigateur ; avec une adresse, ce site.
 async function openBrowser(url = "") {
+  if (kidNow()) return; // profil enfant : sans navigateur, comme le téléphone
   go("browser");
   if (!url) return;
   await webReady();

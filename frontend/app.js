@@ -324,7 +324,7 @@ const RAIL = [
 const LISTS = ["home", "search", "folders"]; // écrans de library.js
 
 function drawRail() {
-  const box = $("rail"), key = S.lang + typeof openBrowser;
+  const box = $("rail"), key = S.lang + typeof openBrowser + kidNow();
   if (box.key !== key) {
     box.key = key;
     const entry = (v, d, text, end) => {
@@ -333,7 +333,7 @@ function drawRail() {
       b.view = v;
       return b;
     };
-    const usable = ([v]) => v !== "browser" || typeof openBrowser === "function";
+    const usable = ([v]) => v !== "browser" || typeof openBrowser === "function" && !kidNow(); // profil enfant : sans navigateur, comme le téléphone
     box.replaceChildren(...RAIL.filter(usable).map(([v, d, text]) => entry(v, d, text())), entry("settings", GEAR, T.settings, true));
   }
   const here = view === "sharing" || view === "pair" || view === "paired" ? "" : view;
@@ -425,6 +425,7 @@ function render(force) {
   L.root = null;
   closeSheet();
   if (view === "channels") return renderChannels(force);
+  if (view === "browser" && kidNow()) return go("home"); // profil enfant : sans navigateur
   if (view === "browser" && typeof renderBrowser === "function") return renderBrowser(force);
   if (view === "ambiance" && typeof renderAmbiance === "function") return renderAmbiance(force);
 
