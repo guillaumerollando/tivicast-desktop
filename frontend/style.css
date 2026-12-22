@@ -433,6 +433,10 @@ input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::
 .glass.mark .icon { width: 18px; height: 18px; color: var(--soft); }
 .glass.mark.on .icon { color: var(--teal); }
 .strip.channels .tile { flex-basis: 148px; }
+/* Rangées de chaînes : le logo seul (le nom en infobulle et pour les lecteurs d'écran), et « Tout voir » de la même taille. */
+.strip.channels .tile.channel .tile-name { display: none; }
+.strip.channels .tile.see-all { flex: 0 0 148px; align-self: start; }
+.strip.channels .see-all .art { flex: none; aspect-ratio: 16 / 10; min-height: 0; }
 @media (max-width: 900px) { .cast-end .sound { display: none; } #cast { grid-template-columns: 1fr minmax(240px, 380px) auto; gap: 14px; } }
 @media (prefers-reduced-motion: reduce) { #cast { animation: none; } }
 
