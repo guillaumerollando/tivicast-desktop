@@ -47,7 +47,9 @@ type Relay struct {
 type session struct {
 	base    string
 	address *url.URL
-	best    bool // seulement la meilleure qualité : le lecteur ne sait pas choisir
+	// best : le VLC de « snap ». Il ne garde que la meilleure qualité (il ne sait pas choisir), et chaque morceau d'un grand
+	// fichier unique reçoit sa propre adresse (cut) : il ne demande pas de plage.
+	best    bool
 	client  *http.Client
 	headers map[string]string
 }
@@ -125,6 +127,12 @@ func local(base, key string, u *url.URL) string {
 	return s
 }
 
+// localCut : l'adresse locale d'une partie d'un fichier (voir rewrite).
+func localCut(base, key string, u *url.URL, c plage) string {
+	s := local(base, key, u)
+	return base + "/" + key + "/" + cutMark + strconv.FormatInt(c.from, 10) + "-" + strconv.FormatInt(c.size, 10) + strings.TrimPrefix(s, base+"/"+key)
+}
+
 // Alive dit si le serveur d'une chaîne répond, avant d'ouvrir un lecteur pour rien.
 func Alive(ctx context.Context, address string, headers map[string]string) bool {
 	if !strings.HasPrefix(address, "http") {
@@ -166,6 +174,13 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 	s, ok := r.open[key]
 	r.mu.Unlock()
 	var target string
+	var cut *plage // une partie d'un fichier : « /<clé>/~<début>-<taille>/https/… » (voir rewrite)
+	if len(p) == 5 && strings.HasPrefix(p[2], cutMark) {
+		if c, ok := parsePlage(strings.TrimPrefix(p[2], cutMark)); ok {
+			cut = &c
+			p = append(p[:2], strings.SplitN(p[3]+"/"+p[4], "/", 3)...)
+		}
+	}
 	switch {
 	case !ok:
 	case "/"+p[2] == first:
@@ -183,7 +198,23 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		return
 	}
 	rq := q.Header.Get("Range")
-	res, cancel, body, err := s.fetch(q, target, rq, 0)
+	// Un morceau découpé (cut) : la plage écrite dans son adresse est demandée au serveur, et celle du lecteur s'y ajoute.
+	asked, piece, up := rq, (*plage)(nil), plage{}
+	if cut != nil {
+		piece, up = cut, *cut
+		if a, b, ok := span(rq); ok && rq != "" && a < cut.size {
+			up.from = cut.from + a
+			if n, err := strconv.ParseInt(b, 10, 64); err == nil && n >= a && n < cut.size {
+				up.size = n - a + 1
+			} else {
+				up.size = cut.size - a
+			}
+		} else {
+			rq = ""
+		}
+		asked = up.header()
+	}
+	res, cancel, body, err := s.fetch(q, target, asked, 0)
 	if err != nil {
 		if q.Context().Err() == nil {
 			w.WriteHeader(http.StatusBadGateway)
@@ -206,19 +237,35 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		if s.best {
 			b = keepBest(b)
 		}
-		_, _ = w.Write(rewrite(s.base, key, res.Request.URL, b))
+		_, _ = w.Write(rewrite(s.base, key, res.Request.URL, b, s.best))
 		return
 	}
-	for _, k := range []string{"Content-Length", "Content-Range", "Accept-Ranges"} {
-		if v := res.Header.Get(k); v != "" {
-			h.Set(k, v)
+	status := res.StatusCode
+	if piece != nil {
+		if res.StatusCode != http.StatusPartialContent || res.ContentLength < 0 {
+			w.WriteHeader(http.StatusBadGateway) // le serveur ne sait pas rendre une plage : rien de juste à donner
+			return
+		}
+		h.Set("Content-Length", strconv.FormatInt(res.ContentLength, 10))
+		h.Set("Accept-Ranges", "bytes")
+		if rq != "" {
+			a := up.from - piece.from
+			h.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", a, a+res.ContentLength-1, piece.size))
+		} else {
+			status = http.StatusOK // le lecteur a demandé le morceau entier
+		}
+	} else {
+		for _, k := range []string{"Content-Length", "Content-Range", "Accept-Ranges"} {
+			if v := res.Header.Get(k); v != "" {
+				h.Set(k, v)
+			}
 		}
 	}
-	w.WriteHeader(res.StatusCode)
+	w.WriteHeader(status)
 	out := &toPlayer{w: w}
 	sent, err := io.Copy(out, body)
-	from, to, ok := span(rq)
-	partial := res.StatusCode == http.StatusPartialContent || res.StatusCode == http.StatusOK && rq == ""
+	from, to, ok := span(asked)
+	partial := res.StatusCode == http.StatusPartialContent || res.StatusCode == http.StatusOK && asked == ""
 	for try := 1; err != nil && !out.gone && q.Context().Err() == nil && try < tries; try++ {
 		if !ok || !partial || q.Method != http.MethodGet || res.ContentLength < 0 || sent >= res.ContentLength {
 			break
@@ -358,24 +405,93 @@ func keepBest(b []byte) []byte {
 
 var attribute = regexp.MustCompile(`URI="([^"]+)"`)
 
+// cutMark : devant la plage écrite dans l'adresse locale d'un morceau découpé, « /<clé>/~<début>-<taille>/https/… ».
+const cutMark = "~"
+
+// plage : une partie d'un fichier, de « from » sur « size » octets.
+type plage struct{ from, size int64 }
+
+func (c plage) header() string {
+	return "bytes=" + strconv.FormatInt(c.from, 10) + "-" + strconv.FormatInt(c.from+c.size-1, 10)
+}
+
+func parsePlage(s string) (plage, bool) {
+	a, b, _ := strings.Cut(s, "-")
+	from, e1 := strconv.ParseInt(a, 10, 64)
+	size, e2 := strconv.ParseInt(b, 10, 64)
+	return plage{from, size}, e1 == nil && e2 == nil && from >= 0 && size > 0
+}
+
+// byteRange lit « <taille>[@<début>] » (#EXT-X-BYTERANGE, BYTERANGE= de #EXT-X-MAP). Sans début, le morceau suit le
+// précédent du même fichier.
+func byteRange(v string, next int64) (plage, bool) {
+	a, b, at := strings.Cut(strings.Trim(strings.TrimSpace(v), `"`), "@")
+	size, err := strconv.ParseInt(a, 10, 64)
+	if err != nil || size <= 0 {
+		return plage{}, false
+	}
+	from := next
+	if at {
+		if from, err = strconv.ParseInt(b, 10, 64); err != nil || from < 0 {
+			return plage{}, false
+		}
+	}
+	return plage{from, size}, true
+}
+
+var mapRange = regexp.MustCompile(`,?BYTERANGE="[^"]*"`)
+
 // rewrite fait passer par ici tout ce que nomme une liste HLS : morceaux de vidéo, autres listes, clés.
-func rewrite(at, key string, base *url.URL, b []byte) []byte {
-	link := func(s string) string {
+// cut : les morceaux décrits par une plage d'un grand fichier (#EXT-X-BYTERANGE, Flow sur Arte : tout le film dans un seul
+// fichier) reçoivent chacun leur adresse, qui porte la plage. Le VLC de « snap » ne demande pas de plage : il lisait le
+// fichier depuis le début jusqu'au morceau voulu (240 Mo pour un saut de 10 minutes).
+func rewrite(at, key string, base *url.URL, b []byte, cut bool) []byte {
+	link := func(s string, c *plage) string {
 		u, err := base.Parse(strings.TrimSpace(s))
 		if err != nil || u.Scheme != "http" && u.Scheme != "https" {
 			return s
 		}
+		if c != nil {
+			return localCut(at, key, u, *c)
+		}
 		return local(at, key, u)
 	}
 	var out bytes.Buffer
+	var pending *plage
+	ends := map[string]int64{} // fin du dernier morceau de chaque fichier
 	for l := range strings.Lines(string(b)) {
 		l = strings.TrimRight(l, "\r\n")
 		switch t := strings.TrimSpace(strings.TrimPrefix(l, "\ufeff")); {
 		case t == "":
+		case cut && strings.HasPrefix(t, "#EXT-X-BYTERANGE:"):
+			if c, ok := byteRange(t[len("#EXT-X-BYTERANGE:"):], -1); ok {
+				pending = &c
+				continue // la plage passe dans l'adresse du morceau
+			}
+		case cut && strings.HasPrefix(t, "#EXT-X-MAP:") && mapRange.MatchString(t):
+			m := attribute.FindStringSubmatch(t)
+			c, ok := byteRange(strings.TrimPrefix(strings.TrimPrefix(mapRange.FindString(t), ","), "BYTERANGE="), 0)
+			if m != nil && ok {
+				l = "#EXT-X-MAP:" + mapRange.ReplaceAllString(strings.TrimPrefix(t, "#EXT-X-MAP:"), "")
+				l = strings.Replace(l, m[0], fmt.Sprintf(`URI="%s"`, link(m[1], &c)), 1)
+				if u, err := base.Parse(m[1]); err == nil {
+					ends[u.String()] = c.from + c.size
+				}
+				break
+			}
+			fallthrough
 		case strings.HasPrefix(t, "#"):
-			l = attribute.ReplaceAllStringFunc(l, func(a string) string { return fmt.Sprintf(`URI="%s"`, link(a[5:len(a)-1])) })
+			l = attribute.ReplaceAllStringFunc(l, func(a string) string { return fmt.Sprintf(`URI="%s"`, link(a[5:len(a)-1], nil)) })
 		default:
-			l = link(t)
+			c := pending
+			pending = nil
+			if u, err := base.Parse(t); c != nil && err == nil {
+				if c.from < 0 {
+					c.from = ends[u.String()] // sans début : à la suite du précédent, ou au début du fichier
+				}
+				ends[u.String()] = c.from + c.size
+			}
+			l = link(t, c)
 		}
 		out.WriteString(l + "\n")
 	}
