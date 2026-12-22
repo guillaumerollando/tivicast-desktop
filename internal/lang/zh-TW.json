@@ -652,5 +652,11 @@
  "rules.close": "關閉",
  "errors.regle_disque_reseau": "整理規則只適用於這台電腦的磁碟。",
  "errors.fichier_en_lecture": "其中一部影片正在播放：請在結束後再試。",
- "errors.annulation_impossible": "這項變更已無法復原。"
+ "errors.annulation_impossible": "這項變更已無法復原。",
+ "menu.resumeRemove": "從「繼續觀看」中移除",
+ "menu.seriesDone": "影集已看完",
+ "menu.markUnseen": "標記為未看",
+ "menu.playOn": "在 {0} 上播放",
+ "menu.allSeen": "全部標記為已看",
+ "menu.allUnseen": "全部標記為未看"
 }

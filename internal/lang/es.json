@@ -662,5 +662,11 @@
  "rules.close": "Cerrar",
  "errors.regle_disque_reseau": "Las reglas de orden solo se aplican a los discos de este PC.",
  "errors.fichier_en_lecture": "Uno de estos vídeos se está reproduciendo: vuelve a intentarlo cuando acabe.",
- "errors.annulation_impossible": "Este cambio ya no se puede deshacer."
+ "errors.annulation_impossible": "Este cambio ya no se puede deshacer.",
+ "menu.resumeRemove": "Quitar de «Continuar»",
+ "menu.seriesDone": "Serie terminada",
+ "menu.markUnseen": "Marcar como no visto",
+ "menu.playOn": "Reproducir en {0}",
+ "menu.allSeen": "Marcar todo como visto",
+ "menu.allUnseen": "Marcar todo como no visto"
 }

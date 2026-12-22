@@ -30,9 +30,10 @@ async function loadChannels() {
   }
 }
 
-async function watchChannel(c) {
+// watchChannel lance une chaîne (here : sur ce PC même si une télé est choisie).
+async function watchChannel(c, here) {
   toast(T.opening(c.name)); // le serveur de la chaîne peut mettre quelques secondes à répondre
-  const r = await send("POST", "/api/channels/" + c.id + "/watch", undefined, { lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc) });
+  const r = await send("POST", "/api/channels/" + c.id + "/watch" + (here ? "?here" : ""), undefined, { lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc) });
   opened(r, c.name);
 }
 
@@ -75,11 +76,21 @@ function channelCard(c) {
   return node;
 }
 
+// channelTile : une chaîne avec son clic droit (où la lire, la retirer des favoris). Les favoris de l'accueil ont leur
+// propre menu (home.js), qui reprend ces actions.
+const channelTile = c => withContext(channelCard(c), () => channelActions(c));
+function channelActions(c) {
+  const key = "c:" + c.id, fav = c.fav && H.prefs && !favHidden(key);
+  const remove = () => { hideFavorite(key); if (view === "channels") arrangeChannels(true); };
+  return [...playActions(here => watchChannel(c, here)), fav ? "-" : null, fav ? [T.home.remove, remove] : null];
+}
+const favHidden = key => !!(H.prefs && H.prefs.hidden.includes(key));
+
 // seenChannels : les chaînes regardées, la dernière d'abord (les favorites sont dans « Mes favoris », home.js).
 function seenChannels() {
   if (kidNow()) return ""; // profil enfant : sans chaînes
   const seen = C.all.filter(c => c.seen && !c.fav).sort((a, b) => b.seen - a.seen);
-  return seen.length ? shelf("seen", T.channels, seen.slice(0, 20).map(channelCard), () => go("channels"), "channels") : "";
+  return seen.length ? shelf("seen", T.channels, seen.slice(0, 20).map(channelTile), () => go("channels"), "channels") : "";
 }
 
 function arrangeChannels(keep) {
@@ -90,10 +101,11 @@ function arrangeChannels(keep) {
   if (!groups.includes(C.group)) C.group = "";
   $("groups").replaceChildren(groups.length > 1 ? picker(T.channels, [["", T.allChannels], ...groups.map(g => [g, g])], C.group, v => { C.group = v; arrangeChannels(); }, "chip") : "");
   const words = fold(C.query).split(/\s+/).filter(Boolean);
-  const favs = words.length || C.group ? [] : C.all.filter(x => x.fav);
-  C.list = C.all.filter(x => words.every(w => x.search.includes(w)) && (!C.group || x.groups.includes(C.group)) && !(favs.length && x.fav));
+  // Favorites : celles du téléphone, sauf celles retirées sur ce PC (« Retirer des favoris », envoyé aussi au téléphone).
+  const favs = words.length || C.group ? [] : C.all.filter(x => x.fav && !favHidden("c:" + x.id));
+  C.list = C.all.filter(x => words.every(w => x.search.includes(w)) && (!C.group || x.groups.includes(C.group)) && !favs.includes(x));
   const nodes = [];
-  if (favs.length) nodes.push(el("section", { class: "shelf" }, titled(T.favorites), el("div", { class: "grid channels" }, ...favs.map(channelCard))));
+  if (favs.length) nodes.push(el("section", { class: "shelf" }, titled(T.favorites), el("div", { class: "grid channels" }, ...favs.map(channelTile))));
   if (!C.list.length && !favs.length) nodes.push(el("p", { class: "soft empty" }, C.key ? T.noMatch(C.query) : ""));
   C.grid = el("div", { class: "grid channels" });
   C.root.replaceChildren(...nodes, el("section", { class: "shelf" }, favs.length && C.list.length ? titled(T.allChannels) : null, C.grid));
@@ -104,7 +116,7 @@ function arrangeChannels(keep) {
 }
 
 function moreChannels() {
-  C.grid.append(...C.list.slice(C.shown, C.shown + STEP).map(channelCard));
+  C.grid.append(...C.list.slice(C.shown, C.shown + STEP).map(channelTile));
   C.shown = Math.min(C.shown + STEP, C.list.length);
 }
 
@@ -118,23 +130,24 @@ function renderChannels(force) {
     if (force || drawn !== "channels-kid" + S.lang) {
       drawn = "channels-kid" + S.lang;
       C.root = null;
-      $("main").replaceChildren(el("div", {}, el("h1", { class: "page-title" }, T.channels), el("p", { class: "soft empty" }, T.profiles.kidSub)));
+      const bar = $("findbar");
+      if (bar) bar.remove();
+      $("main").replaceChildren(el("div", { class: "page-wide" }, el("h1", { class: "page-title" }, T.channels), el("p", { class: "soft empty" }, T.profiles.kidSub)));
     }
     return;
   }
   if (force || drawn !== "channels" + S.lang) {
     drawn = "channels" + S.lang;
     for (const c of C.all) c.groups = channelGroups(c);
-    const search = el("input", { type: "search", id: "search", placeholder: T.searchChannel, value: C.query, oninput: () => {
+    headerSearch(T.channels, T.searchChannel, C.query, q => {
       clearTimeout(C.timer);
-      C.timer = setTimeout(() => { C.query = search.value.trim(); arrangeChannels(); }, 120);
-    } });
-    search.setAttribute("aria-label", T.searchChannel);
+      C.timer = setTimeout(() => { C.query = q; arrangeChannels(); }, 120);
+    });
     C.root = el("div", { class: "library" });
     const empty = !S.channels ? el("p", { class: "soft empty" }, T.channelsHint || T.phoneHint) : "";
-    $("main").replaceChildren(el("div", {}, el("h1", { class: "page-title" }, T.channels), el("label", { class: "search-bar" }, icon(RAIL[1][1]), search), el("div", { class: "tools" }, el("div", { id: "groups", class: "chips" })), empty, C.root));
-    search.classList.add("big-search");
+    $("main").replaceChildren(el("div", { class: "page-wide" }, el("div", { class: "tools" }, el("div", { id: "groups", class: "chips" })), empty, C.root));
     arrangeChannels();
+    loadHome(true); // les favoris retirés sur ce PC
   }
   loadChannels();
 }

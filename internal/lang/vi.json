@@ -652,5 +652,11 @@
  "rules.close": "Đóng",
  "errors.regle_disque_reseau": "Quy tắc sắp xếp chỉ áp dụng cho ổ của PC này.",
  "errors.fichier_en_lecture": "Một trong các video này đang phát: hãy thử lại khi phát xong.",
- "errors.annulation_impossible": "Không thể hoàn tác thay đổi này nữa."
+ "errors.annulation_impossible": "Không thể hoàn tác thay đổi này nữa.",
+ "menu.resumeRemove": "Xóa khỏi “Xem tiếp”",
+ "menu.seriesDone": "Đã xem hết phim bộ",
+ "menu.markUnseen": "Đánh dấu chưa xem",
+ "menu.playOn": "Phát trên {0}",
+ "menu.allSeen": "Đánh dấu tất cả đã xem",
+ "menu.allUnseen": "Đánh dấu tất cả chưa xem"
 }

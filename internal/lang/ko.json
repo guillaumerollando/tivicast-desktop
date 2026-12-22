@@ -652,5 +652,11 @@
  "rules.close": "닫기",
  "errors.regle_disque_reseau": "정리 규칙은 이 PC의 드라이브에만 적용됩니다.",
  "errors.fichier_en_lecture": "이 동영상 중 하나가 재생 중입니다. 끝난 뒤 다시 시도하세요.",
- "errors.annulation_impossible": "이제 되돌릴 수 없습니다."
+ "errors.annulation_impossible": "이제 되돌릴 수 없습니다.",
+ "menu.resumeRemove": "“이어 보기”에서 삭제",
+ "menu.seriesDone": "시리즈 다 봄",
+ "menu.markUnseen": "시청 안 함으로 표시",
+ "menu.playOn": "{0}에서 재생",
+ "menu.allSeen": "모두 시청함으로 표시",
+ "menu.allUnseen": "모두 시청 안 함으로 표시"
 }

@@ -343,7 +343,43 @@ function goingCard(t, it) {
   const node = el("button", { class: "tile wide", type: "button", title: t.title, onclick: () => watchFile(t, it) }, box,
     el("span", { class: "tile-name one" }, t.title), sub ? el("span", { class: "small soft" }, sub) : null);
   node.setAttribute("aria-label", `${T.continue} : ${t.title} ${sub}`);
-  return node;
+  return withContext(node, () => resumeActions(t, it));
+}
+
+// resumeActions : le clic droit d'une carte de « Reprendre » (le téléphone : « Retirer de Reprendre », « Série terminée »).
+function resumeActions(t, it) {
+  const show = t.type === "show", known = t.items.length > 0 || t.meta || (t.online && t.online.id);
+  const ids = show && t.items.length ? t.items.map(i => i.id) : [it.id];
+  return [...videoActions(t, it), "-",
+    [T.markSeen, () => markSeen([it.id], true)],
+    show ? [T.menu.seriesDone, () => markSeen(ids, true)] : [T.menu.resumeRemove, () => markSeen([it.id], false)],
+    "-", known && !(t.online && t.online.orphan) && t.key !== it.id ? [T.more, () => openSheet(t)] : null,
+    revealAction(it)];
+}
+
+// videoActions : lire (sur la télé ou sur ce PC), et depuis le début si elle est commencée.
+function videoActions(t, it) {
+  if (!it || t.off || it.off) return [];
+  return [...playActions(here => watchFile(t, it, false, here)), resumeOf(it) ? [T.restart, () => watchFile(t, it, true)] : null];
+}
+const revealAction = it => it && it.path && !it.remote ? [T.showFile, () => send("POST", "/api/reveal", { id: it.id })] : null;
+
+// titleActions : le clic droit d'une carte de film, de série ou de vidéo.
+function titleActions(t) {
+  const it = t.file || t.next, ids = t.file ? [t.file.id] : t.items.map(i => i.id);
+  const done = t.file ? (L.hist.get(t.file.id) || {}).done : t.seen;
+  const one = t.file || (t.items.length === 1 ? t.items[0] : null);
+  return [...videoActions(t, it), "-",
+    ids.length ? [done ? T.menu.markUnseen : T.markSeen, () => markSeen(ids, !done)] : null,
+    [T.more, () => openSheet(t)],
+    S.posters && t.source === "mine" ? [t.meta ? T.wrong : T.identify, () => fixDialog(t)] : null,
+    revealAction(one)];
+}
+
+// episodeActions : le clic droit d'un épisode, dans la fiche d'une série.
+function episodeActions(t, it) {
+  const done = (L.hist.get(it.id) || {}).done;
+  return [...videoActions(t, it), "-", [done ? T.menu.markUnseen : T.markSeen, () => markSeen([it.id], !done)], revealAction(it)];
 }
 const bar = p => p ? el("progress", { max: 1, value: Math.max(.03, p) }) : "";
 
@@ -388,11 +424,24 @@ function browse(all) {
     top ? button(T.addAFolder, pickFolder, "quiet") : "", top && typeof rulesButton === "function" ? rulesButton(at && at.folder) : "")];
   if (subs.size) out.push(el("div", { class: "grid wide" }, ...[...subs.values()].filter(s => s.files.length).sort((a, b) => at ? c.compare(a.name, b.name) : 0).map(s => {
     const covers = [...new Map(s.files.filter(f => f.meta && f.meta.poster).map(f => [f.meta.poster, f])).values()].slice(0, 3);
-    return el("button", { class: "tile wide folder" + (s.files.every(f => f.file.off) ? " off" : ""), type: "button", title: s.name, onclick: () => open(s.place) },
+    const tile = el("button", { class: "tile wide folder" + (s.files.every(f => f.file.off) ? " off" : ""), type: "button", title: s.name, onclick: () => open(s.place) },
       el("span", { class: "art" }, covers.length ? el("span", { class: "covers" }, ...covers.map(f => el("span", {}, picture(art("w185", f.meta.poster))))) : el("span", { class: "blank" }, icon(ICONS.folder))),
       el("span", { class: "folder-name" }, icon(s.remote ? DISK : ICONS.folder), el("span", {}, s.name)), el("span", { class: "small soft" }, T.videos(s.files.length)));
+    return withContext(tile, () => folderActions(s, open));
   })));
   return out;
+}
+
+// folderActions : le clic droit d'un dossier. Ouvrir, l'ouvrir dans le gestionnaire de fichiers (dossiers de ce PC), tout
+// marquer vu ou non vu, et pour un dossier partagé, ne plus le partager.
+function folderActions(s, open) {
+  const local = !s.remote && !allFolders().find(f => f.id === s.place.folder && f.remote);
+  const ids = s.files.map(f => f.file.id), done = ids.length && ids.every(id => (L.hist.get(id) || {}).done);
+  const shared = !s.place.dir && S.folders.find(f => f.id === s.place.folder);
+  return [[T.home.open, () => open(s.place)], local ? [T.openFolder, () => send("POST", "/api/reveal", s.place)] : null, "-",
+    ids.length ? [done ? T.menu.allUnseen : T.menu.allSeen, () => markSeen(ids, !done)] : null,
+    shared ? "-" : null,
+    shared ? [T.stopSharing, () => ask(T.confirmFolder(shared.name), T.stopSharing, () => send("DELETE", "/api/folders/" + encodeURIComponent(shared.id)))] : null];
 }
 
 // ageText : ce que veut dire la classification d'âge, au survol (« TP » : tous publics).
@@ -424,6 +473,7 @@ function card(t, place) {
   const node = el("button", { class: "tile" + (wide ? " wide" : "") + (t.off ? " off" : ""), type: "button", title: t.file ? t.file.path : t.title, onclick: () => openSheet(tile.now) }, box,
     wide ? el("span", { class: "tile-name" }, t.file ? t.file.name : t.title) : null);
   node.setAttribute("aria-label", t.file ? t.file.name : t.title);
+  withContext(node, () => titleActions(tile.now));
   L.cards.set(id, { sig, node, tile });
   return node;
 }
@@ -542,10 +592,12 @@ function hero(t) {
   return node;
 }
 
-async function watchFile(t, it, restart) {
+// watchFile lit une vidéo (restart : depuis le début ; here : sur ce PC même si une télé est choisie).
+async function watchFile(t, it, restart, here) {
   const title = t.type === "show" && it.guess ? `${t.title} ${T.ep(it.guess.season, it.guess.episode)}` : t.title;
   toast(T.opening(title));
-  const r = await send("POST", "/api/watch/" + encodeURIComponent(it.id) + (restart ? "?restart" : ""), undefined, {
+  const q = [restart && "restart", here && "here"].filter(Boolean).join("&");
+  const r = await send("POST", "/api/watch/" + encodeURIComponent(it.id) + (q ? "?" + q : ""), undefined, {
     lecteur_a_choisir: () => openWith(t, it, true),
     lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc),
   });
@@ -689,7 +741,7 @@ function seasons(t, d) {
         el("span", { class: "episode-text" },
           el("span", { class: "episode-head" }, el("span", { class: "name" }, `${it.guess.episode}. ${e.name || it.online && it.name || T.episode(it.guess.episode)}`), el("span", { class: "small soft" }, e.runtime || it.runtime ? minutes(e.runtime || it.runtime) : it.size ? size(it.size) : "")),
           e.overview || it.about ? el("span", { class: "small soft clip" }, e.overview || it.about) : null));
-      return b;
+      return withContext(b, () => episodeActions(t, it));
     }));
     draw([]);
     const done = eps => { if (current === n && box.isConnected) draw(Object.assign(eps, { asked: true })); };
@@ -831,21 +883,38 @@ function drawTools() {
     listing && L.list.length > 1 ? el("button", { class: "chip dice", type: "button", onclick: surprise }, icon(ICONS.dice), T.random) : "");
 }
 
-// library : la recherche (grande barre en haut à gauche, puis les choix), les dossiers, ou l'accueil (ni l'un ni l'autre).
+// headerSearch : sur Rechercher et Chaînes, l'en-tête devient la barre de recherche, comme pour le navigateur : le titre,
+// puis la grande barre juste à côté ; la télé, le partage et les boutons de la fenêtre restent à droite. Rend le champ.
+function headerSearch(title, placeholder, value, change) {
+  const old = $("findbar");
+  if (old) old.remove();
+  const input = el("input", { type: "search", id: "search", placeholder, value, oninput: () => change(input.value.trim()) });
+  input.setAttribute("aria-label", placeholder);
+  const clear = el("button", { type: "button", class: "web-ic web-clear", hidden: !value, onclick: () => { input.value = ""; change(""); input.focus(); } }, icon(CLOSE));
+  clear.setAttribute("aria-label", T.browser.clear);
+  clear.title = T.browser.clear;
+  input.addEventListener("input", () => { clear.hidden = !input.value; });
+  input.addEventListener("keydown", e => { if (e.key === "Escape" && input.value) { e.preventDefault(); clear.click(); } });
+  const bar = el("div", { id: "findbar" }, el("h1", { class: "web-title" }, title),
+    el("label", { class: "web-pill find-pill" }, icon(RAIL[1][1]), input, clear));
+  $("title").after(bar);
+  requestAnimationFrame(() => input.focus({ preventScroll: true }));
+  return input;
+}
+
+// library : la recherche (sa barre dans l'en-tête, les choix en haut de la page), les dossiers, ou l'accueil.
 function library() {
   L.root = el("div", { class: "library" });
   L.tools = "";
   const status = el("span", { id: "searching", class: "soft small", role: "status" });
   if (view === "home") return el("div", {}, status, L.root);
   const filters = el("div", { id: "filters", class: "chips" });
-  if (view === "folders") return el("div", {}, el("div", { class: "tools" }, filters, status), L.root);
-  const search = el("input", { type: "search", id: "search", class: "big-search", placeholder: T.search, value: L.query, oninput: () => {
+  if (view === "folders") return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, status), L.root);
+  headerSearch(T.find, T.search, L.query, q => {
     clearTimeout(L.timer);
-    L.timer = setTimeout(() => { L.query = search.value.trim(); arrange(); }, 120);
-  } });
-  search.setAttribute("aria-label", T.search);
-  requestAnimationFrame(() => search.focus({ preventScroll: true }));
-  return el("div", {}, el("label", { class: "search-bar" }, icon(RAIL[1][1]), search), el("div", { class: "tools" }, filters, status), L.root);
+    L.timer = setTimeout(() => { L.query = q; arrange(); }, 120);
+  });
+  return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, status), L.root);
 }
 
 function renderLibrary(force) {

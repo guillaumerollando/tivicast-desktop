@@ -652,5 +652,11 @@
  "rules.close": "Tutup",
  "errors.regle_disque_reseau": "Aturan merapikan hanya berlaku untuk drive PC ini.",
  "errors.fichier_en_lecture": "Salah satu video ini sedang diputar: coba lagi setelah selesai.",
- "errors.annulation_impossible": "Perubahan ini tidak bisa dibatalkan lagi."
+ "errors.annulation_impossible": "Perubahan ini tidak bisa dibatalkan lagi.",
+ "menu.resumeRemove": "Hapus dari “Lanjutkan”",
+ "menu.seriesDone": "Serial selesai",
+ "menu.markUnseen": "Tandai belum ditonton",
+ "menu.playOn": "Putar di {0}",
+ "menu.allSeen": "Tandai semua sudah ditonton",
+ "menu.allUnseen": "Tandai semua belum ditonton"
 }

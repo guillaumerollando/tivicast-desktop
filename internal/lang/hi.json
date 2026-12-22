@@ -659,5 +659,11 @@
  "rules.close": "बंद करें",
  "errors.regle_disque_reseau": "व्यवस्थित करने के नियम सिर्फ़ इस पीसी की ड्राइव पर लागू होते हैं।",
  "errors.fichier_en_lecture": "इनमें से एक वीडियो चल रहा है: खत्म होने के बाद फिर कोशिश करें।",
- "errors.annulation_impossible": "इसे अब वापस नहीं लिया जा सकता।"
+ "errors.annulation_impossible": "इसे अब वापस नहीं लिया जा सकता।",
+ "menu.resumeRemove": "“जारी रखें” से हटाएँ",
+ "menu.seriesDone": "सीरीज़ पूरी हुई",
+ "menu.markUnseen": "न देखा हुआ मार्क करें",
+ "menu.playOn": "{0} पर चलाएँ",
+ "menu.allSeen": "सभी को देखा हुआ मार्क करें",
+ "menu.allUnseen": "सभी को न देखा हुआ मार्क करें"
 }

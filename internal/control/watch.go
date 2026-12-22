@@ -94,7 +94,8 @@ type watched struct {
 }
 
 // watch lit une vidéo sur la télé choisie, sinon dans un lecteur de ce PC, là où l'on s'était arrêté sauf restart.
-func (s *Server) watch(ctx context.Context, id string, restart bool) (watched, error) {
+// here : sur ce PC même si une télé est choisie (« Lire sur cet ordinateur » du clic droit).
+func (s *Server) watch(ctx context.Context, id string, restart, here bool) (watched, error) {
 	v, err := s.find(ctx, id)
 	if err != nil {
 		return watched{}, err
@@ -106,7 +107,7 @@ func (s *Server) watch(ctx context.Context, id string, restart bool) (watched, e
 	s.mu.Lock()
 	s.names[v.key] = [2]string{v.title, v.poster}
 	s.mu.Unlock()
-	if t := s.Engine.Config.Get().TV; t.ID != "" {
+	if t := s.Engine.Config.Get().TV; t.ID != "" && !here {
 		return watched{TV: t.Name}, s.cast(ctx, t.ID, s.media(v, start))
 	}
 	play := system.Play{Start: start, Progress: func(pos, dur float64) { s.progress(v.key, pos, dur, false) }}
@@ -242,7 +243,8 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		apierr.Write(w, err)
 	}
 	mux.HandleFunc("POST /api/watch/{id}", func(w http.ResponseWriter, r *http.Request) {
-		out, err := s.watch(r.Context(), r.PathValue("id"), r.URL.Query().Has("restart"))
+		q := r.URL.Query()
+		out, err := s.watch(r.Context(), r.PathValue("id"), q.Has("restart"), q.Has("here"))
 		if err != nil {
 			fail(w, err)
 			return
@@ -251,7 +253,7 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 	})
 	mux.HandleFunc("POST /api/channels/{id}/watch", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
-		out, err := s.watchChannel(r.Context(), id)
+		out, err := s.watchChannel(r.Context(), id, r.URL.Query().Has("here"))
 		if err != nil {
 			fail(w, err)
 			return

@@ -691,5 +691,11 @@
  "rules.close": "إغلاق",
  "errors.regle_disque_reseau": "قواعد الترتيب تعمل فقط على أقراص هذا الحاسوب.",
  "errors.fichier_en_lecture": "أحد هذه الفيديوهات قيد التشغيل: حاول مجددًا عند انتهائه.",
- "errors.annulation_impossible": "لم يعد بالإمكان التراجع عن هذا."
+ "errors.annulation_impossible": "لم يعد بالإمكان التراجع عن هذا.",
+ "menu.resumeRemove": "إزالة من «المتابعة»",
+ "menu.seriesDone": "انتهى المسلسل",
+ "menu.markUnseen": "تعليم كغير مُشاهَد",
+ "menu.playOn": "التشغيل على {0}",
+ "menu.allSeen": "تعليم الكل كمُشاهَد",
+ "menu.allUnseen": "تعليم الكل كغير مُشاهَد"
 }

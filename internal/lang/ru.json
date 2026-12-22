@@ -677,5 +677,11 @@
  "rules.close": "Закрыть",
  "errors.regle_disque_reseau": "Правила порядка действуют только для дисков этого ПК.",
  "errors.fichier_en_lecture": "Одно из этих видео сейчас воспроизводится: попробуй после окончания.",
- "errors.annulation_impossible": "Это уже нельзя отменить."
+ "errors.annulation_impossible": "Это уже нельзя отменить.",
+ "menu.resumeRemove": "Убрать из «Продолжить»",
+ "menu.seriesDone": "Сериал досмотрен",
+ "menu.markUnseen": "Отметить непросмотренным",
+ "menu.playOn": "Смотреть на {0}",
+ "menu.allSeen": "Отметить всё просмотренным",
+ "menu.allUnseen": "Отметить всё непросмотренным"
 }

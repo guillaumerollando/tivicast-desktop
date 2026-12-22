@@ -537,31 +537,17 @@ function pageCard(f) {
   return withMenu(b, [[T.browser.rename, () => renameFavorite(f, f.title)], [T.browser.favRemove, () => removeFavorite(f)]]);
 }
 
-// withMenu : un bouton « ⋮ » au survol et le clic droit ouvrent les actions de la tuile.
+// withMenu : un bouton « ⋮ » au survol ; le clic droit (l'appui long au doigt) ouvre les mêmes actions (menu.js).
 function withMenu(tile, actions) {
-  const more = el("button", { type: "button", class: "tile-more", title: actions.map(a => a[0]).join(" · ") }, icon(MORE));
+  const more = el("button", { type: "button", class: "tile-more", title: actions.filter(a => a && a !== "-").map(a => a[0]).join(" · ") }, icon(MORE));
   more.setAttribute("aria-label", more.title);
-  const show = (e, x, y) => { e.preventDefault(); e.stopPropagation(); siteMenu(actions, x, y); };
-  more.addEventListener("click", e => { const r = more.getBoundingClientRect(); show(e, r.left, r.bottom + 6); });
-  tile.addEventListener("contextmenu", e => show(e, e.clientX, e.clientY));
+  more.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); const r = more.getBoundingClientRect(); siteMenu(actions, r.left, r.bottom + 6, more); });
+  withContext(tile, () => actions);
   return el("div", { class: "menu-box" }, tile, more);
 }
 
-function siteMenu(actions, x, y) {
-  closeSiteMenu();
-  const box = el("div", { class: "options" }, ...actions.map(([text, act]) => el("button", { type: "button", onclick: () => { closeSiteMenu(); act(); } }, el("span", {}, text))));
-  document.body.append(box);
-  box.style.left = Math.max(8, Math.min(x, innerWidth - box.offsetWidth - 8)) + "px";
-  box.style.top = Math.max(8, Math.min(y, innerHeight - box.offsetHeight - 8)) + "px";
-  box.firstElementChild.focus({ preventScroll: true });
-  const outside = e => { if (!box.contains(e.target)) closeSiteMenu(); };
-  const key = e => { if (e.key === "Escape") closeSiteMenu(); };
-  B.menu = () => { box.remove(); removeEventListener("pointerdown", outside, true); removeEventListener("keydown", key, true); $("main").removeEventListener("scroll", B.menu); B.menu = null; };
-  addEventListener("pointerdown", outside, true);
-  addEventListener("keydown", key, true);
-  $("main").addEventListener("scroll", B.menu, { passive: true });
-}
-function closeSiteMenu() { if (B.menu) B.menu(); }
+const siteMenu = (actions, x, y, from) => ctxMenu(actions, x, y, from || document.activeElement);
+const closeSiteMenu = () => closeCtx();
 
 async function removeFavorite(f) {
   if (await send("POST", "/api/browser/favorites", { URL: f.url, Remove: true })) loadBrowserHome();

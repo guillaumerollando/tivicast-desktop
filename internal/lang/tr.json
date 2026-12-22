@@ -659,5 +659,11 @@
  "rules.close": "Kapat",
  "errors.regle_disque_reseau": "Düzenleme kuralları yalnızca bu bilgisayarın sürücülerinde geçerli.",
  "errors.fichier_en_lecture": "Bu videolardan biri oynatılıyor: bitince yeniden dene.",
- "errors.annulation_impossible": "Bu artık geri alınamaz."
+ "errors.annulation_impossible": "Bu artık geri alınamaz.",
+ "menu.resumeRemove": "“Devam et” listesinden kaldır",
+ "menu.seriesDone": "Dizi bitti",
+ "menu.markUnseen": "İzlenmedi olarak işaretle",
+ "menu.playOn": "{0} üzerinde oynat",
+ "menu.allSeen": "Tümünü izlendi olarak işaretle",
+ "menu.allUnseen": "Tümünü izlenmedi olarak işaretle"
 }

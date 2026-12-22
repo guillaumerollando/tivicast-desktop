@@ -652,5 +652,11 @@
  "rules.close": "关闭",
  "errors.regle_disque_reseau": "整理规则只适用于这台电脑的硬盘。",
  "errors.fichier_en_lecture": "其中一个视频正在播放：请在结束后再试。",
- "errors.annulation_impossible": "这项更改已无法撤销。"
+ "errors.annulation_impossible": "这项更改已无法撤销。",
+ "menu.resumeRemove": "从“继续观看”中移除",
+ "menu.seriesDone": "剧集已看完",
+ "menu.markUnseen": "标记为未看",
+ "menu.playOn": "在 {0} 上播放",
+ "menu.allSeen": "全部标记为已看",
+ "menu.allUnseen": "全部标记为未看"
 }

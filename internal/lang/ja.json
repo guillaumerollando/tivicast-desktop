@@ -652,5 +652,11 @@
  "rules.close": "閉じる",
  "errors.regle_disque_reseau": "整理ルールはこの PC のドライブにのみ適用されます。",
  "errors.fichier_en_lecture": "いずれかの動画が再生中です。終わってからもう一度お試しください。",
- "errors.annulation_impossible": "この操作はもう元に戻せません。"
+ "errors.annulation_impossible": "この操作はもう元に戻せません。",
+ "menu.resumeRemove": "「続きから見る」から削除",
+ "menu.seriesDone": "シリーズ視聴済み",
+ "menu.markUnseen": "未視聴にする",
+ "menu.playOn": "{0} で再生",
+ "menu.allSeen": "すべて視聴済みにする",
+ "menu.allUnseen": "すべて未視聴にする"
 }

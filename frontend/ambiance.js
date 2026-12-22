@@ -286,7 +286,7 @@ function ambTile(iconPath, title, sub, color, on, onclick, menu) {
     el("span", { class: "amb-tile-top" }, ambIcon(iconPath), on ? ambIcon(AMB.checked, "icon amb-tick") : ""),
     el("span", { class: "amb-tile-name", dir: "auto" }, title), el("span", { class: "amb-tile-sub", dir: "auto" }, sub));
   b.setAttribute("aria-pressed", !!on);
-  if (menu) b.addEventListener("contextmenu", e => { e.preventDefault(); menu(b); });
+  if (menu) withContext(b, menu); // menu : rend les actions du clic droit
   return b;
 }
 
@@ -296,7 +296,7 @@ function ambPresetsCard(d) {
     const sub = p.mood === "MY_RADIO" && p.radio ? p.radio.name : ambMoodLabel(p.mood);
     const kind = p.icon && typeof styleIcon === "function" ? styleIcon(p.icon) : THEME_ICONS[p.theme];
     const tile = ambTile(kind || AMB.sparkle, p.name, sub, p.hex || AMB_COLOR, p.matches, () => ambSend("POST", `/api/ambiance/presets/${encodeURIComponent(p.id)}/apply`),
-      () => ambPresetMenu(p, tile));
+      () => ambPresetActions(p));
     const more = el("button", { type: "button", class: "amb-tile-more", title: t.customizeFav, onclick: e => { e.stopPropagation(); ambPresetMenu(p, more); } }, ambIcon("M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"));
     more.setAttribute("aria-label", t.customizeFav + " : " + p.name);
     return el("div", { class: "amb-tile-box" }, tile, more);
@@ -310,21 +310,14 @@ function ambPresetsCard(d) {
     ambLabel(t.ideas), el("div", { class: "amb-ideas" }, ...ideas));
 }
 
-// Le menu d'une ambiance gardée : personnaliser, retirer.
-function ambPresetMenu(p, anchor) {
+// Le menu d'une ambiance gardée (clic droit ou « ⋮ ») : personnaliser, retirer. Le menu commun (menu.js), sous anchor.
+function ambPresetActions(p) {
   const t = tA();
-  if (picker.close) picker.close();
-  const box = el("div", { class: "options amb-menu" });
-  const close = () => { box.remove(); removeEventListener("pointerdown", outside, true); };
-  const outside = e => { if (!box.contains(e.target)) close(); };
-  box.append(button(t.customizeFav, () => { close(); customizeAmbiancePreset(p); }),
-    button(t.forget, () => { close(); deleteAmbiancePreset(p); }));
-  document.body.append(box);
+  return [[t.customizeFav, () => customizeAmbiancePreset(p)], [t.forget, () => deleteAmbiancePreset(p)]];
+}
+function ambPresetMenu(p, anchor) {
   const r = anchor.getBoundingClientRect();
-  box.style.top = Math.min(innerHeight - 120, r.bottom + 4) + "px";
-  box.style.left = Math.min(innerWidth - 220, r.left) + "px";
-  addEventListener("pointerdown", outside, true);
-  box.querySelector("button").focus();
+  ctxMenu(ambPresetActions(p), r.left, r.bottom + 4, anchor);
 }
 
 function ambPhotosCard(d) {

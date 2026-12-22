@@ -659,5 +659,11 @@
  "rules.close": "Schließen",
  "errors.regle_disque_reseau": "Aufräumregeln gelten nur für die Laufwerke dieses PCs.",
  "errors.fichier_en_lecture": "Eines dieser Videos wird gerade abgespielt: versuche es nach dem Ende noch einmal.",
- "errors.annulation_impossible": "Das lässt sich nicht mehr rückgängig machen."
+ "errors.annulation_impossible": "Das lässt sich nicht mehr rückgängig machen.",
+ "menu.resumeRemove": "Aus „Weiterschauen“ entfernen",
+ "menu.seriesDone": "Serie beendet",
+ "menu.markUnseen": "Als nicht gesehen",
+ "menu.playOn": "Auf {0} abspielen",
+ "menu.allSeen": "Alle als gesehen",
+ "menu.allUnseen": "Alle als nicht gesehen"
 }

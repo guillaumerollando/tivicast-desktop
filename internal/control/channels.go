@@ -10,6 +10,7 @@ import (
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/channels"
+	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
@@ -56,14 +57,17 @@ func (s *Server) channelRoutes(mux *http.ServeMux) {
 	})
 }
 
-// watchChannel ouvre une chaîne sur la télé choisie, sinon sur ce PC.
-func (s *Server) watchChannel(ctx context.Context, id string) (watched, error) {
+// watchChannel ouvre une chaîne sur la télé choisie, sinon sur ce PC (here : sur ce PC, même si une télé est choisie).
+func (s *Server) watchChannel(ctx context.Context, id string, here bool) (watched, error) {
 	c, ok := s.Engine.Channels.Find(id)
 	if !ok {
 		return watched{}, apierr.NotFound
 	}
 	e := s.Engine
 	t := e.Config.Get().TV
+	if here {
+		t = config.TV{}
+	}
 	if c.Page != "" { // chaîne d'un site : l'adresse de son flux ne marche qu'un moment, sa page toujours
 		if t.ID != "" {
 			return watched{}, tvPage

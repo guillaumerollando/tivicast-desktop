@@ -662,5 +662,11 @@
  "rules.close": "Chiudi",
  "errors.regle_disque_reseau": "Le regole di riordino valgono solo per i dischi di questo PC.",
  "errors.fichier_en_lecture": "Uno di questi video è in riproduzione: riprova alla fine.",
- "errors.annulation_impossible": "Questa modifica non si può più annullare."
+ "errors.annulation_impossible": "Questa modifica non si può più annullare.",
+ "menu.resumeRemove": "Rimuovi da «Riprendi»",
+ "menu.seriesDone": "Serie finita",
+ "menu.markUnseen": "Segna non visto",
+ "menu.playOn": "Riproduci su {0}",
+ "menu.allSeen": "Segna tutto visto",
+ "menu.allUnseen": "Segna tutto non visto"
 }

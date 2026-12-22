@@ -189,6 +189,7 @@ function go(v) {
   const moved = view !== v;
   if (picker.close) picker.close();
   closeTVMenu();
+  closeCtx();
   L.query = C.query = "";
   L.genre = "";
   L.place = null;
@@ -361,6 +362,8 @@ function render(force) {
 
   if (picker.close && !picker.owner.isConnected) picker.close();
   if (view !== "channels") C.root = null;
+  // La barre de recherche de l'en-tête n'existe que sur Rechercher et Chaînes (headerSearch, library.js).
+  if (view !== "search" && view !== "channels" && $("findbar")) $("findbar").remove();
   if (LISTS.includes(view)) return renderLibrary(force);
   L.root = null;
   closeSheet();

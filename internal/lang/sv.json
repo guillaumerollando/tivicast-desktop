@@ -659,5 +659,11 @@
  "rules.close": "Stäng",
  "errors.regle_disque_reseau": "Städregler gäller bara den här datorns enheter.",
  "errors.fichier_en_lecture": "En av videorna spelas upp: försök igen när den är slut.",
- "errors.annulation_impossible": "Det här kan inte längre ångras."
+ "errors.annulation_impossible": "Det här kan inte längre ångras.",
+ "menu.resumeRemove": "Ta bort från ”Fortsätt”",
+ "menu.seriesDone": "Serien är slut",
+ "menu.markUnseen": "Markera som osedd",
+ "menu.playOn": "Spela upp på {0}",
+ "menu.allSeen": "Markera alla som sedda",
+ "menu.allUnseen": "Markera alla som osedda"
 }

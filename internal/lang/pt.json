@@ -662,5 +662,11 @@
  "rules.close": "Fechar",
  "errors.regle_disque_reseau": "As regras de organização só valem para os discos deste PC.",
  "errors.fichier_en_lecture": "Um destes vídeos está tocando: tente de novo quando acabar.",
- "errors.annulation_impossible": "Isso não pode mais ser desfeito."
+ "errors.annulation_impossible": "Isso não pode mais ser desfeito.",
+ "menu.resumeRemove": "Remover de “Continuar”",
+ "menu.seriesDone": "Série terminada",
+ "menu.markUnseen": "Marcar como não visto",
+ "menu.playOn": "Reproduzir em {0}",
+ "menu.allSeen": "Marcar tudo como visto",
+ "menu.allUnseen": "Marcar tudo como não visto"
 }

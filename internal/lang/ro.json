@@ -666,5 +666,11 @@
  "rules.close": "Închide",
  "errors.regle_disque_reseau": "Regulile de ordonare se aplică doar discurilor acestui PC.",
  "errors.fichier_en_lecture": "Unul dintre aceste videoclipuri rulează: încearcă din nou după final.",
- "errors.annulation_impossible": "Această schimbare nu mai poate fi anulată."
+ "errors.annulation_impossible": "Această schimbare nu mai poate fi anulată.",
+ "menu.resumeRemove": "Elimină din „Continuă”",
+ "menu.seriesDone": "Serial terminat",
+ "menu.markUnseen": "Marchează ca nevăzut",
+ "menu.playOn": "Redă pe {0}",
+ "menu.allSeen": "Marchează tot ca văzut",
+ "menu.allUnseen": "Marchează tot ca nevăzut"
 }

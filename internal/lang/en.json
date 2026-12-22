@@ -659,5 +659,11 @@
  "rules.close": "Close",
  "errors.regle_disque_reseau": "Tidy-up rules only apply to this PC’s drives.",
  "errors.fichier_en_lecture": "One of these videos is playing: try again when it ends.",
- "errors.annulation_impossible": "This can no longer be undone."
+ "errors.annulation_impossible": "This can no longer be undone.",
+ "menu.resumeRemove": "Remove from “Pick up”",
+ "menu.seriesDone": "Series finished",
+ "menu.markUnseen": "Mark unwatched",
+ "menu.playOn": "Play on {0}",
+ "menu.allSeen": "Mark all watched",
+ "menu.allUnseen": "Mark all unwatched"
 }

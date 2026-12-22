@@ -677,5 +677,11 @@
  "rules.close": "Закрити",
  "errors.regle_disque_reseau": "Правила порядку діють лише для дисків цього ПК.",
  "errors.fichier_en_lecture": "Одне з цих відео зараз відтворюється: спробуй після завершення.",
- "errors.annulation_impossible": "Цю зміну вже не можна скасувати."
+ "errors.annulation_impossible": "Цю зміну вже не можна скасувати.",
+ "menu.resumeRemove": "Прибрати з «Продовжити»",
+ "menu.seriesDone": "Серіал переглянуто",
+ "menu.markUnseen": "Позначити непереглянутим",
+ "menu.playOn": "Дивитися на {0}",
+ "menu.allSeen": "Позначити все переглянутим",
+ "menu.allUnseen": "Позначити все непереглянутим"
 }

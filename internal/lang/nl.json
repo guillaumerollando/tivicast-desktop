@@ -659,5 +659,11 @@
  "rules.close": "Sluiten",
  "errors.regle_disque_reseau": "Opruimregels gelden alleen voor de schijven van deze pc.",
  "errors.fichier_en_lecture": "Een van deze video’s wordt afgespeeld: probeer het opnieuw als hij klaar is.",
- "errors.annulation_impossible": "Dit kan niet meer ongedaan worden gemaakt."
+ "errors.annulation_impossible": "Dit kan niet meer ongedaan worden gemaakt.",
+ "menu.resumeRemove": "Verwijderen uit ‘Verder kijken’",
+ "menu.seriesDone": "Serie uitgekeken",
+ "menu.markUnseen": "Markeer niet gezien",
+ "menu.playOn": "Afspelen op {0}",
+ "menu.allSeen": "Alles markeren als gezien",
+ "menu.allUnseen": "Alles markeren als niet gezien"
 }

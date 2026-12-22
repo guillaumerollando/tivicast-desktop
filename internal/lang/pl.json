@@ -681,5 +681,11 @@
  "rules.close": "Zamknij",
  "errors.regle_disque_reseau": "Zasady porządkowania działają tylko na dyskach tego PC.",
  "errors.fichier_en_lecture": "Jeden z tych filmów jest odtwarzany: spróbuj ponownie po zakończeniu.",
- "errors.annulation_impossible": "Tej zmiany nie można już cofnąć."
+ "errors.annulation_impossible": "Tej zmiany nie można już cofnąć.",
+ "menu.resumeRemove": "Usuń z „Kontynuuj”",
+ "menu.seriesDone": "Serial obejrzany",
+ "menu.markUnseen": "Oznacz jako nieobejrzane",
+ "menu.playOn": "Odtwórz na {0}",
+ "menu.allSeen": "Oznacz wszystko jako obejrzane",
+ "menu.allUnseen": "Oznacz wszystko jako nieobejrzane"
 }

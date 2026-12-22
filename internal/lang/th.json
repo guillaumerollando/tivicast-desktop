@@ -652,5 +652,11 @@
  "rules.close": "ปิด",
  "errors.regle_disque_reseau": "กฎการจัดระเบียบใช้ได้เฉพาะไดรฟ์ของพีซีเครื่องนี้",
  "errors.fichier_en_lecture": "มีวิดีโอหนึ่งกำลังเล่นอยู่: ลองใหม่เมื่อเล่นจบ",
- "errors.annulation_impossible": "ยกเลิกการเปลี่ยนแปลงนี้ไม่ได้แล้ว"
+ "errors.annulation_impossible": "ยกเลิกการเปลี่ยนแปลงนี้ไม่ได้แล้ว",
+ "menu.resumeRemove": "นำออกจาก “ดูต่อ”",
+ "menu.seriesDone": "ดูซีรีส์จบแล้ว",
+ "menu.markUnseen": "ทำเครื่องหมายว่ายังไม่ได้ดู",
+ "menu.playOn": "เล่นบน {0}",
+ "menu.allSeen": "ทำเครื่องหมายว่าดูแล้วทั้งหมด",
+ "menu.allUnseen": "ทำเครื่องหมายว่ายังไม่ได้ดูทั้งหมด"
 }

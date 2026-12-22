@@ -662,5 +662,11 @@
  "rules.close": "Fermer",
  "errors.regle_disque_reseau": "Les règles de rangement ne s’appliquent qu’aux disques de ce PC.",
  "errors.fichier_en_lecture": "Une de ces vidéos est en cours de lecture : réessaie à la fin.",
- "errors.annulation_impossible": "Ce rangement ne peut plus être annulé."
+ "errors.annulation_impossible": "Ce rangement ne peut plus être annulé.",
+ "menu.resumeRemove": "Retirer de « Reprendre »",
+ "menu.seriesDone": "Série terminée",
+ "menu.markUnseen": "Marquer non vu",
+ "menu.playOn": "Lire sur {0}",
+ "menu.allSeen": "Tout marquer vu",
+ "menu.allUnseen": "Tout marquer non vu"
 }
