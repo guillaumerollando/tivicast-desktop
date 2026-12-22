@@ -166,6 +166,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
+          pattern: tivicast-*
           merge-multiple: true
       - name: Empreintes et brouillon
         env:
