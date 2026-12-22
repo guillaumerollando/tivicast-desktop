@@ -512,12 +512,19 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		file, err := e.Online.Poster(r.Context(), id)
 		image(w, r, file, err)
 	})
-	// La télé.
+	// La télé. Une chaîne : son logo tel que ses tuiles le montrent, d'où qu'elle ait été lancée (Cover réduit les affiches
+	// en JPEG sur du noir : un logo détouré venu du téléphone y prenait un fond noir, et un dessin SVG n'y passait pas).
 	mux.HandleFunc("GET /api/cast/poster", func(w http.ResponseWriter, r *http.Request) {
 		now := s.tv.Now()
 		if now == nil {
 			w.WriteHeader(http.StatusNotFound)
 			return
+		}
+		if now.Live && e.Channels != nil {
+			if file, err := e.Channels.CastLogo(r.Context(), now.Key, now.Poster, now.Title); err == nil {
+				logoReply(w, file, nil)
+				return
+			}
 		}
 		file, err := e.Online.Cover(r.Context(), now.Poster)
 		image(w, r, file, err)

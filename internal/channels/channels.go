@@ -585,6 +585,57 @@ func (s *Store) Logo(ctx context.Context, id string) (string, error) {
 	if !ok || c.Logo == "" {
 		return "", errNoLogo
 	}
+	return s.logoFile(ctx, id, c.Logo)
+}
+
+// CastLogo rend le logo de la chaîne qui passe sur la télé, tel que ses tuiles le montrent (transparence et dessins SVG
+// compris). Lancée d'ici, key est son identifiant ; annoncée par un téléphone, elle n'a que l'adresse de son logo et son
+// nom : la même chaîne de la liste (synchronisée) est retrouvée par eux. Une chaîne absente de la liste : son logo, gardé
+// de la même façon.
+func (s *Store) CastLogo(ctx context.Context, key, logo, name string) (string, error) {
+	if c, ok := s.ForCast(key, logo, name); ok && c.Logo != "" {
+		return s.Logo(ctx, c.ID())
+	}
+	if !web(logo) {
+		return "", errNoLogo
+	}
+	h := sha256.Sum256([]byte(logo))
+	return s.logoFile(ctx, "a"+base64.RawURLEncoding.EncodeToString(h[:12]), logo)
+}
+
+// ForCast retrouve la chaîne qui passe sur la télé : par son identifiant, sinon par l'adresse de son logo (de préférence
+// avec le même nom), sinon par son nom.
+func (s *Store) ForCast(key, logo, name string) (Channel, bool) {
+	if c, ok := s.Find(key); ok {
+		return c, true
+	}
+	name = strings.TrimSpace(name)
+	same := func(c Channel) bool { return name != "" && (strings.EqualFold(c.Name, name) || strings.EqualFold(c.Label, name)) }
+	var byLogo, byName *Channel
+	all := s.All()
+	for i := range all {
+		c := &all[i]
+		switch {
+		case logo != "" && c.Logo == logo && same(*c):
+			return *c, true
+		case logo != "" && c.Logo == logo && byLogo == nil:
+			byLogo = c
+		case same(*c) && byName == nil:
+			byName = c
+		}
+	}
+	if byLogo != nil {
+		return *byLogo, true
+	}
+	if byName != nil {
+		return *byName, true
+	}
+	return Channel{}, false
+}
+
+// logoFile : le logo à cette adresse, gardé sous ce nom.
+func (s *Store) logoFile(ctx context.Context, id, logo string) (string, error) {
+	c := Channel{Logo: logo}
 	file := filepath.Join(s.dir, "logos", id+logoExt)
 	if _, err := os.Stat(file); err == nil {
 		return file, nil

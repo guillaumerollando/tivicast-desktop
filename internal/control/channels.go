@@ -187,21 +187,26 @@ func (s *Server) channelRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 	})
 	mux.HandleFunc("GET /api/channels/{id}/logo", func(w http.ResponseWriter, r *http.Request) {
 		file, err := store.Logo(r.Context(), r.PathValue("id"))
-		var b []byte
-		if err == nil {
-			b, err = os.ReadFile(file)
-		}
-		if err != nil {
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		h := w.Header()
-		h.Set("Content-Type", channels.ImageType(b))
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox") // dessin SVG venu d'ailleurs
-		h.Set("Cache-Control", "max-age=604800")
-		_, _ = w.Write(b)
+		logoReply(w, file, err)
 	})
+}
+
+// logoReply envoie le logo gardé d'une chaîne, tel quel (PNG transparent, dessin SVG…).
+func logoReply(w http.ResponseWriter, file string, err error) {
+	var b []byte
+	if err == nil {
+		b, err = os.ReadFile(file)
+	}
+	if err != nil {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", channels.ImageType(b))
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox") // dessin SVG venu d'ailleurs
+	h.Set("Cache-Control", "max-age=604800")
+	_, _ = w.Write(b)
 }
 
 // watchChannel ouvre une chaîne sur la télé choisie, sinon sur ce PC (here : sur ce PC, même si une télé est choisie).

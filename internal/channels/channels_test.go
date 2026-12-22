@@ -1,6 +1,10 @@
 package channels
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -152,5 +156,49 @@ func TestGuidesDeLaListe(t *testing.T) {
 	}
 	if g := GuideURLs(l); len(g) != 2 || g[1] != "https://g.test/b.xml" {
 		t.Error(g)
+	}
+}
+
+// La chaîne en cours sur la télé garde le logo de ses tuiles (détouré), qu'elle vienne de ce PC (identifiant) ou d'un
+// téléphone (adresse du logo, nom) ; une chaîne hors de la liste aussi.
+func TestLogoDeLaLecture(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 40, 20))
+	img.Set(20, 10, color.NRGBA{R: 230, A: 255}) // un point rouge, le reste transparent
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(b.Bytes()) }))
+	defer web.Close()
+	a := config.Device{ID: "tel-a"}
+	s := Open(filepath.Join(t.TempDir(), "chaines"), []config.Device{a})
+	if err := s.Put(a.ID, List{Hash: "1", Channels: []Channel{
+		{Name: "AB1", URL: "https://x.test/ab1.ts", Logo: web.URL + "/ab1.png"},
+		{Name: "Autre", URL: "https://x.test/2.ts", Logo: web.URL + "/autre.png"},
+	}}, []config.Device{a}); err != nil {
+		t.Fatal(err)
+	}
+	ab1 := s.All()[0]
+	for _, q := range [][3]string{{ab1.ID(), "", ""}, {"", web.URL + "/ab1.png", "AB1"}, {"", "", "ab1"}, {"", web.URL + "/ailleurs.png", "Inconnue"}} {
+		if q[2] != "Inconnue" {
+			if c, ok := s.ForCast(q[0], q[1], q[2]); !ok || c.ID() != ab1.ID() {
+				t.Errorf("%q : %+v", q, c)
+			}
+		}
+		file, err := s.CastLogo(t.Context(), q[0], q[1], q[2])
+		if err != nil {
+			t.Fatal(q, err)
+		}
+		raw, _ := os.ReadFile(file)
+		got, err := png.Decode(bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(q, err)
+		}
+		if _, _, _, al := got.At(0, 0).RGBA(); al != 0 {
+			t.Errorf("%q : fond du logo rempli (alpha %d)", q, al)
+		}
+	}
+	if _, err := s.CastLogo(t.Context(), "", "", "Inconnue"); err == nil {
+		t.Error("ni chaîne ni logo : rien à montrer")
 	}
 }

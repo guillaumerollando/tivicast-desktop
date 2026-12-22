@@ -145,7 +145,9 @@ func (s *Server) state() State {
 	st.CastMore = s.castMore(st.Cast)
 	if st.Cast != nil { // l'adresse d'un abonnement contient un mot de passe : la fenêtre n'en a pas besoin
 		now := *st.Cast
-		now.Poster = ""
+		if now.Poster != "" { // seulement son empreinte : l'image se redemande quand elle change (tv.js, posterTag)
+			now.Poster = online.Hash(now.Poster)
+		}
 		if !strings.HasPrefix(now.Key, pcKey) { // une vidéo de ce PC garde sa clé : « Lire sur cet ordinateur » la rouvre
 			now.Key = online.Hash(now.Key)
 		}
