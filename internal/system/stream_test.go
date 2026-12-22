@@ -81,6 +81,19 @@ func TestVideoALaDemande(t *testing.T) {
 	}
 }
 
+// Un fichier vidéo passe par la lecture réseau de FFmpeg (avio), qui sait sauter dans le fichier ; une liste HLS, non.
+func TestAdresseSnap(t *testing.T) {
+	for local, want := range map[string]string{
+		"http://127.0.0.1:9/K/video.mp4":   "avio://http://127.0.0.1:9/K/video.mp4",
+		"http://127.0.0.1:9/K/video.mkv":   "avio://http://127.0.0.1:9/K/video.mkv",
+		"http://127.0.0.1:9/K/chaine.m3u8": "http://127.0.0.1:9/K/chaine.m3u8",
+	} {
+		if got := snapAddress(local); got != want {
+			t.Error(local, got)
+		}
+	}
+}
+
 // Un fichier vidéo (film libre en MP4) n'est pas une liste : seuls ses premiers octets sont lus, pas 8 Mo de film.
 func TestPasUneListe(t *testing.T) {
 	film := append([]byte("\x00\x00\x00\x20ftypisom"), make([]byte, 9<<20)...)

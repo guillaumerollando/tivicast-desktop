@@ -56,6 +56,18 @@ func snapArgs(onDemand bool) []string {
 	return append([]string{demux}, ownWindow...)
 }
 
+// snapAddress : ce que ce VLC ouvre. Un fichier vidéo (MP4 d'un film libre, film d'un abonnement) passe par le module
+// « avio », la lecture réseau de FFmpeg : l'ancien module HTTP de VLC, le seul autre qui passe, ne sait pas sauter dans un
+// fichier (il ne demande jamais de plage). Un saut lisait alors tout le film jusqu'au point voulu : environ 50 s pour
+// 30 minutes plus loin, et un retour en arrière ne se faisait jamais (retour du 22/12) ; par avio, moins d'une seconde.
+// Une liste HLS reste à VLC (voir snapArgs).
+func snapAddress(local string) string {
+	if strings.HasSuffix(local, ".m3u8") {
+		return local
+	}
+	return "avio://" + local
+}
+
 // onDemand : la liste HLS servie à cette adresse est une vidéo à la demande, qui a une fin (#EXT-X-ENDLIST). Pour une liste
 // de qualités, c'est la première qualité qui le dit. Dans le doute (pas de réponse, pas une liste), non : on lit comme une
 // chaîne en direct.

@@ -54,6 +54,25 @@ type session struct {
 	client  *http.Client
 	headers map[string]string
 	entry   string // le nom de l'adresse locale (voir entry)
+	moved   *moved // où mène la redirection d'un fichier vidéo (voir fetchFile)
+}
+
+// moved : l'adresse où le serveur a renvoyé le fichier vidéo la dernière fois.
+type moved struct {
+	mu sync.Mutex
+	to string
+}
+
+func (m *moved) get() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.to
+}
+
+func (m *moved) set(to string) {
+	m.mu.Lock()
+	m.to = to
+	m.mu.Unlock()
 }
 
 // Open rend l'adresse locale d'une chaîne, ou d'un fichier vidéo (voir entry). Elle ne montre pas l'adresse d'origine, qui peut contenir un mot de passe.
@@ -108,7 +127,7 @@ func (r *Relay) add(base string, u *url.URL, headers map[string]string, best boo
 	// Une connexion HTTP/2 coupée sans prévenir (box, Wi-Fi) resterait utilisée pour toutes les requêtes suivantes.
 	t.HTTP2 = &http.HTTP2Config{SendPingTimeout: 5 * time.Second, PingTimeout: 5 * time.Second}
 	name := entry(u)
-	r.open[key] = session{base, u, best, &http.Client{Transport: t, Jar: jar}, headers, name}
+	r.open[key] = session{base, u, best, &http.Client{Transport: t, Jar: jar}, headers, name, &moved{}}
 	if r.order = append(r.order, key); len(r.order) > kept {
 		delete(r.open, r.order[0])
 		r.order = r.order[1:]
@@ -229,7 +248,7 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		}
 		asked = up.header()
 	}
-	res, cancel, body, err := s.fetch(q, target, asked, 0)
+	res, cancel, body, err := s.fetchFile(q, target, asked)
 	if err != nil {
 		if q.Context().Err() == nil {
 			w.WriteHeader(http.StatusBadGateway)
@@ -303,6 +322,33 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		// Le morceau est incomplet : la connexion avec le lecteur est coupée, pour qu'il passe à la suite au lieu d'attendre.
 		panic(http.ErrAbortHandler)
 	}
+}
+
+// fetchFile : comme fetch, mais un fichier vidéo (MP4 d'un film libre) est demandé tout droit là où son serveur l'a
+// renvoyé la fois d'avant : Internet Archive renvoie chaque demande vers un de ses serveurs, et chaque saut dans le film
+// la refaisait. Si cette adresse ne répond plus, on repasse par celle d'origine.
+func (s session) fetchFile(q *http.Request, target, rq string) (*http.Response, context.CancelFunc, *bufio.Reader, error) {
+	if s.entry == first || target != s.address.String() {
+		return s.fetch(q, target, rq, 0)
+	}
+	if to := s.moved.get(); to != "" {
+		res, cancel, body, err := s.fetch(q, to, rq, 0)
+		if err == nil && res.StatusCode < 400 {
+			return res, cancel, body, nil
+		}
+		if err == nil {
+			cancel()
+		}
+		if q.Context().Err() != nil {
+			return nil, nil, nil, q.Context().Err()
+		}
+		s.moved.set("")
+	}
+	res, cancel, body, err := s.fetch(q, target, rq, 0)
+	if err == nil && res.StatusCode < 400 && res.Request.URL.String() != target {
+		s.moved.set(res.Request.URL.String())
+	}
+	return res, cancel, body, err
 }
 
 // fetch demande une adresse au serveur de la chaîne. Si rien n'arrive pendant « stall » (ni réponse, ni données), la

@@ -68,3 +68,47 @@ func TestNomLocal(t *testing.T) {
 		}
 	}
 }
+
+// Un saut dans un film libre ne repasse pas par la redirection d'Internet Archive : le fichier est redemandé là où elle
+// menait. Si ce serveur ne le rend plus, on repasse par l'adresse d'origine.
+func TestRedirectionGardee(t *testing.T) {
+	film := bytes.Repeat([]byte("0123456789"), 1000)
+	redirects, gone := 0, false
+	far := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		switch q.URL.Path {
+		case "/download/film/film.mp4":
+			redirects++
+			to := "/1/items/film/film.mp4"
+			if gone {
+				to = "/2/items/film/film.mp4"
+			}
+			http.Redirect(w, q, to, http.StatusFound)
+		case "/1/items/film/film.mp4", "/2/items/film/film.mp4":
+			if gone && strings.HasPrefix(q.URL.Path, "/1/") {
+				w.WriteHeader(404)
+				return
+			}
+			http.ServeContent(w, q, "", time.Unix(1, 0), bytes.NewReader(film))
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer far.Close()
+	r := &Relay{}
+	local, _ := r.Open(far.URL+"/download/film/film.mp4", nil, true)
+	for _, at := range []string{"bytes=0-", "bytes=5000-", "bytes=9000-"} {
+		if code, b := get(t, local, map[string]string{"Range": at}); code != 206 || len(b) == 0 {
+			t.Fatal(at, code, len(b))
+		}
+	}
+	if redirects != 1 {
+		t.Fatalf("%d redirections pour 3 demandes", redirects)
+	}
+	gone = true
+	if code, b := get(t, local, map[string]string{"Range": "bytes=9990-"}); code != 206 || b != "0123456789" {
+		t.Fatal(code, b)
+	}
+	if redirects != 2 {
+		t.Fatal(redirects)
+	}
+}
