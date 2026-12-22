@@ -193,20 +193,27 @@ type window struct {
 	closed bool
 }
 
-// drawing choisit qui dessine la fenêtre sous Linux. Avec une carte NVIDIA, Wails confie tout au processeur, par peur d'une
-// ancienne panne : le défilement tombe alors à 26 images par seconde en grande fenêtre, contre 57 avec la carte. On prend donc
-// la carte, et le processeur seulement si la fenêtre s'arrête dès l'ouverture. Rend vrai si la carte est essayée.
+// drawing choisit comment la fenêtre passe ses images à l'écran sous Linux (DMA-BUF : partagées avec la carte). Avec le pilote
+// NVIDIA, ce partage donne la vidéo des sites en vert, figée, et fait planter l'image du site prise sous un menu : on fait
+// alors comme Wails, sans partage (le défilement est moins fluide, mais tout s'affiche juste). Ailleurs, le partage, et le
+// processeur seulement si la fenêtre s'arrête dès l'ouverture. Rend vrai si le partage est essayé.
 func drawing(c *exec.Cmd, slow bool) bool {
 	const key = "WEBKIT_DISABLE_DMABUF_RENDERER"
 	if runtime.GOOS != "linux" || os.Getenv(key) != "" {
 		return false
 	}
 	v := "0"
-	if slow {
+	if slow || nvidia() {
 		v = "1"
 	}
 	c.Env = append(os.Environ(), key+"="+v)
-	return !slow
+	return v == "0"
+}
+
+// nvidia : le pilote propriétaire NVIDIA est chargé.
+func nvidia() bool {
+	_, err := os.Stat("/sys/module/nvidia")
+	return err == nil
 }
 
 func windowPath() (string, error) {
