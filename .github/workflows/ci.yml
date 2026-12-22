@@ -53,6 +53,8 @@ jobs:
   construire:
     name: ${{ matrix.nom }}
     needs: ffmpeg
+    # Windows et Linux ne restent pas bloqués quand GitHub n'a pas de Mac libre (FFmpeg macOS annulé) : seul macOS échoue.
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -152,8 +154,10 @@ jobs:
           path: build/dist/*
           if-no-files-found: error
   publier:
-    name: Brouillon de version
-    if: github.ref_type == 'tag'
+    name: Version publiée
+    # Publiée même sans le Mac (machines Mac saturées chez GitHub) ; relancer ensuite la tâche macOS puis celle-ci ajoute
+    # son image à la même version.
+    if: ${{ !cancelled() && github.ref_type == 'tag' }}
     needs: construire
     runs-on: ubuntu-24.04
     permissions:
@@ -180,5 +184,15 @@ jobs:
             esac
           done
           ls -l
+          # Windows et Linux sont indispensables ; le Mac peut arriver plus tard.
+          for f in Tivicast-windows-x64.exe tivicast-desktop_amd64.deb Tivicast-x86_64.AppImage; do test -f "$f"; done
           sha256sum * > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Tivicast pour PC ${GITHUB_REF_NAME#v}" --generate-notes *
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Version déjà publiée (tâche relancée) : on ajoute ou remplace les fichiers, et les empreintes de tous.
+            gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir ../avant --skip-existing || true
+            for f in ../avant/*; do b="$(basename "$f")"; [ "$b" = SHA256SUMS.txt ] || [ -f "$b" ] || cp "$f" .; done
+            sha256sum $(ls | grep -v SHA256SUMS.txt) > SHA256SUMS.txt
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber *
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --latest --title "Tivicast pour PC ${GITHUB_REF_NAME#v}" --generate-notes *
+          fi
