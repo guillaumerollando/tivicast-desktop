@@ -27,6 +27,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
+	"github.com/rollandostudio/tivicast-desktop/internal/pack"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
@@ -57,6 +58,7 @@ type Server struct {
 	TV        *tv.Manager // ce que ce PC passe sur une télé
 	Sources   *sources.Store
 	Home      *home.Sync
+	Pack      *pack.Store // le pack soutien de chaque téléphone relié
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -320,6 +322,9 @@ func (s *Server) putLibrary(w http.ResponseWriter, r *http.Request, d config.Dev
 	}
 	s.fromPhone(d, l)
 	s.homeFromPhone(d, l.Home)
+	if l.Pack != nil {
+		s.Pack.FromPhone(d.ID, *l.Pack)
+	}
 	s.Log.Info("sources reçues", "appareil", d.ID, "abonnements", len(l.Accounts), "vidéos", len(l.Files))
 	s.OnDevices()
 	w.WriteHeader(http.StatusNoContent)

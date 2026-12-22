@@ -45,6 +45,9 @@ type Deps struct {
 	Title    func() string                      // « Ambiance », dans la langue choisie
 	Log      *slog.Logger
 	OnChange func()
+	// Pack : le pack soutien est-il ouvert (acheté sur un téléphone relié) ? Sans lui, comme sur le téléphone : seules
+	// les idées toutes faites, l'heure toujours affichée, pas d'ambiances gardées. Absent : fermé.
+	Pack func() bool
 }
 
 // Notices : ce que la fenêtre doit dire après un lancement manqué.
@@ -114,6 +117,9 @@ func New(d Deps) *Service {
 	}
 	if d.Title == nil {
 		d.Title = func() string { return "Ambiance" }
+	}
+	if d.Pack == nil {
+		d.Pack = func() bool { return false }
 	}
 	ua := "Tivicast/" + d.Version + " (+https://rollandostudio.com)"
 	c := httpClient()
@@ -223,7 +229,7 @@ func (s *Service) launch(hls bool) {
 	id := s.launchID
 	old := s.run
 	s.run = nil
-	set := s.st.get()
+	set := s.Effective()
 	s.state = State{Phase: "preparing", Theme: set.Theme, Mood: set.Mood}
 	s.mu.Unlock()
 	if old != nil {
@@ -472,7 +478,7 @@ func (s *Service) ended(r *runner, why, notice string) {
 // Apply : « Appliquer sur la télé » : mêmes photos et même musique → visualiseurs, durée et heure changent tout de
 // suite, sans couper ; photos ou musique changées → l'ambiance repart.
 func (s *Service) Apply() {
-	set := s.st.get()
+	set := s.Effective()
 	s.mu.Lock()
 	r := s.run
 	s.mu.Unlock()

@@ -153,7 +153,19 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		Title:    func() string { return lang.Text(s.lang(), "ambiance.title") },
 		Log:      s.Engine.Log,
 		OnChange: s.Engine.Touch,
+		// Le pack soutien : seulement celui qu'un téléphone relié a dit avoir acheté (le PC ne le vend pas).
+		Pack: s.Engine.Pack.Unlocked,
 	})
+	// Sans le pack soutien, comme sur le téléphone : les idées toutes faites seulement. Le reste est refusé ici, pas
+	// seulement grisé dans la fenêtre.
+	packed := func(f func(*http.Request) error) func(*http.Request) error {
+		return func(r *http.Request) error {
+			if !a.Pack() {
+				return apierr.PackLocked
+			}
+			return f(r)
+		}
+	}
 
 	type preset struct {
 		ambiance.Preset
@@ -168,7 +180,9 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		return out
 	}
 	mux.HandleFunc("GET /api/ambiance", func(w http.ResponseWriter, _ *http.Request) {
-		set := a.Settings()
+		// Sans le pack : les réglages qui partiront (ceux de l'idée), et pas d'ambiances gardées (ni sur l'accueil).
+		pack := a.Pack()
+		set := a.Effective()
 		name, dlna, cast, ok := ambianceLink{s}.Target()
 		ideas := []map[string]any{}
 		for _, i := range ambiance.Ideas {
@@ -186,16 +200,21 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		if music == nil {
 			music = []ambiance.Track{}
 		}
+		shown := presets(set)
+		if !pack {
+			shown = []preset{}
+		}
 		answer(w, map[string]any{
+			"pack": pack,
 			"settings": map[string]any{"theme": set.Theme, "mood": set.Mood, "clock": set.Clock, "seconds": set.Seconds, "viz": set.Viz,
 				"hidden": set.Hidden, "radios": set.Radios, "radio": set.Radio, "music": music},
-			"presets": presets(set), "ideas": ideas, "themes": themes, "moods": moods, "vizStyles": ambiance.VizStyles,
+			"presets": shown, "ideas": ideas, "themes": themes, "moods": moods, "vizStyles": ambiance.VizStyles,
 			"durations": ambiance.Durations, "state": a.Now(), "running": a.Running(), "tool": a.Tool(),
 			"tv": map[string]any{"name": name, "ok": ok && (dlna || cast)}, "photos": len(s.photos.Selection()),
 		})
 	})
 	// Réglages : seulement ce qui est donné change.
-	do("POST /api/ambiance/settings", func(r *http.Request) error {
+	do("POST /api/ambiance/settings", packed(func(r *http.Request) error {
 		var q struct {
 			Theme   *string
 			Mood    *string
@@ -232,7 +251,7 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 			}
 		})
 		return nil
-	})
+	}))
 	// Une idée toute faite : ses images, sa musique, ses visualiseurs et sa durée.
 	do("POST /api/ambiance/idea/{n}", func(r *http.Request) error {
 		i := slices.IndexFunc(ambiance.Ideas, func(x ambiance.Idea) bool { return x.Theme+"-"+x.Mood == r.PathValue("n") })
@@ -249,15 +268,15 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		return nil
 	})
 	// Ambiances gardées : garder les réglages du moment, personnaliser, retirer, remettre.
-	do("POST /api/ambiance/presets", func(r *http.Request) error {
+	do("POST /api/ambiance/presets", packed(func(r *http.Request) error {
 		var q struct{ Name string }
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
 		}
 		a.SavePreset(q.Name)
 		return nil
-	})
-	do("PUT /api/ambiance/presets/{id}", func(r *http.Request) error {
+	}))
+	do("PUT /api/ambiance/presets/{id}", packed(func(r *http.Request) error {
 		var q struct{ Name, Icon, Color string }
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
@@ -266,19 +285,19 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 			return apierr.NotFound
 		}
 		return nil
-	})
-	do("DELETE /api/ambiance/presets/{id}", func(r *http.Request) error {
+	}))
+	do("DELETE /api/ambiance/presets/{id}", packed(func(r *http.Request) error {
 		a.DeletePreset(r.PathValue("id"))
 		return nil
-	})
-	do("POST /api/ambiance/presets/{id}/apply", func(r *http.Request) error {
+	}))
+	do("POST /api/ambiance/presets/{id}/apply", packed(func(r *http.Request) error {
 		if !a.ApplyPreset(r.PathValue("id")) {
 			return apierr.NotFound
 		}
 		return nil
-	})
+	}))
 	// Mes radios : en ajouter une (cherchée dans l'annuaire, ou son adresse), en retirer une.
-	do("POST /api/ambiance/radios", func(r *http.Request) error {
+	do("POST /api/ambiance/radios", packed(func(r *http.Request) error {
 		var q ambiance.Station
 		if json.NewDecoder(r.Body).Decode(&q) != nil || !strings.HasPrefix(q.URL, "http") {
 			return apierr.BadRequest
@@ -292,15 +311,15 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		}
 		a.PickRadio(q)
 		return nil
-	})
-	do("POST /api/ambiance/radios/forget", func(r *http.Request) error {
+	}))
+	do("POST /api/ambiance/radios/forget", packed(func(r *http.Request) error {
 		var q struct{ URL string }
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
 		}
 		a.ForgetRadio(q.URL)
 		return nil
-	})
+	}))
 	mux.HandleFunc("GET /api/ambiance/search", func(w http.ResponseWriter, r *http.Request) {
 		q := strings.TrimSpace(r.URL.Query().Get("q"))
 		list := []ambiance.Station{}
@@ -331,7 +350,7 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		return nil
 	})
 	// Ma musique : les fichiers choisis dans la fenêtre du système ; tout retirer.
-	do("POST /api/ambiance/music", func(r *http.Request) error {
+	do("POST /api/ambiance/music", packed(func(r *http.Request) error {
 		var q struct{ Paths []string }
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
@@ -344,11 +363,11 @@ func (s *Server) ambianceRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		}
 		a.AddMusic(add)
 		return nil
-	})
-	do("DELETE /api/ambiance/music", func(*http.Request) error {
+	}))
+	do("DELETE /api/ambiance/music", packed(func(*http.Request) error {
 		a.Update(func(st *ambiance.Settings) { st.Music = nil })
 		return nil
-	})
+	}))
 	// Lancer, appliquer, passer, arrêter.
 	do("POST /api/ambiance/start", func(*http.Request) error { a.Start(); return nil })
 	do("POST /api/ambiance/apply", func(*http.Request) error { a.Apply(); return nil })

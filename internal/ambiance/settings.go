@@ -175,11 +175,46 @@ func dataFile(dir, name string) string {
 	return filepath.Join(dir, name)
 }
 
+// ---------------------------------------------------------------- pack soutien
+
+// Pack : le pack soutien est ouvert (appris d'un téléphone relié).
+func (s *Service) Pack() bool { return s.d.Pack() }
+
+// Free : les réglages tels qu'ils partent sur la télé sans le pack soutien (Ambiance.kt et AmbianceSheet du
+// téléphone) : l'idée toute faite qu'ils suivent (sinon la première), avec sa durée et ses visualiseurs, l'heure
+// affichée. Les choix gardés (radios, musique, ambiances gardées) ne sont pas effacés : ils reviennent avec le pack.
+func Free(set Settings) Settings {
+	idea := Ideas[0]
+	for _, i := range Ideas {
+		if i.Matches(set.Theme, set.Mood, set.Viz) {
+			idea = i
+			break
+		}
+	}
+	set.Theme, set.Mood, set.Seconds, set.Clock = idea.Theme, idea.Mood, idea.Seconds, true
+	if idea.Viz != nil {
+		set.Viz = slices.Clone(idea.Viz)
+	}
+	return set
+}
+
+// Effective : les réglages qui partent sur la télé (sans le pack : ceux de Free).
+func (s *Service) Effective() Settings {
+	set := s.st.get()
+	if !s.Pack() {
+		set = Free(set)
+	}
+	return set
+}
+
 // ---------------------------------------------------------------- ambiances gardées, radios, musique
 
 // SavePreset garde l'ambiance réglée sous ce nom (un autre du même nom est remplacé ; 12 au plus). Gardée depuis une
-// idée, elle en prend la couleur (sur l'accueil aussi).
-func (s *Service) SavePreset(name string) {
+// idée, elle en prend la couleur (sur l'accueil aussi). Faux sans le pack soutien.
+func (s *Service) SavePreset(name string) bool {
+	if !s.Pack() {
+		return false
+	}
 	s.Update(func(st *Settings) {
 		p := Preset{ID: newID(), Name: cut(name, 40), Theme: st.Theme, Mood: st.Mood, Clock: st.Clock, Seconds: st.Seconds}
 		if p.Name == "" {
@@ -206,10 +241,14 @@ func (s *Service) SavePreset(name string) {
 			st.Presets = st.Presets[len(st.Presets)-12:]
 		}
 	})
+	return true
 }
 
 // CustomizePreset : nom, icône et couleur d'une ambiance gardée (comme les autres favoris).
 func (s *Service) CustomizePreset(id, name, icon string, color uint32) bool {
+	if !s.Pack() {
+		return false
+	}
 	found := false
 	s.Update(func(st *Settings) {
 		for i := range st.Presets {
@@ -233,6 +272,9 @@ func (s *Service) DeletePreset(id string) {
 
 // ApplyPreset remet les réglages d'une ambiance gardée (rien ne part sur la télé avant « Lancer »).
 func (s *Service) ApplyPreset(id string) bool {
+	if !s.Pack() {
+		return false
+	}
 	found := false
 	s.Update(func(st *Settings) {
 		for _, p := range st.Presets {
@@ -257,7 +299,10 @@ func (s *Service) ApplyPreset(id string) bool {
 }
 
 // PickRadio ajoute une radio à « Mes radios » (en tête, 20 au plus) et la choisit.
-func (s *Service) PickRadio(r Station) {
+func (s *Service) PickRadio(r Station) bool {
+	if !s.Pack() {
+		return false
+	}
 	r.Name, r.Meta = cut(r.Name, 80), 0
 	s.Update(func(st *Settings) {
 		st.Radios = slices.DeleteFunc(st.Radios, func(x Station) bool { return x.URL == r.URL })
@@ -267,6 +312,7 @@ func (s *Service) PickRadio(r Station) {
 		}
 		st.Radio, st.Mood = r.URL, "MY_RADIO"
 	})
+	return true
 }
 
 // ForgetRadio retire une radio de « Mes radios ».
@@ -283,9 +329,12 @@ func (s *Service) ForgetRadio(url string) {
 }
 
 // AddMusic ajoute des morceaux à « Ma musique » (300 au plus) et la choisit.
-func (s *Service) AddMusic(tracks []Track) {
+func (s *Service) AddMusic(tracks []Track) bool {
+	if !s.Pack() {
+		return false
+	}
 	if len(tracks) == 0 {
-		return
+		return true
 	}
 	s.Update(func(st *Settings) {
 		for _, t := range tracks {
@@ -298,4 +347,5 @@ func (s *Service) AddMusic(tracks []Track) {
 		}
 		st.Mood = "MY_MUSIC"
 	})
+	return true
 }

@@ -37,6 +37,7 @@ var (
 	VersionTooOld  = add(http.StatusUpgradeRequired, "version_trop_ancienne", "L'appli est trop ancienne pour ce PC.")
 	FolderShared   = add(http.StatusConflict, "dossier_deja_partage", "Ce dossier est déjà partagé, ou contenu dans un dossier partagé.")
 	FolderTooBroad = add(http.StatusBadRequest, "dossier_trop_large", "Choisis un dossier précis, pas tout le disque du système.")
+	PackLocked     = add(http.StatusForbidden, "pack_soutien", "Réservé au pack soutien, acheté dans l'appli Tivicast d'un téléphone relié.")
 	Internal       = add(http.StatusInternalServerError, "erreur_interne", "Le programme du PC a rencontré une erreur.")
 )
 

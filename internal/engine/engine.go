@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,6 +32,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/netx"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
+	"github.com/rollandostudio/tivicast-desktop/internal/pack"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
@@ -73,6 +75,8 @@ type Engine struct {
 	Sources *sources.Store
 	// Home : « Mes favoris » de l'accueil, en commun avec les téléphones.
 	Home *home.Sync
+	// Pack : le pack soutien, appris des téléphones reliés (le PC ne le vend pas).
+	Pack *pack.Store
 	// Streams et Relay : ce qui vient d'Internet, servi aux télés de la maison.
 	Streams *tv.Streams
 	Relay   *relay.Relay
@@ -133,13 +137,18 @@ func Start(o Options) (*Engine, error) {
 	e.Home = home.OpenSync(o.Dir, o.Log)
 	e.Home.OnChange = e.Touch
 	e.Home.ChannelURL = func(id string) string { c, _ := e.Channels.Find(id); return c.URL }
+	e.Pack = pack.Open(o.Dir, o.Log, cfg.Get().Devices)
+	e.Pack.OnChange = e.Touch
+	e.Pack.Linked = func(id string) bool {
+		return slices.ContainsFunc(e.Config.Get().Devices, func(d config.Device) bool { return d.ID == id })
+	}
 	e.Media = media.New(o.Log)
 	e.Media.OnPlaying = e.playing
 	e.Media.OnMissing = func() { e.Catalog.Verify(0) }
 
 	e.TV = &tv.Manager{Log: o.Log, Base: e.VideoBase, OnChange: e.tvChanged, OnProgress: func(string, float64, float64, bool) {}}
 	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History,
-		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources, Home: e.Home}
+		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources, Home: e.Home, Pack: e.Pack}
 	e.Sources.OnOrders = e.API.SourcesChanged
 	e.Sources.Start()
 	e.Home.OnOrders = e.API.HomeChanged
@@ -425,6 +434,7 @@ func (e *Engine) RemoveDevice(id string) error {
 	e.Online.Remove(e.Config.Get().Devices)
 	e.Sources.Devices(e.Config.Get().Devices)
 	e.Home.Devices(e.Config.Get().Devices)
+	e.Pack.Devices(e.Config.Get().Devices)
 	e.Log.Info("appareil retiré", "appareil", id)
 	e.Touch()
 	return nil

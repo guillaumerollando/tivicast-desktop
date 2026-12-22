@@ -19,6 +19,7 @@ type libraryPut struct {
 	Roots *[]sources.PhoneRoot `json:"roots"`
 	Seen  int64                `json:"seen"`
 	Home  *home.Phone          `json:"home"` // les favoris de l'accueil
+	Pack  *bool                `json:"pack"` // le pack soutien acheté sur ce téléphone (absent : appli d'avant, rien ne change)
 }
 
 func (s *Server) fromPhone(d config.Device, l libraryPut) {

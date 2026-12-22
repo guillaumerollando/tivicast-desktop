@@ -3,7 +3,9 @@
 // cadre vivant (photos qui défilent ou visualiseur de la musique, l'heure, une radio). Les ambiances gardées et les idées,
 // puis « Personnaliser » : photos, musique, affichage ; « Garder cette ambiance » ; la barre « Lancer sur la télé » reste
 // en bas. Pendant l'ambiance : l'aperçu de ce qui passe sur la télé, le morceau, « Choisir une radio », passer, arrêter.
-// Sur le PC, tout est gratuit (pas de pack soutien). FFmpeg, qui fabrique la vidéo, n'est téléchargé qu'après « Télécharger ».
+// Pack soutien : les mêmes verrous que le téléphone (sans lui, les idées toutes faites seulement ; « Personnaliser »
+// grisé avec un cadenas, pas d'ambiances gardées). Le PC ne le vend pas : il s'ouvre quand un téléphone relié l'a
+// acheté (d.pack, appris par la liaison et vérifié aussi par le programme). FFmpeg, qui fabrique la vidéo, n'est téléchargé qu'après « Télécharger ».
 
 const A = {
   data: null, key: "", loading: false, again: false, root: null, notice: 0, seen: false, last: "", startAfter: false,
@@ -25,6 +27,7 @@ const AMB = {
   next: "M6 18l8.500-6L6 6zm10-12v12h2V6z",
   stop: "M6 6h12v12H6z",
   play: "M8 5v14l11-7z",
+  lock: "M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.100-9H8.900V6a3.100 3.100 0 0 1 6.200 0z",
   check: "M9 16.170 4.830 12l-1.420 1.410L9 19 21 7l-1.410-1.410z",
   checked: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.410-1.410L10 14.170l7.590-7.590L19 8z",
   close: "M19 6.410 17.590 5 12 10.590 6.410 5 5 6.410 10.590 12 5 17.590 6.410 19 12 13.410 17.590 19 19 17.590 13.410 12z",
@@ -160,7 +163,7 @@ function drawAmbiance() {
   ambNotices(d);
   // Télé choisie entre-temps (« Lancer » sans télé) : l'ambiance part aussitôt.
   if (A.startAfter && d.tv.ok) { A.startAfter = false; ambLaunch(); }
-  const key = JSON.stringify([S.lang, d.settings, d.presets, d.tv, d.running, d.photos, d.tool, d.state.phase, d.state.theme, d.state.mood,
+  const key = JSON.stringify([S.lang, d.pack, d.settings, d.presets, d.tv, d.running, d.photos, d.tool, d.state.phase, d.state.theme, d.state.mood,
     d.state.station, d.state.tv, d.state.viz, d.state.canSwitch, d.state.radioBusy, A.listening, A.listenLoading]);
   if (key === A.key) return ambDrawLive(d);
   A.key = key;
@@ -231,13 +234,22 @@ function ambPage(d) {
     el("p", {}, t.sub));
   const parts = [head];
   if (s.phase) parts.push(ambPlayer(d));
+  const cards = [ambPhotosCard(d), ambMusicCard(d), ambDisplayCard(d)];
+  if (!d.pack) cards.forEach(ambLock);
   parts.push(ambPresetsCard(d),
     el("h2", { class: "section amb-section", id: "amb-customize" }, t.customize),
-    el("div", { class: "amb-cards" }, ambPhotosCard(d), ambMusicCard(d), ambDisplayCard(d)),
-    el("div", { class: "amb-save" }, button("", () => ambSavePreset(d), "outline amb-save-button")),
-    el("p", { class: "small soft amb-note" }, t.creditsNote));
-  const save = parts[parts.length - 2].firstElementChild;
-  save.replaceChildren(ambIcon(AMB.star), el("span", {}, t.savePreset));
+    el("div", { class: "amb-cards" }, ...cards));
+  if (d.pack) {
+    const save = button("", () => ambSavePreset(d), "outline amb-save-button");
+    save.replaceChildren(ambIcon(AMB.star), el("span", {}, t.savePreset));
+    parts.push(el("div", { class: "amb-save" }, save));
+  } else {
+    // Sans le pack : ce qu'il ouvre, et où le prendre (le téléphone) ; l'ambiance, elle, se lance quand même.
+    parts.push(el("section", { class: "amb-pack" },
+      el("div", { class: "amb-pack-title" }, ambIcon(AMB.favorite), el("h3", {}, t.packTitle)),
+      el("p", {}, t.packBody), el("p", { class: "small soft" }, t.packPhone)));
+  }
+  parts.push(el("p", { class: "small soft amb-note" }, t.creditsNote));
   return el("div", { class: "amb-page" }, el("div", { class: "amb-scroll" }, ...parts), ambLaunchBar(d));
 }
 
@@ -246,6 +258,18 @@ function ambCard(d, title, extra, ...content) {
   return el("section", { class: "amb-card" },
     el("div", { class: "amb-card-head" }, el("span", { class: "amb-dot" }, ambIcon(d)), el("h3", {}, title), ...(extra || [])),
     ...content);
+}
+// Une rubrique réservée au pack soutien (AmbCard locked du téléphone) : « Pack soutien » et un cadenas à côté du titre,
+// le contenu grisé ; un clic n'importe où dit où se prend le pack au lieu de changer un réglage.
+function ambLock(card) {
+  const t = tA(), head = card.firstElementChild;
+  head.append(el("span", { class: "amb-pill" }, ambIcon(AMB.lock), el("span", {}, t.packTitle)));
+  const body = el("div", { class: "amb-locked-body", inert: true }, ...[...card.children].slice(1));
+  const cover = el("button", { type: "button", class: "amb-cover", onclick: () => toast(t.packPhone) });
+  cover.setAttribute("aria-label", t.packTitle + " : " + t.packPhone);
+  card.classList.add("locked");
+  card.append(body, cover);
+  return card;
 }
 const ambLabel = (text, ...extra) => el("div", { class: "amb-label" }, el("span", {}, text), ...extra);
 const ambNote = text => el("p", { class: "small soft amb-small" }, text);
@@ -279,6 +303,8 @@ function ambPresetsCard(d) {
   });
   const ideas = d.ideas.map(i => ambTile(THEME_ICONS[i.theme], ambMoodLabel(i.mood), ambThemeLabel(i.theme), i.hex, i.on,
     () => ambSend("POST", `/api/ambiance/idea/${i.theme}-${i.mood}`)));
+  // Sans le pack soutien : les idées seulement (pas d'ambiances gardées), comme sur le téléphone.
+  if (!d.pack) return ambCard(AMB.favorite, t.ideas, null, ambNote(t.freeHint), el("div", { class: "amb-ideas" }, ...ideas));
   return ambCard(AMB.favorite, t.presets, null,
     presets.length ? el("div", { class: "amb-presets" }, ...presets) : ambNote(t.presetsHint),
     ambLabel(t.ideas), el("div", { class: "amb-ideas" }, ...ideas));
@@ -385,7 +411,7 @@ async function ambPickMusic() {
 
 function ambDisplayCard(d) {
   const t = tA(), set = d.settings, viz = set.theme === "VISUALIZER";
-  const clock = el("input", { type: "checkbox", checked: set.clock, onchange: () => ambSet({ clock: clock.checked }) });
+  const clock = el("input", { type: "checkbox", checked: set.clock || !d.pack, onchange: () => ambSet({ clock: clock.checked }) });
   clock.setAttribute("aria-label", t.clock);
   const parts = [el("label", { class: "amb-switch" }, el("span", { class: "grow" }, t.clock), clock)];
   if (!viz || set.viz.length > 1) {

@@ -167,7 +167,7 @@ func TestAmbianceE2E(t *testing.T) {
 			}
 			c.tv.got = make(chan struct{})
 			data := t.TempDir()
-			s := New(Deps{DataDir: data, Version: "test", Link: c.tv, Clock: func() Clock { return clock },
+			s := New(Deps{DataDir: data, Version: "test", Link: c.tv, Clock: func() Clock { return clock }, Pack: func() bool { return true },
 				Photos: func(context.Context) []string { return photos }})
 			defer s.Close()
 			s.Update(c.set)

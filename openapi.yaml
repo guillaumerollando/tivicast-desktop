@@ -420,6 +420,12 @@ components:
             sites: { type: array, items: { type: object, required: [key, url, name], properties: { key: { type: string }, url: { type: string }, name: { type: string } } } }
             ambiances: { type: array, items: { type: string }, description: Identifiants des ambiances favorites. }
             seen: { type: integer, format: int64, description: "`at` du dernier ordre de `/v1/home` appliqué." }
+        pack:
+          type: boolean
+          description: |
+            Le pack soutien est-il acheté sur ce téléphone ? Le PC ne le vend pas : il ouvre ce que le téléphone réserve au
+            pack (personnalisation de l'Ambiance, ambiances gardées) tant qu'au moins un téléphone encore relié a dit oui.
+            Absent : appli d'avant, rien ne change.
     FavStyle:
       type: object
       properties:
@@ -570,5 +576,6 @@ components:
                 - version_trop_ancienne
                 - dossier_deja_partage
                 - dossier_trop_large
+                - pack_soutien
                 - erreur_interne
             message: { type: string, description: Pour le journal. Ne pas le montrer tel quel. }
