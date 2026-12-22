@@ -752,5 +752,6 @@
  "style.title": "Personalização",
  "style.color": "Cor",
  "style.oled": "Preto absoluto (telas OLED)",
- "style.oledText": "Fundo todo preto: mais profundo e gasta um pouco menos de bateria."
+ "style.oledText": "Fundo todo preto: mais profundo e gasta um pouco menos de bateria.",
+ "style.shared": "A mesma neste PC e nos celulares vinculados."
 }

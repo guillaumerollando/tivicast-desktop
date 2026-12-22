@@ -207,6 +207,19 @@ paths:
       responses:
         "200": { description: La liste réunie., content: { application/json: { schema: { $ref: "#/components/schemas/ProfilesReply" } } } }
         default: { $ref: "#/components/responses/Erreur" }
+  /v1/look:
+    post:
+      summary: Mettre en commun la personnalisation (couleur et noir intégral)
+      description: |
+        Seulement si `features` contient `look`. La couleur d'accent et le noir intégral sont les mêmes sur le PC et ses
+        téléphones reliés. Le téléphone donne les siens avec la date `at` du dernier choix (0 : jamais choisi) ; le PC
+        garde le plus récent (le téléphone l'emporte à égalité) et rend le sien, que le téléphone reprend si son `at` est
+        plus grand. À refaire à la liaison, à chaque choix sur le téléphone et à l'événement `look_changed`. Réservé au
+        pack soutien pour s'appliquer, de chaque côté ; sans lui, le choix est gardé sans effet.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Look" } } } }
+      responses:
+        "200": { description: Celle du PC après l'échange., content: { application/json: { schema: { $ref: "#/components/schemas/Look" } } } }
+        default: { $ref: "#/components/responses/Erreur" }
   /v1/cast:
     get:
       summary: Ce que ce PC passe sur une télé
@@ -283,7 +296,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources, home, profiles] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources, home, profiles, look] }
     PairRequest:
       type: object
       required: [name]
@@ -583,6 +596,13 @@ components:
         profiles: { type: array, items: { $ref: "#/components/schemas/Profile" } }
         profile: { type: string, description: "Le profil dont le PC échange l'historique avec ce téléphone." }
         pinned: { type: boolean, description: "Ce profil est fixé à ce téléphone dans les réglages du PC." }
+    Look:
+      type: object
+      required: [accent, oled, at]
+      properties:
+        accent: { type: string, enum: [amber, coral, mint, azure, lavender, rose, flame, turquoise, gold], description: "Look.Accent du téléphone, en minuscules ; une couleur inconnue est ignorée." }
+        oled: { type: boolean, description: Noir intégral. }
+        at: { type: integer, format: int64, description: "Date du dernier choix (millisecondes depuis 1970), 0 : jamais choisi." }
     PlayReply:
       type: object
       required: [url, mime, size, expires, subtitles]
@@ -620,6 +640,7 @@ components:
             - sources_changed    # une source ajoutée, changée ou retirée sur le PC : relire /v1/sources
             - home_changed       # un favori de l'accueil changé sur le PC : relire /v1/home
             - profiles_changed   # la liste des profils a changé sur le PC : refaire POST /v1/profiles
+            - look_changed       # la personnalisation a changé sur le PC : refaire POST /v1/look
             - pc_sleeping
             - pc_stopping
         time: { type: integer, format: int64 }

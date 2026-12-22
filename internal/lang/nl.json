@@ -749,5 +749,6 @@
  "style.title": "Personalisatie",
  "style.color": "Kleur",
  "style.oled": "Echt zwart (oled-schermen)",
- "style.oledText": "Volledig zwarte achtergrond: dieper en iets zuiniger met de batterij."
+ "style.oledText": "Volledig zwarte achtergrond: dieper en iets zuiniger met de batterij.",
+ "style.shared": "Hetzelfde op deze pc en de gekoppelde telefoons."
 }

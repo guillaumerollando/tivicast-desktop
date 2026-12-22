@@ -749,5 +749,6 @@
  "style.title": "Kişiselleştirme",
  "style.color": "Renk",
  "style.oled": "Gerçek siyah (OLED ekranlar)",
- "style.oledText": "Tamamen siyah arka plan: daha derin ve pile biraz daha az yük bindirir."
+ "style.oledText": "Tamamen siyah arka plan: daha derin ve pile biraz daha az yük bindirir.",
+ "style.shared": "Bu bilgisayarda ve bağlı telefonlarda aynı."
 }

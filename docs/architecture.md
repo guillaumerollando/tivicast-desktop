@@ -143,7 +143,12 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   format, direct ou Google Cast : la vidéo part telle quelle.
 - **Personnalisation** (réglages `accent`, `oled`) : la couleur et le noir intégral du téléphone (`Look.kt`), réservés au
   pack soutien ; sans lui, `POST /api/settings` les refuse (`pack_soutien`) et la fenêtre reste en ambre d'origine,
-  sans effacer le choix. Non échangés avec le téléphone : chacun garde le sien.
+  sans effacer le choix. Les mêmes sur le PC et ses téléphones reliés (`POST /v1/look`, `internal/config/look.go`) :
+  chacun garde la date du dernier choix (`lookAt` ; `look_at` du téléphone), le plus récent gagne, le téléphone à
+  égalité (et quand aucun n'a de date : c'est lui la référence) ; un choix dans la fenêtre prévient les téléphones
+  (`look_changed`), un choix repris d'un téléphone aussi (les autres téléphones reliés le reprennent). Noir intégral
+  (`:root.oled` de `style.css`) : fond noir partout, surfaces presque noires comme le téléphone ; aucune couleur de
+  fond grise écrite en dur dans les feuilles de style (`--hover`, `--press`, `--rail-bg`, `--bg-rgb`, `--glass-rgb`).
 - **Fenêtre ↔ partage, routes ajoutées** (`internal/control`, socket local, jamais sur le réseau) :
   | Route | Rôle |
   |---|---|

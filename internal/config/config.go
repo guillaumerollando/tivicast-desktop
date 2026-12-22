@@ -64,6 +64,8 @@ type Data struct {
 	// (Look.kt) ; sans le pack, ils restent gardés mais la fenêtre reprend l'ambre d'origine.
 	Accent string `json:"accent,omitempty"`
 	Oled   bool   `json:"oled,omitempty"`
+	// LookAt : quand la couleur ou le noir intégral ont été choisis (millisecondes), ici ou sur un téléphone relié (look.go).
+	LookAt int64 `json:"lookAt,omitempty"`
 	// Player : le lecteur vidéo choisi. Vide : Tivicast en trouve un.
 	Player string `json:"player,omitempty"`
 	// TV : la télé choisie dans la fenêtre. Vide : les vidéos se lisent sur ce PC.

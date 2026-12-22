@@ -65,6 +65,8 @@ type Server struct {
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
 	OnDevices func()
+	// OnLook est appelé quand la personnalisation reprise d'un téléphone change celle du PC.
+	OnLook func()
 	// Forget retire un appareil et coupe tout ce qu'il a en cours.
 	Forget func(id string) error
 
@@ -95,6 +97,7 @@ var Routes = []Route{
 	{Method: "PUT", Path: "/v1/library", list: true, handle: (*Server).putLibrary},
 	{Method: "POST", Path: "/v1/history", list: true, handle: (*Server).history},
 	{Method: "POST", Path: "/v1/profiles", handle: (*Server).profiles},
+	{Method: "POST", Path: "/v1/look", handle: (*Server).look},
 	{Method: "GET", Path: "/v1/cast", paused: true, handle: (*Server).cast}, // la pause coupe le partage, pas la télé du PC
 	{Method: "POST", Path: "/v1/cast/{what}", paused: true, handle: (*Server).castOrder},
 	{Method: "GET", Path: "/v1/sources", paused: true, handle: (*Server).sourceOrders},
@@ -188,7 +191,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources", "home", "profiles"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources", "home", "profiles", "look"}})
 }
 
 type pairReply struct {

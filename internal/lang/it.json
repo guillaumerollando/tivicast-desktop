@@ -752,5 +752,6 @@
  "style.title": "Personalizzazione",
  "style.color": "Colore",
  "style.oled": "Nero assoluto (schermi OLED)",
- "style.oledText": "Sfondo tutto nero: più profondo e consuma un po’ meno batteria."
+ "style.oledText": "Sfondo tutto nero: più profondo e consuma un po’ meno batteria.",
+ "style.shared": "La stessa su questo PC e sui telefoni collegati."
 }

@@ -742,5 +742,6 @@
  "style.title": "Personalisasi",
  "style.color": "Warna",
  "style.oled": "Hitam pekat (layar OLED)",
- "style.oledText": "Latar belakang serba hitam: lebih pekat dan sedikit lebih hemat baterai."
+ "style.oledText": "Latar belakang serba hitam: lebih pekat dan sedikit lebih hemat baterai.",
+ "style.shared": "Sama di PC ini dan ponsel yang ditautkan."
 }

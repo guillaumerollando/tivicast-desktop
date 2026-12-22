@@ -180,6 +180,3 @@ func (s *Server) state() State {
 	}
 	return st
 }
-
-// accents : les couleurs proposées, celles du téléphone (Look.Accent) ; « amber », l'ambre d'origine.
-var accents = []string{"amber", "coral", "mint", "azure", "lavender", "rose", "flame", "turquoise", "gold"}

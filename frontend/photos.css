@@ -7,7 +7,7 @@
 .viewer-img[hidden] { display: none; }
 .viewer-top { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: linear-gradient(rgb(0 0 0 / .6), transparent); }
 .viewer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
-.viewer .round { margin: 0; background: rgb(34 38 45 / .8); }
+.viewer .round { margin: 0; background: rgb(var(--glass-rgb) / .8); }
 .viewer .round:hover { background: var(--high); }
 .viewer-prev, .viewer-next { position: absolute; top: 50%; transform: translateY(-50%); }
 .viewer-prev { inset-inline-start: 24px; }

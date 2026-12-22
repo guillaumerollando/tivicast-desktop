@@ -742,5 +742,6 @@
  "style.title": "맞춤 설정",
  "style.color": "색상",
  "style.oled": "완전한 검정(OLED 화면)",
- "style.oledText": "배경을 완전한 검정으로: 더 깊고 배터리도 조금 아껴요."
+ "style.oledText": "배경을 완전한 검정으로: 더 깊고 배터리도 조금 아껴요.",
+ "style.shared": "이 PC와 연결된 휴대폰에서 동일합니다."
 }

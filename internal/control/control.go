@@ -220,20 +220,13 @@ func (s *Server) handler() http.Handler {
 			if !e.Pack.Unlocked() { // comme le téléphone : réservé au pack soutien
 				return apierr.PackLocked
 			}
-			if q.Accent != nil && !slices.Contains(accents, *q.Accent) {
+			if q.Accent != nil && !slices.Contains(config.Accents, *q.Accent) {
 				return apierr.BadRequest
 			}
-			if err := e.Config.Update(func(c *config.Data) error {
-				if q.Accent != nil {
-					c.Accent = *q.Accent
-				}
-				if q.Oled != nil {
-					c.Oled = *q.Oled
-				}
-				return nil
-			}); err != nil {
+			if err := e.Config.SetLook(q.Accent, q.Oled); err != nil {
 				return err
 			}
+			e.API.LookChanged() // les téléphones reliés la reprennent (POST /v1/look)
 		}
 		if q.Embed != nil {
 			if err := e.Config.Update(func(c *config.Data) error { c.NoEmbedSubs = !*q.Embed; return nil }); err != nil {

@@ -280,6 +280,7 @@ function settings() {
   const auto = el("input", { type: "checkbox", checked: S.autostart, onchange: () => send("POST", "/api/settings", { autostart: auto.checked }) });
   const free = el("input", { type: "checkbox", checked: S.free, onchange: () => send("POST", "/api/settings", { free: free.checked }) });
   const embed = el("input", { type: "checkbox", checked: S.embed, onchange: () => send("POST", "/api/settings", { embed: embed.checked }) });
+  const smooth = el("input", { type: "checkbox", checked: S.smooth, onchange: () => send("POST", "/api/settings", { smooth: smooth.checked }) });
   const posters = el("input", { type: "checkbox", checked: S.posters, onchange: () => { L.epoch = ""; send("POST", "/api/settings", { posters: posters.checked }); } });
   const player = picker(T.player, [["", T.playerAuto]], "", v => send("POST", "/api/settings", { player: v }), "end");
   players().then(p => player.set([["", T.playerAuto], ...p.players.map(x => [x.id, x.name || T.playerSystem])], p.current));
@@ -293,6 +294,7 @@ function settings() {
       line(T.posters, T.postersText, posters, "label"),
       line(T.free, T.freeText, free, "label"),
       line(T.embed, T.embedText, embed, "label"),
+      line(T.smooth, T.smoothText, smooth, "label"),
       line(T.player, T.playerText, player),
       line(T.pcName, T.pcNameText, name, "label"),
       line(T.language, "", lang)),
@@ -369,10 +371,8 @@ function applyLook() {
   set("--amber-deep-hover", accent && `color-mix(in srgb, ${accent} 40%, #0f1115)`);
   set("--amber-pale", accent && `color-mix(in srgb, ${accent} 50%, #fff)`);
   set("--amber-ink", accent && `color-mix(in srgb, ${accent} 50%, #000)`);
-  const oled = on && l.oled;
-  set("--bg", oled && "#000");
-  set("--card", oled && "#111113");
-  set("--high", oled && "#18181b");
+  // Noir intégral : toutes les surfaces de la fenêtre (style.css, « :root.oled »).
+  root.classList.toggle("oled", !!(on && l.oled));
 }
 
 // lookCard : la personnalisation dans les réglages ; sans le pack, grisée avec « Pack soutien » et où le prendre.
@@ -389,6 +389,7 @@ function lookCard() {
   const oled = el("input", { type: "checkbox", checked: !!l.oled, onchange: () => send("POST", "/api/settings", { oled: oled.checked }) });
   const card = el("section", { class: "card look-card" },
     el("div", { class: "amb-card-head" }, el("h3", {}, st.title)),
+    el("p", { class: "small soft" }, st.shared),
     el("p", { class: "name" }, st.color),
     el("div", { class: "look-swatches", role: "radiogroup" }, ...Object.keys(LOOK_COLORS).map(swatch)),
     el("label", { class: "row" }, el("div", {}, el("p", { class: "name" }, st.oled), el("p", { class: "small soft" }, st.oledText)), oled));

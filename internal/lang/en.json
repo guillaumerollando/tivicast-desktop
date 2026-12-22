@@ -749,5 +749,6 @@
  "style.title": "Personalization",
  "style.color": "Color",
  "style.oled": "True black (OLED screens)",
- "style.oledText": "An all-black background: deeper, and a little easier on the battery."
+ "style.oledText": "An all-black background: deeper, and a little easier on the battery.",
+ "style.shared": "The same on this PC and linked phones."
 }

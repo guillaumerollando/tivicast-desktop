@@ -771,5 +771,6 @@
  "style.title": "Personalizacja",
  "style.color": "Kolor",
  "style.oled": "Prawdziwa czerń (ekrany OLED)",
- "style.oledText": "Całkowicie czarne tło: głębsze i trochę oszczędniejsze dla baterii."
+ "style.oledText": "Całkowicie czarne tło: głębsze i trochę oszczędniejsze dla baterii.",
+ "style.shared": "Taka sama na tym komputerze i połączonych telefonach."
 }

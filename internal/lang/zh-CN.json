@@ -742,5 +742,6 @@
  "style.title": "个性化",
  "style.color": "颜色",
  "style.oled": "纯黑(OLED 屏幕)",
- "style.oledText": "全黑背景:更深邃,也更省一点电。"
+ "style.oledText": "全黑背景:更深邃,也更省一点电。",
+ "style.shared": "此电脑和已关联的手机上保持一致。"
 }

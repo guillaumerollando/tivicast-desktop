@@ -37,7 +37,7 @@ button.src-ib:not(.quiet):not(.main) { background: var(--high); }
 .src-service { display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--high); }
 .src-service input[type=text], .src-service input[type=password] { background: var(--card); }
 .src-free { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 16px; background: var(--high); text-align: start; font-weight: 400; }
-.src-free:hover { background: #2b2f37; }
+.src-free:hover { background: var(--hover); }
 .src-free .icon { width: 26px; height: 26px; color: var(--amber); }
 .src-free > span { display: grid; gap: 2px; }
 .src-status:empty { display: none; }
@@ -47,7 +47,7 @@ button.src-ib:not(.quiet):not(.main) { background: var(--high); }
 .src-devices { display: grid; gap: 8px; }
 .src-device-row { display: flex; align-items: center; gap: 8px; }
 .src-device { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--high); text-align: start; font-weight: 400; }
-.src-device:hover { background: #2b2f37; }
+.src-device:hover { background: var(--hover); }
 .src-text { display: grid; gap: 2px; min-width: 0; }
 .src-help { gap: 10px; }
 .src-help > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
@@ -60,7 +60,7 @@ button.src-ib:not(.quiet):not(.main) { background: var(--high); }
 .src-entry { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: none; text-align: start; font-weight: 400; min-width: 0; }
 .src-entry span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.src-entry { background: var(--high); }
-button.src-entry:hover { background: #2b2f37; }
+button.src-entry:hover { background: var(--hover); }
 .src-entry .icon { color: var(--amber); }
 .src-entry.file .icon { color: var(--soft); }
 .src-dialog { width: 480px; max-width: calc(100vw - 48px); }
@@ -73,7 +73,7 @@ button.src-entry:hover { background: #2b2f37; }
 .src-actions { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 0 -12px; }
 .src-actions .quiet { padding: 6px 12px; font-size: 14px; }
 button.src-solid { background: var(--card); justify-self: start; }
-button.src-solid:hover { background: #2b2f37; }
+button.src-solid:hover { background: var(--hover); }
 .src-thumb { position: relative; flex: none; width: 56px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--card); }
 .src-thumb .seen { top: -6px; inset-inline-end: -6px; width: 20px; height: 20px; }
 .src-thumb .seen .icon { width: 14px; height: 14px; color: #0f2f2b; }

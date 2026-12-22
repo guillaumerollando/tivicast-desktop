@@ -177,6 +177,7 @@ func Start(o Options) (*Engine, error) {
 	e.Sources.Start()
 	e.Home.OnOrders = e.API.HomeChanged
 	e.Profiles.OnList = e.API.ProfilesChanged
+	e.API.OnLook = e.Touch
 	e.opt, e.cert = o, cert
 	folders := cfg.Get().Folders
 	if len(folders) > 0 || len(cfg.Get().Devices) > 0 {

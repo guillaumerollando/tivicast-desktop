@@ -749,5 +749,6 @@
  "style.title": "Anpassning",
  "style.color": "Färg",
  "style.oled": "Äkta svart (OLED-skärmar)",
- "style.oledText": "Helsvart bakgrund: djupare och lite snällare mot batteriet."
+ "style.oledText": "Helsvart bakgrund: djupare och lite snällare mot batteriet.",
+ "style.shared": "Samma på den här datorn och länkade telefoner."
 }

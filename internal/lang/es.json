@@ -752,5 +752,6 @@
  "style.title": "Personalización",
  "style.color": "Color",
  "style.oled": "Negro puro (pantallas OLED)",
- "style.oledText": "Fondo totalmente negro: más profundo y gasta algo menos de batería."
+ "style.oledText": "Fondo totalmente negro: más profundo y gasta algo menos de batería.",
+ "style.shared": "La misma en este PC y en los teléfonos vinculados."
 }

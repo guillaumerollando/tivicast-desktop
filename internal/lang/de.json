@@ -749,5 +749,6 @@
  "style.title": "Personalisierung",
  "style.color": "Farbe",
  "style.oled": "Echtes Schwarz (OLED-Bildschirme)",
- "style.oledText": "Komplett schwarzer Hintergrund: tiefer und etwas akkuschonender."
+ "style.oledText": "Komplett schwarzer Hintergrund: tiefer und etwas akkuschonender.",
+ "style.shared": "Gleich auf diesem PC und den verbundenen Handys."
 }

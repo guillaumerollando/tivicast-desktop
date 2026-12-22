@@ -756,5 +756,6 @@
  "style.title": "Personalizare",
  "style.color": "Culoare",
  "style.oled": "Negru real (ecrane OLED)",
- "style.oledText": "Fundal complet negru: mai profund și puțin mai blând cu bateria."
+ "style.oledText": "Fundal complet negru: mai profund și puțin mai blând cu bateria.",
+ "style.shared": "La fel pe acest PC și pe telefoanele conectate."
 }

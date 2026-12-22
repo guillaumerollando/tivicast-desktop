@@ -767,5 +767,6 @@
  "style.title": "Přizpůsobení",
  "style.color": "Barva",
  "style.oled": "Opravdová černá (displeje OLED)",
- "style.oledText": "Zcela černé pozadí: hlubší a o trochu šetrnější k baterii."
+ "style.oledText": "Zcela černé pozadí: hlubší a o trochu šetrnější k baterii.",
+ "style.shared": "Stejné na tomto PC i na propojených telefonech."
 }

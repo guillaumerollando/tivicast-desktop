@@ -742,5 +742,6 @@
  "style.title": "Cá nhân hóa",
  "style.color": "Màu",
  "style.oled": "Đen tuyền (màn hình OLED)",
- "style.oledText": "Nền đen hoàn toàn: sâu hơn và tiết kiệm pin hơn một chút."
+ "style.oledText": "Nền đen hoàn toàn: sâu hơn và tiết kiệm pin hơn một chút.",
+ "style.shared": "Giống nhau trên PC này và các điện thoại đã liên kết."
 }
