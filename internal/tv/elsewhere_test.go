@@ -10,31 +10,35 @@ import (
 func TestTelephoneQuiPrendLaTele(t *testing.T) {
 	changes := 0
 	m := &Manager{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), OnChange: func() { changes++ }}
-	m.devices = map[string]*device{"192.168.1.66": {Device: Device{ID: "192.168.1.66", Name: "Salon", Location: "http://192.168.1.66:49152/desc.xml"}}}
+	d := &dlna{location: "http://192.168.1.66:49152/desc.xml"}
+	m.devices = map[string]*device{"192.168.1.66": {Device: Device{ID: "192.168.1.66", Name: "Salon", Location: d.location}, dlna: d}}
 	stopped := false
 	_, cancel := context.WithCancel(context.Background())
 	m.now, m.cancel = &Now{TV: "192.168.1.66", Title: "Film du PC", State: Playing}, func() { stopped = true; cancel() }
 
 	// Une autre télé : ce PC garde la sienne.
-	if m.Announced("tel", "Redmi", Announce{Playing: true, Title: "France 2", TV: "Chambre", Host: "192.168.1.70"}) || m.Now() == nil {
+	if m.Announced("tel", "Redmi", Announce{Playing: true, Title: "France 2", TV: "Chambre", Host: "192.168.1.70"}) || m.Now().Title != "Film du PC" {
 		t.Fatal("ce PC a lâché une télé que le téléphone n'a pas prise")
 	}
-	// La même télé, reconnue à son adresse : ce PC la lâche, sans rien lui envoyer.
-	if !m.Announced("tel", "Redmi", Announce{Playing: true, Title: "France 2", State: "loading", TV: "PHILIPS", Host: "192.168.1.66"}) {
+	// La même télé, reconnue à son adresse : ce PC lâche sa vidéo, sans rien envoyer, et montre celle du téléphone comme
+	// une des siennes.
+	if !m.Announced("tel", "Redmi", Announce{Playing: true, Title: "France 2", State: "loading", Live: true, TV: "PHILIPS", Host: "192.168.1.66"}) || !stopped {
 		t.Fatal("ce PC n'a pas lâché la télé")
 	}
-	if m.Now() != nil || !stopped {
-		t.Fatal("le suivi de ce PC continue")
+	n := m.Now()
+	if n == nil || n.TV != "192.168.1.66" || n.From != "Redmi" || n.Title != "France 2" || n.State != Loading || !n.Live || n.Via != "DLNA" {
+		t.Fatalf("lecture du téléphone mal tenue : %+v", n)
 	}
-	a := m.Away()
-	if a == nil || a.TV != "192.168.1.66" || a.TVName != "Salon" || a.From != "Redmi" || a.Title != "France 2" || a.State != Loading {
-		t.Fatalf("lecture du téléphone mal tenue : %+v", a)
-	}
-	if !m.awayOn("192.168.1.66") {
+	if !m.fromPhone("192.168.1.66") {
 		t.Fatal("la télé n'est pas vue prise par le téléphone")
 	}
+	// Elle avance : même lecture, nouvel état.
+	m.Announced("tel", "Redmi", Announce{Playing: true, Title: "France 2", State: "playing", Pos: 12, Live: true, TV: "PHILIPS", Host: "192.168.1.66"})
+	if n = m.Now(); n.State != Playing || n.Pos != 12 {
+		t.Fatalf("état du téléphone pas repris : %+v", n)
+	}
 	m.Announced("tel", "Redmi", Announce{})
-	if m.Away() != nil {
+	if m.Now() != nil {
 		t.Fatal("la fin annoncée par le téléphone n'efface pas sa lecture")
 	}
 	if changes == 0 {

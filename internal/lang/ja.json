@@ -234,7 +234,6 @@
  "nowPlaying.paused": "一時停止中",
  "nowPlaying.failed": "再生できません",
  "nowPlaying.onPc": "このパソコンで再生",
- "nowPlaying.fromPhone": "{0} が {1} にキャスト中",
  "nowPlaying.keys": "Space：再生／一時停止 · ← →：10秒 · Esc：閉じる",
  "photos.slideshow": "スライドショー",
  "photos.stop": "スライドショーを停止",

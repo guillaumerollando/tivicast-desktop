@@ -237,7 +237,6 @@
  "nowPlaying.paused": "En pausa",
  "nowPlaying.failed": "No se puede reproducir",
  "nowPlaying.onPc": "Reproducir en este ordenador",
- "nowPlaying.fromPhone": "{0} está transmitiendo a {1}",
  "nowPlaying.keys": "Espacio: reproducir o pausar · ← →: 10 segundos · Esc: cerrar",
  "photos.slideshow": "Presentación",
  "photos.stop": "Detener la presentación",

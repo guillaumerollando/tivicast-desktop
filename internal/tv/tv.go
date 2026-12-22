@@ -119,8 +119,13 @@ type Now struct {
 	// Mime : le format envoyé ; Via : « DLNA » ou « Google Cast », pour l'aide (« Vidéo en cours : MP4 · via DLNA »).
 	Mime string `json:"mime,omitempty"`
 	Via  string `json:"via,omitempty"`
+	// From : lancée par ce téléphone relié (son nom), pas par ce PC (elsewhere.go) ; même écran, mêmes commandes.
+	From string `json:"from,omitempty"`
 
-	hold time.Time
+	hold   time.Time
+	device string    // téléphone relié qui l'a lancée
+	seen   time.Time // sa dernière annonce
+	polled time.Time // dernier relevé de la télé par ce PC
 }
 
 // Manager trouve les télés et tient la lecture en cours.
@@ -146,7 +151,6 @@ type Manager struct {
 	now       *Now
 	playing   player
 	cancel    context.CancelFunc
-	away      map[string]*Away // ce que les téléphones reliés passent sur une télé (elsewhere.go), par téléphone
 }
 
 // Known ajoute une télé retenue de la dernière fois.
@@ -352,8 +356,7 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 	m.cancel, m.playing = cancel, nil
 	// Un téléphone y passait quelque chose : ce PC la reprend (le téléphone le voit par cast_changed et lâche). La télé
 	// tient la lecture d'un autre appareil : comme l'a fait la personne à la main, on l'arrête d'abord (voir replace).
-	taken := m.awayOn(id)
-	m.forget(id)
+	taken := m.fromPhone(id)
 	at := time.Now().UnixMilli()
 	now := &Now{Key: x.Key, TV: id, Title: x.Title, Poster: x.Poster, State: Loading, Pos: x.Start, At: at, Since: at, Volume: -1, Live: x.Live}
 	if old := m.now; old != nil && old.Key == x.Key && old.TV == id && old.Error == "" {
@@ -494,8 +497,7 @@ func (m *Manager) ShowImage(ctx context.Context, id string, x Media) error {
 		m.cancel()
 		m.cancel = nil
 	}
-	was := m.now != nil || m.awayOn(id)
-	m.forget(id)
+	was := m.now != nil
 	m.now, m.playing = nil, nil
 	m.mu.Unlock()
 	if was {

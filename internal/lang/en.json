@@ -237,7 +237,6 @@
  "nowPlaying.paused": "Paused",
  "nowPlaying.failed": "Can’t play",
  "nowPlaying.onPc": "Play on this computer",
- "nowPlaying.fromPhone": "{0} is casting to {1}",
  "nowPlaying.keys": "Space: play or pause · ← →: 10 seconds · Esc: close",
  "photos.slideshow": "Slideshow",
  "photos.stop": "Stop slideshow",

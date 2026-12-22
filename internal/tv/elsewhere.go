@@ -4,38 +4,17 @@ import (
 	"context"
 	"net"
 	"net/url"
-	"sort"
 	"strings"
 	"time"
 )
 
 // Le dernier qui lance gagne. Un téléphone relié annonce ce qu'il passe sur une télé (PUT /v1/cast, voir api/cast.go),
-// avant même de l'envoyer : ce PC cesse aussitôt de suivre la vidéo qu'il y avait mise, sans rien renvoyer à la télé (deux
-// appareils qui l'interrogent pendant qu'elle change de vidéo la laissaient coincée sur un seul HEAD). L'écran « En cours »
-// montre alors la lecture du téléphone, avec pause et arrêt envoyés tout droit à la télé. Quand ce PC relance quelque chose
-// sur cette télé, l'annonce s'efface et le téléphone, prévenu par cast_changed, lâche à son tour.
-
-// Away : ce qu'un téléphone relié passe sur une télé, tel qu'il l'a annoncé.
-type Away struct {
-	Device string  `json:"-"`    // téléphone relié qui l'a annoncé
-	From   string  `json:"from"` // son nom
-	TV     string  `json:"tv"`   // identifiant de la télé chez ce PC ; vide : télé que ce PC ne connaît pas
-	TVName string  `json:"tvName"`
-	Title  string  `json:"title"`
-	Poster string  `json:"poster,omitempty"`
-	State  string  `json:"state"`
-	Pos    float64 `json:"pos"`
-	Dur    float64 `json:"dur"`
-	At     int64   `json:"at"`
-	Live   bool    `json:"live"`
-	// Control : ce PC peut mettre en pause et arrêter cette télé (il la connaît et lui parle en DLNA).
-	Control bool `json:"control"`
-
-	seen time.Time // dernière annonce : le téléphone la redit au moins toutes les 30 s
-}
-
-// awayFor : une annonce que le téléphone n'a pas redite depuis ce temps est oubliée (téléphone éteint, appli fermée).
-const awayFor = 90 * time.Second
+// avant même de l'y envoyer : ce PC cesse aussitôt de suivre la vidéo qu'il y avait mise, sans rien renvoyer à la télé (deux
+// appareils qui l'interrogent pendant qu'elle change de vidéo la laissaient coincée sur un seul HEAD). C'est Tivicast qui
+// passe sur la télé, comme si ce PC l'avait lancé : l'écran « En cours » est le même (Now, From dit seulement d'où elle
+// vient), et ses commandes partent tout droit à la télé par le même chemin (Order). Une fois la vidéo partie, ce PC relève
+// lui-même la télé, sans rien lui envoyer d'autre. Quand ce PC relance quelque chose sur cette télé, il la reprend, et le
+// téléphone, prévenu par cast_changed, lâche à son tour.
 
 // Announce : ce que le téléphone dit passer (Playing faux : plus rien).
 type Announce struct {
@@ -50,52 +29,131 @@ type Announce struct {
 	Host    string // son adresse sur le réseau
 }
 
-// Announced enregistre ce que le téléphone device (nommé from) passe ; s'il prend la télé où passe la vidéo de ce PC, ce
-// PC la lâche. Rend vrai si ce PC a lâché sa lecture.
+// fromFor : une lecture d'un téléphone que celui-ci n'a pas redite depuis ce temps est oubliée (téléphone éteint, appli
+// fermée). Il la redit au moins toutes les 30 s.
+const fromFor = 90 * time.Second
+
+// Announced enregistre ce que le téléphone device (nommé from) passe. Sur une télé que ce PC connaît, elle devient la
+// lecture en cours de ce PC (celle d'avant, la sienne, est lâchée sans rien envoyer). Rend vrai si une lecture de ce PC a
+// été lâchée.
 func (m *Manager) Announced(device, from string, a Announce) bool {
 	m.mu.Lock()
-	if m.away == nil {
-		m.away = map[string]*Away{}
-	}
+	cur := m.now
+	mine := cur != nil && cur.device == device
 	if !a.Playing {
-		_, had := m.away[device]
-		delete(m.away, device)
 		m.mu.Unlock()
-		if had {
-			m.OnChange()
+		if mine {
+			m.end(cur)
 		}
 		return false
 	}
 	id, name := m.byAddress(a.Host, a.TV)
-	if name == "" {
-		name = a.TV
-	}
-	control := false
-	if d := m.devices[id]; d != nil && d.dlna != nil {
-		control = true
+	var d *dlna
+	if x := m.devices[id]; x != nil {
+		d = x.dlna
 	}
 	switch a.State {
 	case Loading, Playing, Paused:
 	default:
 		a.State = Loading
 	}
-	m.away[device] = &Away{Device: device, From: from, TV: id, TVName: name, Title: a.Title, Poster: a.Poster, State: a.State,
-		Pos: a.Pos, Dur: a.Dur, At: time.Now().UnixMilli(), Live: a.Live, Control: control, seen: time.Now()}
-	let := false
-	if now := m.now; now != nil && id != "" && now.TV == id {
-		let = true
-		m.now, m.playing = nil, nil
-		if m.cancel != nil {
-			m.cancel()
-			m.cancel = nil
+	at := time.Now()
+	if mine && cur.TV == id && cur.Title == a.Title {
+		// La même lecture : l'état et la place qu'il donne, sauf si ce PC vient de relever la télé lui-même.
+		cur.seen = at
+		if at.Sub(cur.polled) > 3*time.Second {
+			cur.State, cur.Pos, cur.At = a.State, a.Pos, at.UnixMilli()
 		}
+		if a.Dur > 0 {
+			cur.Dur = a.Dur
+		}
+		cur.Live, cur.Poster = a.Live, a.Poster
+		m.mu.Unlock()
+		m.OnChange()
+		return false
 	}
+	if id == "" || d == nil {
+		// Une télé que ce PC ne connaît pas, ou pas en DLNA : il ne peut ni la relever ni la piloter. Il lâche seulement ce
+		// qu'il y passait lui-même, ou ce qu'un téléphone y passait avant.
+		m.mu.Unlock()
+		if cur != nil && id != "" && cur.TV == id {
+			m.end(cur)
+			return cur.device == ""
+		}
+		return false
+	}
+	let := cur != nil && cur.TV == id && cur.device == ""
+	volume := -1
+	if cur != nil && cur.TV == id {
+		volume = cur.Volume // le même son, sur la même télé
+	}
+	if m.cancel != nil {
+		m.cancel()
+	}
+	run, cancel := context.WithCancel(context.Background())
+	now := &Now{TV: id, Title: a.Title, Poster: a.Poster, State: a.State, Pos: a.Pos, Dur: a.Dur, At: at.UnixMilli(), Since: at.UnixMilli(),
+		Volume: volume, Live: a.Live, From: from, Via: "DLNA", device: device, seen: at}
+	m.now, m.playing, m.cancel = now, d, cancel
 	m.mu.Unlock()
 	if let {
-		m.log().Info("le téléphone a pris la télé : ce PC cesse de la suivre", "télé", name, "téléphone", from)
+		m.log().Info("le téléphone a pris la télé : ce PC cesse de suivre sa vidéo", "télé", name, "téléphone", from)
 	}
 	m.OnChange()
+	go m.watchFrom(run, d, now)
 	return let
+}
+
+// watchFrom relève la télé où passe la lecture d'un téléphone, comme follow pour une lecture de ce PC, mais sans jamais rien
+// lui envoyer : ni renvoi, ni avance. Rien pendant que la vidéo part (le téléphone la change) : la télé ne doit pas être
+// interrogée par deux appareils à ce moment-là.
+func (m *Manager) watchFrom(ctx context.Context, d *dlna, now *Now) {
+	if !pause(ctx, 6*time.Second) {
+		return
+	}
+	d.asked = 0 // le premier relevé demande aussi le volume
+	for pause(ctx, 2*time.Second) {
+		m.mu.Lock()
+		quiet := time.Since(now.seen) > fromFor
+		m.mu.Unlock()
+		if quiet {
+			m.end(now)
+			return
+		}
+		s, err := d.status(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil || s.State == Stopped {
+			continue // la fin, c'est le téléphone qui l'annonce
+		}
+		m.mu.Lock()
+		changed := false
+		if m.now == now {
+			at := time.Now()
+			guess := now.Pos
+			if now.State == Playing {
+				guess += float64(at.UnixMilli()-now.At) / 1000
+			}
+			pos := now.Pos
+			if s.Pos > 0 && !now.Live {
+				pos = s.Pos
+			} else if now.State == Playing {
+				pos = guess
+			}
+			if s.Volume < 0 {
+				s.Volume = now.Volume
+			}
+			if s.Dur > 0 && !now.Live {
+				now.Dur = s.Dur
+			}
+			changed = now.State != s.State || now.Volume != s.Volume || guess-pos > 2.5 || pos-guess > 2.5
+			now.State, now.Pos, now.At, now.Volume, now.polled = s.State, pos, at.UnixMilli(), s.Volume, at
+		}
+		m.mu.Unlock()
+		if changed {
+			m.OnChange()
+		}
+	}
 }
 
 // byAddress : la télé de ce PC à cette adresse (ou, à défaut, de ce nom). Verrou pris.
@@ -117,96 +175,13 @@ func (m *Manager) byAddress(host, name string) (string, string) {
 	return "", ""
 }
 
-// Away rend la lecture d'un téléphone la plus récente ; nil : aucune.
-func (m *Manager) Away() *Away {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	list := make([]*Away, 0, len(m.away))
-	for k, a := range m.away {
-		if time.Since(a.seen) > awayFor {
-			delete(m.away, k)
-			continue
-		}
-		list = append(list, a)
-	}
-	if len(list) == 0 {
-		return nil
-	}
-	sort.Slice(list, func(i, j int) bool { return list[i].At > list[j].At })
-	x := *list[0]
-	return &x
+// fromPhone : un téléphone passe quelque chose sur cette télé. Verrou pris.
+func (m *Manager) fromPhone(id string) bool {
+	return m.now != nil && m.now.TV == id && m.now.device != "" && time.Since(m.now.seen) <= fromFor
 }
 
-// awayOn : un téléphone passe quelque chose sur cette télé. Verrou pris.
-func (m *Manager) awayOn(id string) bool {
-	for _, a := range m.away {
-		if a.TV == id && time.Since(a.seen) <= awayFor {
-			return true
-		}
-	}
-	return false
-}
-
-// forget : ce PC reprend cette télé, les annonces qui la concernent s'effacent. Verrou pris.
-func (m *Manager) forget(id string) {
-	for k, a := range m.away {
-		if a.TV == id {
-			delete(m.away, k)
-		}
-	}
-}
-
-// DeviceGone : un téléphone n'est plus relié, ce qu'il avait annoncé s'efface.
+// DeviceGone : un téléphone n'est plus relié, ce qu'il passait n'est plus montré.
 func (m *Manager) DeviceGone(device string) { m.Announced(device, "", Announce{}) }
-
-// OrderAway pilote, tout droit sur la télé, la lecture d'un téléphone : toggle ou stop. Le téléphone, qui suit la télé, le
-// voit et l'annonce à son tour.
-func (m *Manager) OrderAway(ctx context.Context, what string) error {
-	m.mu.Lock()
-	var a *Away
-	for _, x := range m.away {
-		if a == nil || x.At > a.At {
-			a = x
-		}
-	}
-	var d *dlna
-	if a != nil {
-		if x := m.devices[a.TV]; x != nil {
-			d = x.dlna
-		}
-	}
-	m.mu.Unlock()
-	if a == nil || d == nil {
-		return ErrGone
-	}
-	var err error
-	switch what {
-	case "toggle":
-		if a.State == Paused {
-			err = d.resume(ctx)
-		} else {
-			err = d.pause(ctx)
-		}
-		if err == nil {
-			m.mu.Lock()
-			if a.State == Playing {
-				a.Pos += float64(time.Now().UnixMilli()-a.At) / 1000
-			}
-			a.At = time.Now().UnixMilli()
-			a.State = map[bool]string{true: Playing, false: Paused}[a.State == Paused]
-			m.mu.Unlock()
-		}
-	case "stop":
-		err = d.stop(ctx)
-		m.mu.Lock()
-		delete(m.away, a.Device)
-		m.mu.Unlock()
-	default:
-		return nil
-	}
-	m.OnChange()
-	return err
-}
 
 // sameAddress : la télé donne-t-elle comme vidéo en cours celle-ci ? Faux seulement quand elle en donne clairement une
 // autre (autre machine ou autre chemin) ; une réponse vide ou illisible ne dit rien.

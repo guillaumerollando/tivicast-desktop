@@ -234,7 +234,6 @@
  "nowPlaying.paused": "일시정지됨",
  "nowPlaying.failed": "재생할 수 없음",
  "nowPlaying.onPc": "이 컴퓨터에서 재생",
- "nowPlaying.fromPhone": "{0}에서 {1}(으)로 전송 중",
  "nowPlaying.keys": "스페이스: 재생 또는 일시정지 · ← →: 10초 · Esc: 닫기",
  "photos.slideshow": "슬라이드 쇼",
  "photos.stop": "슬라이드 쇼 중지",

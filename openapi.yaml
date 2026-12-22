@@ -240,8 +240,8 @@ paths:
         Le dernier qui lance gagne. Le téléphone l'envoie au moment où il prend une télé (avant de lui envoyer la vidéo),
         puis à chaque changement (état, titre, télé, place qui saute) et `playing` faux quand il n'y passe plus rien. Sur la
         télé où passait sa propre vidéo (reconnue à `host`, sinon à `tv`), le PC cesse aussitôt de la suivre, sans rien lui
-        renvoyer, et `cast_changed` suit. Le PC montre la lecture du téléphone dans son écran « En cours » et peut la mettre
-        en pause ou l'arrêter, tout droit sur la télé. À l'inverse, quand le PC lance une vidéo sur cette télé, il prévient
+        renvoyer, et `cast_changed` suit. Le PC montre la lecture du téléphone dans son écran « En cours » comme une des
+        siennes (relevée sur la télé une fois partie, pilotée tout droit sur la télé) ; `GET /v1/cast` ne la redonne pas. À l'inverse, quand le PC lance une vidéo sur cette télé, il prévient
         par `cast_changed` : un `since` nouveau sur la télé du téléphone veut dire que le PC l'a reprise, le téléphone lâche.
         Seulement si `features` contient `cast_announce`.
       requestBody:

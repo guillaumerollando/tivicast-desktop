@@ -234,7 +234,6 @@
  "nowPlaying.paused": "หยุดชั่วคราว",
  "nowPlaying.failed": "เล่นไม่ได้",
  "nowPlaying.onPc": "เล่นบนคอมพิวเตอร์นี้",
- "nowPlaying.fromPhone": "{0} กำลังแคสต์ไปที่ {1}",
  "nowPlaying.keys": "Space: เล่นหรือหยุดชั่วคราว · ← →: 10 วินาที · Esc: ปิด",
  "photos.slideshow": "สไลด์โชว์",
  "photos.stop": "หยุดสไลด์โชว์",

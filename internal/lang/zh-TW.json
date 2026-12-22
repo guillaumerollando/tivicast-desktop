@@ -234,7 +234,6 @@
  "nowPlaying.paused": "已暫停",
  "nowPlaying.failed": "無法播放",
  "nowPlaying.onPc": "在這台電腦上播放",
- "nowPlaying.fromPhone": "{0} 正在投放到 {1}",
  "nowPlaying.keys": "空白鍵：播放或暫停 · ← →：10 秒 · Esc：關閉",
  "photos.slideshow": "投影片",
  "photos.stop": "停止投影片",

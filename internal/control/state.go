@@ -75,7 +75,6 @@ type State struct {
 	Searching bool          `json:"tvSearching"`
 	TV        string        `json:"tv"`       // télé choisie ; vide : ce PC
 	Cast      *tv.Now       `json:"cast"`     // ce qui passe sur la télé
-	Away      *tv.Away      `json:"away"`     // ce qu'un téléphone relié y passe, quand ce n'est pas ce PC
 	CastMore  *castMore     `json:"castMore"` // ce que l'écran « En cours » en propose (sous-titres, langue, passages)
 	Titles    string        `json:"titles"`   // change quand des affiches sont arrivées
 	Posters   bool          `json:"posters"`  // affiches et résumés demandés à TMDB
@@ -144,9 +143,6 @@ func (s *Server) state() State {
 	st.TVs, st.Searching = s.tv.List(c.TV.ID)
 	st.Profiles = s.profilesState()
 	st.CastMore = s.castMore(st.Cast)
-	if st.Cast == nil {
-		st.Away = s.tv.Away()
-	}
 	if st.Cast != nil { // l'adresse d'un abonnement contient un mot de passe : la fenêtre n'en a pas besoin
 		now := *st.Cast
 		now.Poster = ""

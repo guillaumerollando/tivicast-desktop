@@ -237,7 +237,6 @@
  "nowPlaying.paused": "En pause",
  "nowPlaying.failed": "Lecture impossible",
  "nowPlaying.onPc": "Lire sur cet ordinateur",
- "nowPlaying.fromPhone": "{0} diffuse sur {1}",
  "nowPlaying.keys": "Espace : lecture ou pause · ← → : 10 secondes · Échap : fermer",
  "photos.slideshow": "Diaporama",
  "photos.stop": "Arrêter le diaporama",

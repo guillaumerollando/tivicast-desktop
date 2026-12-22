@@ -243,7 +243,6 @@
  "nowPlaying.paused": "Wstrzymano",
  "nowPlaying.failed": "Nie można odtworzyć",
  "nowPlaying.onPc": "Odtwórz na tym komputerze",
- "nowPlaying.fromPhone": "{0} przesyła na {1}",
  "nowPlaying.keys": "Spacja: odtwórz lub wstrzymaj · ← →: 10 sekund · Esc: zamknij",
  "photos.slideshow": "Pokaz slajdów",
  "photos.stop": "Zatrzymaj pokaz slajdów",

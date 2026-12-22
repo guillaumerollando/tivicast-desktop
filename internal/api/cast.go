@@ -39,7 +39,7 @@ func (s *Server) castNow() castReply {
 	if s.TV != nil {
 		n = s.TV.Now()
 	}
-	if n == nil {
+	if n == nil || n.From != "" { // la lecture d'un téléphone n'est pas à lui montrer comme celle de ce PC
 		return castReply{Volume: -1}
 	}
 	out := castReply{Playing: true, Title: n.Title, Poster: publicImage(n.Poster), State: n.State, Pos: n.Pos, Dur: n.Dur, At: n.At, Since: n.Since,
@@ -51,8 +51,8 @@ func (s *Server) castNow() castReply {
 }
 
 // castAnnounce : le téléphone dit ce qu'il passe sur une télé (playing faux : plus rien), dès qu'il commence à l'envoyer
-// puis à chaque changement. Sur la télé où passait la vidéo de ce PC, ce PC la lâche ; l'écran « En cours » montre la
-// lecture du téléphone. Même forme que GET /v1/cast.
+// puis à chaque changement. Sur la télé où passait la vidéo de ce PC, ce PC la lâche ; son écran « En cours » montre la
+// lecture du téléphone comme une des siennes. Même forme que GET /v1/cast.
 func (s *Server) castAnnounce(w http.ResponseWriter, r *http.Request, d config.Device) error {
 	var q struct {
 		Playing bool    `json:"playing"`

@@ -155,8 +155,7 @@ func (m *Manager) watch() {
 			return
 		}
 		// Pendant une lecture, la télé est suivie par ailleurs (comme le téléphone, qui ne revoit rien pendant ce temps).
-		// Un téléphone relié y passe quelque chose (elsewhere.go) : il la suit, ce PC ne l'interroge pas en plus.
-		busy := m.searching || m.now != nil && m.now.Error == "" || len(m.away) > 0
+		busy := m.searching || m.now != nil && m.now.Error == ""
 		m.mu.Unlock()
 		if !busy {
 			m.scan(false, false)

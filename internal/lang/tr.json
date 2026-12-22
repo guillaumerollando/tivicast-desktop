@@ -237,7 +237,6 @@
  "nowPlaying.paused": "Duraklatıldı",
  "nowPlaying.failed": "Oynatılamıyor",
  "nowPlaying.onPc": "Bu bilgisayarda oynat",
- "nowPlaying.fromPhone": "{0}, {1} cihazına yayın yapıyor",
  "nowPlaying.keys": "Boşluk: oynat veya duraklat · ← →: 10 saniye · Esc: kapat",
  "photos.slideshow": "Slayt gösterisi",
  "photos.stop": "Slayt gösterisini durdur",
