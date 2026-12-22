@@ -9,9 +9,11 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
+	"github.com/rollandostudio/tivicast-desktop/internal/history"
 	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/lang"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
@@ -26,6 +28,7 @@ type WebVideo struct {
 	URL, Page, Title, Image string
 	HLS, Here               bool // Here : sur ce PC même si une télé est choisie
 	Headers                 map[string]string
+	Meta                    PageMeta // ce que la page dit de la série et de ses épisodes
 }
 
 // Favorite : un site gardé dans les favoris du navigateur (internal/home : en commun avec les téléphones).
@@ -137,6 +140,10 @@ func (s *Server) watchWeb(ctx context.Context, q WebVideo) (watched, error) {
 		title = path.Base(u.Path)
 	}
 	e := s.Engine
+	show := webSeries(key, title, q.Meta)
+	if show.Title != "" {
+		title = show.Title
+	}
 	start := e.History.Get(key).Resume()
 	s.mu.Lock()
 	s.names[key] = [2]string{title, poster}
@@ -175,11 +182,59 @@ func (s *Server) watchWeb(ctx context.Context, q WebVideo) (watched, error) {
 			}
 			m.Mime, m.Path = tv.FileMime(q.URL, ""), e.Streams.Open(q.URL, headers, false, name)
 		}
-		return watched{TV: t.Name}, s.cast(ctx, t.ID, m)
+		if err := s.cast(ctx, t.ID, m); err != nil {
+			return watched{}, err
+		}
+		s.startedWeb(key, title, poster, show)
+		return watched{TV: t.Name}, nil
 	}
 	play := system.Play{Start: start, Progress: func(pos, dur float64) { s.progress(key, pos, dur, false) }}
 	name, err := s.openStream(e.Config.Get().Player, q.URL, headers, play)
+	if err == nil {
+		s.startedWeb(key, title, poster, show)
+	}
 	return watched{Player: name}, playerError(err)
+}
+
+// startedWeb : la vidéo d'une page est partie (télé ou lecteur du PC). Elle entre dans « Reprendre », comme sur le
+// téléphone ; la position viendra de la télé (ou du lecteur, s'il la dit). Épisode N d'une série : les épisodes d'avant
+// que la page montre sont marqués vus (règle de Guillaume), sa liste d'épisodes est gardée pour y revenir.
+func (s *Server) startedWeb(key, title, poster string, show webShow) {
+	h := s.Engine.History
+	old := h.Get(key)
+	e := old
+	e.Key, e.Web, e.Started, e.Title = key, true, true, title
+	if poster != "" {
+		e.Poster = poster
+	}
+	if show.Series != "" {
+		e.Series, e.Season, e.Episode = show.Series, show.Season, show.Episode
+	}
+	if old.Finished() { // revue : elle repart du début
+		e.Pos, e.Done = 0, false
+	}
+	if id := history.SeriesID(key, show.Series); id != "" {
+		h.SetEpisodes(id, show.Eps)
+		at := time.Now().UnixMilli() - 1000
+		var seen []history.Entry
+		for _, x := range h.Episodes(id) {
+			if x.URL == key || !(x.Season < show.Season || x.Season == show.Season && x.Episode < show.Episode) {
+				continue
+			}
+			p := h.Get(x.URL)
+			if p.Done {
+				continue
+			}
+			p.Key, p.Web, p.Done, p.At = x.URL, true, true, at-int64(len(seen))
+			p.Series, p.Season, p.Episode = show.Series, x.Season, x.Episode
+			if p.Title == "" {
+				p.Title = x.Title
+			}
+			seen = append(seen, p)
+		}
+		h.SetAt(seen)
+	}
+	s.Engine.Watched(e)
 }
 
 // webAddress rend une adresse web lisible, ou rien : pas de fichier local, ni ce PC lui-même (un site pourrait sinon

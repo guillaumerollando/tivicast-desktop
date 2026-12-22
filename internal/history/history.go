@@ -32,6 +32,14 @@ type Entry struct {
 	// Title et Poster : de quoi la montrer sans connaître la source.
 	Title  string `json:"title,omitempty"`
 	Poster string `json:"poster,omitempty"`
+	// Vidéo d'un site, lancée depuis le navigateur : Key est l'adresse de sa page, celle qu'on rouvre pour reprendre.
+	// Series, Season, Episode : la série et l'épisode, quand la page les dit (Season 0 : saison inconnue). Started : lancée,
+	// donc dans « Reprendre » même sans position connue (lecteur du PC qui ne la dit pas) ; « Retirer » l'efface.
+	Web     bool   `json:"web,omitempty"`
+	Series  string `json:"series,omitempty"`
+	Season  int    `json:"season,omitempty"`
+	Episode int    `json:"ep,omitempty"`
+	Started bool   `json:"started,omitempty"`
 }
 
 const (
@@ -77,6 +85,7 @@ type Store struct {
 	books map[string]*book
 	here  string // profil choisi sur ce PC
 	rev   int64
+	shows map[string]showList // épisodes des séries des sites (episodes.go), lus au premier besoin
 }
 
 // Open lit l'historique gardé dans dir. Le profil choisi est celui de départ jusqu'à Use.
@@ -199,12 +208,32 @@ func (s *Store) put(b *book, e Entry) {
 	if e.Title == "" {
 		e.Title, e.Poster = old.Title, old.Poster
 	}
+	if old.Web { // relevé de position (télé, lecteur, téléphone) : la page reste ce qu'elle était
+		if e.Series == "" && e.Episode == 0 {
+			e.Series, e.Season, e.Episode = old.Series, old.Season, old.Episode
+		}
+		if !e.Web {
+			e.Web, e.Started = true, e.Started || old.Started
+		}
+	}
 	b.all[e.Key] = e
 	s.rev++
 	if b.save == nil {
 		b.save = time.AfterFunc(delay, func() { s.flush(b) })
 	} else {
 		b.save.Reset(delay)
+	}
+}
+
+// SetAt note des relevés datés par l'appelant (épisodes d'avant marqués vus, un peu plus anciens que celui qu'on lance).
+func (s *Store) SetAt(list []Entry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := s.book(s.here)
+	for _, e := range list {
+		if e.Key != "" {
+			s.put(b, e)
+		}
 	}
 }
 
@@ -227,8 +256,17 @@ func (s *Store) MergeFor(profile string, list []Entry) (newer []Entry, changed b
 		if len(e.Title) > maxText {
 			e.Title = ""
 		}
+		if len(e.Series) > maxText || e.Season < 0 || e.Season > 9999 || e.Episode < 0 || e.Episode > 9999 {
+			e.Series, e.Season, e.Episode = "", 0, 0
+		}
 		theirs[e.Key] = e.At
-		if old, ok := b.all[e.Key]; !ok || e.At > old.At {
+		old, ok := b.all[e.Key]
+		if e.Web && !ok {
+			e.Started = true // regardée sur le téléphone : à reprendre ici aussi
+		} else {
+			e.Started = old.Started // « Retirer » reste l'affaire de ce PC
+		}
+		if !ok || e.At > old.At {
 			s.put(b, e)
 			changed = true
 		}

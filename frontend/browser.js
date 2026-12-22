@@ -161,7 +161,7 @@ function holdShow() {
   updateBrowser();
 }
 // armAuto : attend une vidéo repérée ; background : épisode suivant ouvert d'ici, la page d'avant ne compte pas.
-function armAuto(ms, manual, from = "") {
+function armAuto(ms, manual, from = "", here = undefined) {
   const a = W.auto = { until: Date.now() + ms, seen: 0, manual, from, at: Date.now(), shown: false };
   const tick = () => {
     if (W.auto !== a) return;
@@ -169,7 +169,7 @@ function armAuto(ms, manual, from = "") {
     const best = ready ? webVideos()[0] : null;
     // Une seconde de patience après la première vidéo vue : la liste complète arrive souvent juste après.
     if (best && !a.seen) a.seen = Date.now();
-    if (best && Date.now() - a.seen > 1000) return webPlay(best);
+    if (best && Date.now() - a.seen > 1000) return webPlay(best, here);
     // Épisode suivant : rien après 6 s, on invite à cliquer sur la vidéo, sans arrêter l'attente.
     if (from && !best && !a.shown && Date.now() - a.at > 6000) {
       a.shown = W.tap = true;
@@ -197,6 +197,19 @@ function openNext(e) {
     // Beaucoup de lecteurs ne chargent la vidéo qu'à la lecture : on la lance dans la page (son coupé).
     for (const d of [2000, 3500, 5000, 7000, 10000, 15000, 20000]) setTimeout(() => { if (W.auto && !webVideos().length) webDo("nudge"); }, d);
   }
+}
+
+// webResume : « Reprendre » une vidéo vue dans le navigateur (accueil, fiche d'une série) : sa page se rouvre ici et sa
+// vidéo repart dès qu'elle est repérée, sur la télé choisie ou dans le lecteur du PC (here), comme l'épisode suivant ;
+// introuvable, le bandeau « Où regarder cette vidéo ? » prend le relais.
+function webResume(url, here) {
+  if (!url || kidNow()) return; // profil enfant : sans navigateur
+  closeSheet();
+  const from = W.st.open && pageKey(W.st.url) !== pageKey(url) ? W.st.url : "";
+  W.done.delete(pageKey(url));
+  openBrowser(url);
+  armAuto(25000, false, from, here);
+  for (const d of [2000, 3500, 5000, 7000, 10000, 15000, 20000]) setTimeout(() => { if (W.auto && !webVideos().length) webDo("nudge"); }, d);
 }
 
 // Vidéo lancée mais pas repérée : on le dit, avec une issue (comme le téléphone).

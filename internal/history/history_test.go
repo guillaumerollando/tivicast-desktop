@@ -81,3 +81,31 @@ func TestProfils(t *testing.T) {
 		t.Fatal("historique de départ effacé")
 	}
 }
+
+// Vidéo d'un site : un relevé de position (télé, téléphone) garde la série et l'épisode ; un épisode vu sur le téléphone
+// est à reprendre ici, mais « Retirer » fait sur ce PC n'est pas défait par le téléphone. Listes d'épisodes : complétées.
+func TestPageWeb(t *testing.T) {
+	s := Open(t.TempDir())
+	p := "https://anime.example/frieren/episode-3"
+	s.Set(Entry{Key: p, Web: true, Started: true, Series: "Frieren", Episode: 3, Title: "Frieren – Épisode 3"})
+	s.Set(Entry{Key: p, Pos: 600, Dur: 1440})
+	if e := s.Get(p); !e.Web || !e.Started || e.Series != "Frieren" || e.Episode != 3 || e.Pos != 600 || e.Title == "" {
+		t.Fatalf("%+v", e)
+	}
+	e := s.Get(p)
+	e.Started = false
+	s.Set(e)
+	s.Merge([]Entry{{Key: p, Web: true, Pos: 700, Dur: 1440, At: time.Now().UnixMilli() + 1000}, {Key: "https://b.example/e1", Web: true, At: 1}})
+	if e := s.Get(p); e.Started || e.Pos != 700 || e.Series != "Frieren" {
+		t.Fatalf("%+v", e)
+	}
+	if e := s.Get("https://b.example/e1"); !e.Started {
+		t.Fatalf("%+v", e)
+	}
+	id := SeriesID(p, " Frieren ")
+	s.SetEpisodes(id, []WebEp{{URL: p, Episode: 3}, {URL: "https://anime.example/frieren/episode-4", Episode: 4}})
+	s.SetEpisodes(id, []WebEp{{URL: "https://anime.example/frieren/episode-1", Episode: 1}})
+	if l := Open(s.dir).Episodes(id); id != "anime.example|frieren" || len(l) != 3 || l[0].Episode != 1 {
+		t.Fatal(id, l)
+	}
+}

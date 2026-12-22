@@ -181,6 +181,51 @@
     try { return img && img.content ? new URL(img.content, location.href).href : ""; } catch (e) { return ""; }
   }
 
+  // Ce que la page dit de sa série, pour « Reprendre » : son titre (og:title), les vidéos qu'elle déclare (JSON-LD
+  // TVEpisode, partOfSeries…), ses liens vers son propre site (les autres épisodes) et les liens « épisode suivant » ou
+  // « précédent ». Le programme en tire la série et l'épisode (internal/control/webseries.go).
+  var NEXT = /((é|e)pisode|ep\.?)\s*(suivant|next)|next\s*(episode|ep)|prochain\s*(é|e)pisode|^\s*(suivant|next)\s*[›»>→]?\s*$/i;
+  var PREV = /((é|e)pisode|ep\.?)\s*(pr(é|e)c(é|e)dent|previous|prev)|previous\s*(episode|ep)|^\s*[‹«<←]?\s*(pr(é|e)c(é|e)dent|previous|prev)\s*$/i;
+  function pageMeta() {
+    var og = document.querySelector('meta[property="og:title"]'), ld = [], links = [], seen = {}, next = "", prev = "";
+    var str = function (v) { return typeof v === "string" ? v.slice(0, 300) : ""; };
+    var int = function (v) { var n = parseInt(v, 10); return n > 0 && n < 10000 ? n : 0; };
+    function walk(o, d) {
+      if (!o || typeof o !== "object" || d > 5 || ld.length >= 5) return;
+      if (Array.isArray(o)) { for (var i = 0; i < o.length && i < 30; i++) walk(o[i], d + 1); return; }
+      if (o["@graph"]) walk(o["@graph"], d + 1);
+      var t = [].concat(o["@type"] || []).join(" ");
+      if (!/Episode|VideoObject|Movie|Clip/.test(t)) return;
+      var sea = o.partOfSeason && typeof o.partOfSeason === "object" ? o.partOfSeason : {};
+      var ser = o.partOfSeries && typeof o.partOfSeries === "object" ? o.partOfSeries : sea.partOfSeries && typeof sea.partOfSeries === "object" ? sea.partOfSeries : {};
+      ld.push({ Name: str(o.name), Series: str(ser.name), Season: int(sea.seasonNumber), Episode: int(o.episodeNumber) });
+    }
+    document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+      var t = s.textContent || "";
+      if (t.length < 300000) try { walk(JSON.parse(t), 0); } catch (e) {}
+    });
+    var rel = document.querySelector('a[rel~="next"][href],link[rel~="next"][href]');
+    if (rel) next = rel.href;
+    rel = document.querySelector('a[rel~="prev"][href],link[rel~="prev"][href]');
+    if (rel) prev = rel.href;
+    var as = document.querySelectorAll("a[href]");
+    for (var i = 0; i < as.length && i < 3000; i++) {
+      var a = as[i], h = a.href;
+      if (h.indexOf("http") !== 0 || a.host !== location.host) continue;
+      h = h.split("#")[0];
+      var label = ((a.getAttribute("aria-label") || "") + " " + (a.title || "")).trim();
+      var text = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (text.length < 60 || label) {
+        if (!next && (NEXT.test(text) || NEXT.test(label))) next = h;
+        if (!prev && (PREV.test(text) || PREV.test(label))) prev = h;
+      }
+      if (seen[h] || !/\d/.test(a.pathname + a.search) || links.length >= 250) continue;
+      seen[h] = 1;
+      links.push({ URL: h, Text: (text || label).slice(0, 80) });
+    }
+    return { OG: og && og.content ? og.content.slice(0, 300) : "", LD: ld, Links: links, Next: next, Prev: prev };
+  }
+
   var info = "";
   function scan() {
     if (!document.documentElement) return;
@@ -192,8 +237,8 @@
       .forEach(function (m) { if (m.content) candidate(m.content); });
     if (!TOP) return;
     if (Date.now() - started > 3000) arte();
-    var i = JSON.stringify([siteIcon(), pageImage()]);
-    if (i !== info) { info = i; send({ do: "page", icon: siteIcon(), image: pageImage() }); }
+    var meta = pageMeta(), i = JSON.stringify([siteIcon(), pageImage(), meta]);
+    if (i !== info) { info = i; send({ do: "page", icon: siteIcon(), image: pageImage(), meta: meta }); }
   }
   ["play", "loadedmetadata", "durationchange"].forEach(function (n) {
     document.addEventListener(n, function (e) {

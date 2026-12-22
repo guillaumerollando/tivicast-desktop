@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -249,6 +250,57 @@ type shownEntry struct {
 	Title  string  `json:"title,omitempty"`
 	Poster bool    `json:"poster,omitempty"`
 	Orphan bool    `json:"orphan,omitempty"`
+	// Vidéo d'un site (navigateur) : sa page, sa série (SID : site et nom), son épisode ; Started : lancée, à reprendre ;
+	// Next : l'épisode suivant, une fois celui-ci fini.
+	Web     bool     `json:"web,omitempty"`
+	Page    string   `json:"page,omitempty"`
+	Series  string   `json:"series,omitempty"`
+	SID     string   `json:"sid,omitempty"`
+	Season  int      `json:"season,omitempty"`
+	Episode int      `json:"ep,omitempty"`
+	Started bool     `json:"started,omitempty"`
+	Next    *webItem `json:"next,omitempty"`
+}
+
+// webItem : un épisode d'une série d'un site, pour la fenêtre.
+type webItem struct {
+	ID      string `json:"id"`
+	URL     string `json:"url"`
+	Title   string `json:"title,omitempty"`
+	Season  int    `json:"season,omitempty"`
+	Episode int    `json:"ep"`
+}
+
+// webID : l'identifiant, pour la fenêtre, d'une page vue dans le navigateur.
+func webID(page string) string { return "w" + online.Hash(page) }
+
+// webKeyOf retrouve la page d'un identifiant webID : dans l'historique, sinon dans les listes d'épisodes.
+func (s *Server) webKeyOf(id string) (history.Entry, bool) {
+	h := s.Engine.History
+	for _, x := range h.All() {
+		if x.Web && webID(x.Key) == id {
+			return x, true
+		}
+	}
+	for sid, eps := range h.AllEpisodes() {
+		for _, e := range eps {
+			if webID(e.URL) == id {
+				return history.Entry{Key: e.URL, Web: true, Title: e.Title, Season: e.Season, Episode: e.Episode, Series: s.seriesName(sid)}, true
+			}
+		}
+	}
+	return history.Entry{}, false
+}
+
+// seriesName : le nom d'une série tel que l'historique l'écrit (l'identifiant le met en minuscules).
+func (s *Server) seriesName(sid string) string {
+	for _, x := range s.Engine.History.All() {
+		if x.Web && history.SeriesID(x.Key, x.Series) == sid {
+			return x.Series
+		}
+	}
+	_, name, _ := strings.Cut(sid, "|")
+	return name
 }
 
 func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
@@ -281,6 +333,13 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 	})
 	mux.HandleFunc("GET /api/history", func(w http.ResponseWriter, _ *http.Request) {
 		out := []shownEntry{}
+		var lists map[string][]history.WebEp
+		eps := func(sid string) []history.WebEp {
+			if lists == nil {
+				lists = e.History.AllEpisodes()
+			}
+			return lists[sid]
+		}
 		for _, h := range e.History.All() {
 			x := shownEntry{Pos: h.Pos, Dur: h.Dur, Done: h.Finished(), Resume: h.Resume(), At: h.At, Title: h.Title, Poster: h.Poster != ""}
 			if id, ok := strings.CutPrefix(h.Key, pcKey); ok {
@@ -289,6 +348,14 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 				x.ID = id
 			} else if h.Title != "" && e.Online.Owned(h.Key) {
 				x.ID, x.Orphan = orphan(h), true
+			} else if h.Web && webAddress(h.Key) != nil {
+				x.ID, x.Web, x.Page, x.Series, x.Season, x.Episode, x.Started = webID(h.Key), true, h.Key, h.Series, h.Season, h.Episode, h.Started
+				x.SID = history.SeriesID(h.Key, h.Series)
+				if x.SID != "" && x.Done {
+					if n, ok := webNext(h, eps(x.SID)); ok {
+						x.Next = &webItem{ID: webID(n.URL), URL: n.URL, Title: n.Title, Season: n.Season, Episode: n.Episode}
+					}
+				}
 			} else {
 				continue
 			}
@@ -296,13 +363,42 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		}
 		answer(w, out)
 	})
+	// Les épisodes d'une série vue dans le navigateur : ceux que ses pages ont montrés, et ceux déjà lancés.
+	mux.HandleFunc("GET /api/browser/episodes", func(w http.ResponseWriter, r *http.Request) {
+		sid := r.URL.Query().Get("sid")
+		by := map[string]webItem{}
+		for _, x := range e.History.Episodes(sid) {
+			by[x.URL] = webItem{ID: webID(x.URL), URL: x.URL, Title: x.Title, Season: x.Season, Episode: x.Episode}
+		}
+		for _, h := range e.History.All() {
+			if _, ok := by[h.Key]; !ok && h.Web && h.Episode > 0 && sid != "" && history.SeriesID(h.Key, h.Series) == sid {
+				by[h.Key] = webItem{ID: webID(h.Key), URL: h.Key, Title: h.Title, Season: h.Season, Episode: h.Episode}
+			}
+		}
+		out := make([]webItem, 0, len(by))
+		for _, x := range by {
+			out = append(out, x)
+		}
+		sort.Slice(out, func(i, j int) bool {
+			a, b := out[i], out[j]
+			return a.Season < b.Season || a.Season == b.Season && (a.Episode < b.Episode || a.Episode == b.Episode && a.URL < b.URL)
+		})
+		answer(w, out)
+	})
 	do("POST /api/seen", func(r *http.Request) error {
 		var q struct {
-			IDs  []string
-			Done bool
+			IDs    []string
+			Done   bool
+			Forget bool // vidéo d'un site : « Retirer de Reprendre »
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.IDs) > 2000 {
 			return apierr.BadRequest
+		}
+		webOf := func(id string) (history.Entry, bool) {
+			if !strings.HasPrefix(id, "w") {
+				return history.Entry{}, false
+			}
+			return s.webKeyOf(id)
 		}
 		for _, id := range q.IDs {
 			key := ""
@@ -310,6 +406,20 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 				key = pcKey + it.ID
 			} else if src, ok := e.Online.Source(r.Context(), id); ok {
 				key = src.Key
+			} else if w, ok := webOf(id); ok {
+				h := e.History.Get(w.Key)
+				if !h.Web { // épisode de la liste, pas encore lancé
+					h = w
+				}
+				h.Key, h.Done = w.Key, q.Done && !q.Forget
+				if !h.Done {
+					h.Pos = 0
+				}
+				if q.Forget {
+					h.Started = false
+				}
+				e.Watched(h)
+				continue
 			} else {
 				for _, h := range e.History.All() {
 					if orphan(h) == id {
@@ -390,9 +500,9 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 	}
 	mux.HandleFunc("GET /api/online/{id}/poster", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
-		if strings.HasPrefix(id, "h") {
+		if strings.HasPrefix(id, "h") || strings.HasPrefix(id, "w") {
 			for _, h := range e.History.All() {
-				if orphan(h) == id {
+				if orphan(h) == id || h.Web && webID(h.Key) == id {
 					file, err := e.Online.Cover(r.Context(), h.Poster)
 					image(w, r, file, err)
 					return

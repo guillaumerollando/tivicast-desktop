@@ -82,6 +82,22 @@ func clip(t string, n int) string {
 	return t
 }
 
+// pageMeta : ce que la page dit de sa série, borné (le programme qui partage revérifie chaque adresse).
+func pageMeta(m control.PageMeta) control.PageMeta {
+	out := control.PageMeta{OG: clip(m.OG, 300), Next: webOrEmpty(m.Next), Prev: webOrEmpty(m.Prev)}
+	for _, v := range m.LD {
+		if len(out.LD) < 5 {
+			out.LD = append(out.LD, control.LDVideo{Name: clip(v.Name, 300), Series: clip(v.Series, 300), Season: v.Season, Episode: v.Episode})
+		}
+	}
+	for _, l := range m.Links {
+		if len(out.Links) < 400 && webAddress(l.URL) {
+			out.Links = append(out.Links, control.PageLink{URL: l.URL, Text: clip(l.Text, 200)})
+		}
+	}
+	return out
+}
+
 func webOrEmpty(u string) string {
 	if webAddress(u) {
 		return u
@@ -132,6 +148,7 @@ type pane struct {
 	mu         sync.Mutex
 	st         webState
 	cookie, ua string
+	meta       control.PageMeta // ce que la page dit de sa série (sniff.js)
 	page       string // adresse sans ancre : une autre page oublie les vidéos de la précédente
 	shown      string // adresse de la vue à la dernière lecture
 	at         rect
@@ -184,6 +201,7 @@ func (p *pane) refresh() {
 func (p *pane) forget() {
 	p.st.Found, p.st.DRM, p.st.Icon, p.st.Image = nil, false, "", ""
 	p.cookie = ""
+	p.meta = control.PageMeta{}
 	p.e.run("window.__tivicast&&__tivicast.reset()")
 }
 
@@ -254,6 +272,7 @@ func (p *pane) message(msg string) {
 	var q struct {
 		Do, What, Icon, Image, Cookie, UA, URL string
 		Found                                  []webFound
+		Meta                                   control.PageMeta
 	}
 	if json.Unmarshal([]byte(msg), &q) != nil {
 		return
@@ -271,6 +290,7 @@ func (p *pane) message(msg string) {
 		p.st.Found, p.cookie, p.ua = list, clip(q.Cookie, 8<<10), clip(q.UA, 400)
 	case "page":
 		p.st.Icon, p.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
+		p.meta = pageMeta(q.Meta)
 	case "played":
 		// Seulement pour la page affichée : un clic dans la page qu'on vient de quitter ne compte pas.
 		if page, _, _ := strings.Cut(q.URL, "#"); page != "" && page == strings.SplitN(p.st.URL, "#", 2)[0] {
@@ -459,7 +479,7 @@ func paneRoutes(mux *http.ServeMux, get func() *pane) {
 		var v control.WebVideo
 		if f != nil {
 			v = control.WebVideo{URL: f.URL, Page: p.st.URL, Title: p.st.Title, Image: p.st.Image, HLS: f.HLS, Here: q.Here,
-				Headers: headers(f.URL, p.st.URL, p.ua, p.cookie)}
+				Headers: headers(f.URL, p.st.URL, p.ua, p.cookie), Meta: p.meta}
 		}
 		p.mu.Unlock()
 		if f == nil {

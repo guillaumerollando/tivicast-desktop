@@ -9,6 +9,7 @@ const L = {
   query: "", kind: "", sort: "added", genre: "", source: null, others: false, movies: [], shows: [], videos: [], byItem: new Map(), dirty: true,
   online: "", titles: [], files: [], remoteFolders: [], loading: false, histKey: "", hist: new Map(), histList: [],
   list: [], place: null, shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
+  web: new Map(), webEps: new Map(), // vidéos vues dans le navigateur (buildWeb), épisodes des séries par sid
 };
 const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
 const ROW = 20;   // au-delà, « Tout voir »
@@ -193,7 +194,47 @@ function build() {
     if (t.type === "movie") same.set(name + "|" + year, t);
     L.byItem.set(o.id, t);
   }
+  buildWeb();
   for (const list of [L.movies, L.shows, L.videos]) for (const t of list) progress(t);
+}
+
+// buildWeb : les vidéos vues dans le navigateur, une carte par page, une série par site et nom (comme le téléphone).
+// Ses épisodes : ceux déjà lancés, le suivant une fois l'un fini, et ceux que ses pages montrent (fiche ouverte).
+function buildWeb() {
+  L.web = new Map();
+  if (kidNow()) return; // profil enfant : sans navigateur, comme le téléphone
+  const add = (t, it) => { if (!t.items.some(x => x.id === it.id)) { t.items.push(it); L.byItem.set(it.id, t); } };
+  for (const h of L.histList) {
+    if (!h.web) continue;
+    const key = h.sid ? "w:" + h.sid : h.id;
+    let t = L.web.get(key);
+    if (!t) L.web.set(key, t = { key, type: h.sid ? "show" : "video", web: true, sid: h.sid || "", title: h.series || h.title || hostOf(h.page), items: [], keys: new Set(),
+      date: h.at, search: "", source: "web", cats: [], genres: [], rating: 0, off: false, meta: null, poster: h.poster ? `/api/online/${h.id}/poster` : "" });
+    if (!t.poster && h.poster) t.poster = `/api/online/${h.id}/poster`;
+    add(t, { id: h.id, web: h.page, name: h.title || "", guess: { season: h.season || 0, episode: h.ep || 0 } });
+    if (h.next) add(t, { id: h.next.id, web: h.next.url, name: h.next.title || "", guess: { season: h.next.season || 0, episode: h.next.ep } });
+  }
+  for (const t of L.web.values()) {
+    for (const e of t.sid && L.webEps.get(t.sid) || []) add(t, { id: e.id, web: e.url, name: e.title || "", guess: { season: e.season || 0, episode: e.ep } });
+    if (t.type === "show") t.items.sort((a, b) => a.guess.season - b.guess.season || a.guess.episode - b.guess.episode);
+    progress(t);
+  }
+}
+
+// webDetail : la fiche d'une série vue dans le navigateur ; ses épisodes sont demandés à son ouverture.
+async function webDetail(t) {
+  if (!t.sid) return {};
+  try {
+    const r = await fetch("/api/browser/episodes?sid=" + encodeURIComponent(t.sid));
+    if (r.ok) {
+      L.webEps.set(t.sid, await r.json());
+      L.dirty = true;
+      build();
+      const now = L.web.get(t.key);
+      if (now) Object.assign(t, now); // la fiche ouverte montre la liste
+    }
+  } catch {}
+  return {};
 }
 
 // progress : où l'on en est d'un titre. next : ce que « Lire » lance ; pour une série, le premier épisode pas encore vu.
@@ -308,6 +349,11 @@ function going() {
   for (const h of L.histList) {
     if (cards.length >= 30) break;
     const t = L.byItem.get(h.id) || h.id.includes(".") && L.byItem.get(h.id.split(".")[0]);
+    if (t && t.web && t.items.length && !h.done && h.started && !seen.has(t.key)) { // lancée depuis le navigateur, position inconnue ou pas
+      seen.add(t.key);
+      cards.push(goingCard(t, t.items.find(i => i.id === h.id)));
+      continue;
+    }
     if (!t) {
       if (h.orphan && h.resume) cards.push(goingCard({ key: h.id, type: "video", title: h.title, items: [], meta: null, online: h }, { id: h.id }));
       continue;
@@ -328,8 +374,9 @@ function goingCard(t, it) {
   else if (it.path && !it.remote) still();
   else if (t.meta && t.meta.poster) box.append(picture(art("w342", t.meta.poster)));
   else if (t.online && t.online.poster) box.append(picture(`/api/online/${t.online.id}/poster`));
+  else if (t.poster) box.append(picture(t.poster));
   box.append(el("span", { class: "over" }, icon(ICONS.play)), bar(part(it)));
-  const sub = t.type === "show" && it.guess ? T.ep(it.guess.season, it.guess.episode) : T.continue;
+  const sub = t.type === "show" && it.guess ? t.web && !it.guess.season ? T.episode(it.guess.episode) : T.ep(it.guess.season, it.guess.episode) : T.continue;
   const node = el("button", { class: "tile wide", type: "button", title: t.title, onclick: () => watchFile(t, it) }, box,
     el("span", { class: "tile-name one" }, t.title), sub ? el("span", { class: "small soft" }, sub) : null);
   node.setAttribute("aria-label", `${T.continue} : ${t.title} ${sub}`);
@@ -342,7 +389,7 @@ function resumeActions(t, it) {
   const ids = show && t.items.length ? t.items.map(i => i.id) : [it.id];
   return [...videoActions(t, it), "-",
     [T.markSeen, () => markSeen([it.id], true)],
-    show ? [T.menu.seriesDone, () => markSeen(ids, true)] : [T.menu.resumeRemove, () => markSeen([it.id], false)],
+    show ? [T.menu.seriesDone, () => markSeen(ids, true)] : [T.menu.resumeRemove, () => t.web ? send("POST", "/api/seen", { ids: [it.id], forget: true }) : markSeen([it.id], false)],
     "-", known && !(t.online && t.online.orphan) && t.key !== it.id ? [T.more, () => openSheet(t)] : null,
     revealAction(it)];
 }
@@ -350,7 +397,7 @@ function resumeActions(t, it) {
 // videoActions : lire (sur la télé ou sur ce PC), et depuis le début si elle est commencée.
 function videoActions(t, it) {
   if (!it || t.off || it.off) return [];
-  return [...playActions(here => watchFile(t, it, false, here)), resumeOf(it) ? [T.restart, () => watchFile(t, it, true)] : null];
+  return [...playActions(here => watchFile(t, it, false, here)), resumeOf(it) && !t.web ? [T.restart, () => watchFile(t, it, true)] : null];
 }
 const revealAction = it => it && it.path && !it.remote ? [T.showFile, () => send("POST", "/api/reveal", { id: it.id })] : null;
 
@@ -529,6 +576,7 @@ function fill() {
 
 const kindOf = t => t.type === "show" ? "tv" : "movie";
 async function detail(t) {
+  if (t.web) return webDetail(t);
   if (!t.meta && !t.online) return null;
   try {
     const r = await fetch(t.online && (!t.meta || t.type === "show") ? `/api/online/${t.online.id}` : `/api/titles/${kindOf(t)}/${t.meta.id}`);
@@ -586,6 +634,7 @@ function hero(t) {
 
 // watchFile lit une vidéo (restart : depuis le début ; here : sur ce PC même si une télé est choisie).
 async function watchFile(t, it, restart, here) {
+  if (t.web) return webResume(it.web, here); // vidéo d'un site : sa page se rouvre et la vidéo repart (browser.js)
   const title = t.type === "show" && it.guess ? `${t.title} ${T.ep(it.guess.season, it.guess.episode)}` : t.title;
   toast(T.opening(title));
   const q = [restart && "restart", here && "here"].filter(Boolean).join("&");
@@ -619,12 +668,13 @@ async function openWith(t, it, unsure, again) {
 const getVlc = () => send("POST", "/api/open/vlc");
 
 function playButton(t, it) {
-  const at = resumeOf(it), g = t.type === "show" && it && it.guess;
+  const h = it && L.hist.get(it.id), at = resumeOf(it) || t.web && h && h.started && !h.done;
+  const g = t.type === "show" && it && it.guess && (!t.web || it.guess.season) && it.guess;
   // « Reprendre » tout court, sans minute ni épisode (consigne de Guillaume) ; sinon « Lire S1 E3 », « Lire ».
   return el("button", { class: "main play", type: "button", disabled: t.off || !it, onclick: () => watchFile(t, it) }, icon(S.tv ? CAST : ICONS.play),
     at ? T.resume : g ? T.playEp(g.season, g.episode) : T.play);
 }
-const restartButton = (t, it) => resumeOf(it) && !t.off ? button(T.restart, () => watchFile(t, it, true), "glass") : "";
+const restartButton = (t, it) => resumeOf(it) && !t.off && !t.web ? button(T.restart, () => watchFile(t, it, true), "glass") : "";
 
 // seenButton marque un titre vu, ou à revoir.
 function seenButton(t) {
@@ -666,6 +716,7 @@ function openSheet(t) {
   const bg = src => { const i = picture(src, "backdrop"); i.loading = "eager"; node.prepend(i); };
   if (!t.meta && t.items[0] && t.items[0].path && !t.items[0].remote) bg(thumb(t.items[0]));
   else if (t.meta && t.meta.backdrop) bg(art("w1280", t.meta.backdrop));
+  else if (t.poster) bg(t.poster);
 
   let got = null;
   const draw = d => {
@@ -687,7 +738,7 @@ function openSheet(t) {
   draw(null);
   // Vu, repris ailleurs : la fiche ouverte suit.
   mine.again = () => {
-    const now = [...L.movies, ...L.shows, ...L.videos].find(x => x.key === t.key);
+    const now = [...L.movies, ...L.shows, ...L.videos, ...L.web.values()].find(x => x.key === t.key);
     if (!now) return;
     mine.t = t.file ? { ...now, file: t.file } : now;
     const top = node.scrollTop;

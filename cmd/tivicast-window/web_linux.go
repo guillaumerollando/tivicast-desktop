@@ -171,6 +171,7 @@ type siteView struct {
 	mu           sync.Mutex
 	st           webState
 	cookie, ua   string
+	meta       control.PageMeta // ce que la page dit de sa série (sniff.js)
 	page         string // adresse sans ancre : une autre page oublie les vidéos de la précédente
 	shown        string // adresse de la vue à la dernière lecture
 	at           rect
@@ -405,6 +406,7 @@ func (s *siteView) refresh() {
 func (s *siteView) forget() {
 	s.st.Found, s.st.DRM, s.st.Icon, s.st.Image = nil, false, "", ""
 	s.cookie = ""
+	s.meta = control.PageMeta{}
 	wk.eval(s.view, "window.__tivicast&&__tivicast.reset()", -1, world, 0, 0, 0, 0)
 }
 
@@ -441,6 +443,7 @@ func (s *siteView) message(msg string) {
 	var q struct {
 		Do, What, Icon, Image, Cookie, UA, URL string
 		Found                                  []webFound
+		Meta                                   control.PageMeta
 	}
 	if json.Unmarshal([]byte(msg), &q) != nil {
 		return
@@ -458,6 +461,7 @@ func (s *siteView) message(msg string) {
 		s.st.Found, s.cookie, s.ua = list, clip(q.Cookie, 8<<10), clip(q.UA, 400)
 	case "page":
 		s.st.Icon, s.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
+		s.meta = pageMeta(q.Meta)
 	case "played":
 		// Seulement pour la page affichée : un clic dans la page qu'on vient de quitter ne compte pas.
 		if page, _, _ := strings.Cut(q.URL, "#"); page != "" && page == strings.SplitN(s.st.URL, "#", 2)[0] {
@@ -659,7 +663,7 @@ func (b *browser) webRoutes(mux *http.ServeMux) {
 		var v control.WebVideo
 		if f != nil {
 			v = control.WebVideo{URL: f.URL, Page: s.st.URL, Title: s.st.Title, Image: s.st.Image, HLS: f.HLS, Here: q.Here,
-				Headers: headers(f.URL, s.st.URL, s.ua, s.cookie)}
+				Headers: headers(f.URL, s.st.URL, s.ua, s.cookie), Meta: s.meta}
 		}
 		s.mu.Unlock()
 		if f == nil {
