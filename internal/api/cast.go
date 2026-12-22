@@ -22,9 +22,11 @@ type castReply struct {
 	Pos     float64 `json:"pos"`
 	Dur     float64 `json:"dur"`
 	At      int64   `json:"at"`
-	Volume  int     `json:"volume"`
-	Live    bool    `json:"live"`
-	TV      string  `json:"tv,omitempty"`
+	// Since : début de cette lecture (ms) ; avec TV, le téléphone reconnaît la même lecture d'un relevé à l'autre.
+	Since  int64  `json:"since,omitempty"`
+	Volume int    `json:"volume"`
+	Live   bool   `json:"live"`
+	TV     string `json:"tv,omitempty"`
 	// Key : la clé commune de la vidéo (« pc:<identifiant> » fichier de ce PC, « smb:<appareil>/<chemin> » partage), pour que
 	// le téléphone puisse la reprendre lui-même ; jamais une adresse (celle d'un abonnement contient un mot de passe).
 	Key string `json:"key,omitempty"`
@@ -38,7 +40,7 @@ func (s *Server) castNow() castReply {
 	if n == nil {
 		return castReply{Volume: -1}
 	}
-	out := castReply{Playing: true, Title: n.Title, Poster: publicImage(n.Poster), State: n.State, Pos: n.Pos, Dur: n.Dur, At: n.At,
+	out := castReply{Playing: true, Title: n.Title, Poster: publicImage(n.Poster), State: n.State, Pos: n.Pos, Dur: n.Dur, At: n.At, Since: n.Since,
 		Volume: n.Volume, Live: n.Live, Key: sharedKey(n.Key)}
 	if d, ok := s.TV.Find(n.TV); ok {
 		out.TV = d.Name
@@ -101,7 +103,7 @@ func (s *Server) CastChanged() {
 	s.lastCast = n
 	s.mu.Unlock()
 	same := n.Playing == last.Playing && n.Title == last.Title && n.State == last.State && n.Volume == last.Volume &&
-		n.TV == last.TV && math.Abs(n.Dur-last.Dur) < 2
+		n.TV == last.TV && n.Since == last.Since && math.Abs(n.Dur-last.Dur) < 2
 	if same && last.State == tv.Playing {
 		guess := last.Pos + float64(n.At-last.At)/1000
 		same = math.Abs(n.Pos-guess) < 2.5

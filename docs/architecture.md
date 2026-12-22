@@ -100,9 +100,11 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   seulement s'il y a un profil enfant, `affiches/ages.json`) est connu et pas au-dessus, l'inconnu s'il l'a permis ;
   ni abonnements, ni films libres, ni chaînes, ni favoris. Les chaînes récemment regardées restent communes à tous les
   profils adultes du PC.
-- **Télé lancée depuis le PC, pilotée par le téléphone** : `GET /v1/cast` (titre, état, place, volume, nom de la télé ; jamais
+- **Télé lancée depuis le PC, pilotée par le téléphone** : `GET /v1/cast` (titre, état, place, volume, nom de la télé, début `since` de la lecture ; jamais
   l'adresse de la vidéo) et `POST /v1/cast/{toggle|seek|stop|volume}`. L'événement `cast_changed` ne part que si le téléphone ne
   peut pas le deviner (autre vidéo, état, volume, saut) : entre deux, il fait avancer la place lui-même. Marche aussi en pause du partage.
+  Si le téléphone a sa propre lecture (même en pause), il ne la coupe pas : un bandeau « Rejoindre la lecture » propose celle du PC
+  (`tv` + `since` la distinguent : écartée, elle ne revient pas) et part quand elle s'arrête.
 - **Position dans le lecteur** : lue par MPRIS sous Linux, par la page locale de VLC sous Windows ; inconnue sous macOS.
 - **Navigateur** (`cmd/tivicast-window/browser.go`, `browser.js`) : chaque site s'ouvre dans une fenêtre à part, jamais
   dans la page de l'appli. Tout ce que cette fenêtre demande au serveur interne (`wails://`, donc `/api/`) est refusé

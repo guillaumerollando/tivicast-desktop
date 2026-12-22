@@ -144,6 +144,10 @@ func TestEnCours(t *testing.T) {
 		t.Fatal("sous-titres non intégrés au MP4", video[1])
 	}
 	st := get(t, c, "")
+	since := st.Cast.Since // le début de la lecture : le même après les renvois (sous-titres), pour le téléphone relié
+	if since == 0 {
+		t.Fatal("pas de début de lecture")
+	}
 	m := st.CastMore
 	if m == nil || len(m.Voices) != 2 || m.Voices[0].Lang != "fr" || len(m.Subs) != 2 || m.Subs[m.Sub].Lang != "fr" || m.Next == nil || !strings.Contains(m.Next.Title, "E02") {
 		t.Fatalf("écran : %+v", m)
@@ -182,6 +186,9 @@ func TestEnCours(t *testing.T) {
 	}
 	if _, k := fake.last(); k != 4 {
 		t.Fatal("renvois", k)
+	}
+	if st := get(t, c, ""); st.Cast == nil || st.Cast.Since != since {
+		t.Fatal("renvoyée, la même lecture a changé de début", since, st.Cast)
 	}
 	// Un fichier ajouté, et un fichier illisible.
 	added := filepath.Join(t.TempDir(), "Mes sous-titres.vtt")

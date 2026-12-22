@@ -536,6 +536,7 @@ components:
         pos: { type: number, description: Secondes. }
         dur: { type: number, description: Secondes, 0 si inconnue. }
         at: { type: integer, format: int64, description: Heure de `pos` (millisecondes depuis 1970). }
+        since: { type: integer, format: int64, description: "Début de cette lecture (millisecondes depuis 1970), inchangé quand la même vidéo est renvoyée (sous-titres) : avec `tv`, il distingue une lecture d'une autre (bandeau « Rejoindre la lecture » du téléphone, pas reproposé pour la lecture écartée)." }
         volume: { type: integer, description: 0 à 100, -1 si inconnu. }
         live: { type: boolean, description: Une chaîne en direct (pas d'avance). }
         tv: { type: string, description: Nom de la télé. }

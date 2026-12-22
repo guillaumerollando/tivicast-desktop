@@ -95,8 +95,11 @@ type Now struct {
 	Pos    float64 `json:"pos"`
 	Dur    float64 `json:"dur"`
 	At     int64   `json:"at"` // heure de Pos (ms)
-	Volume int     `json:"volume"`
-	Live   bool    `json:"live"`
+	// Since : début de cette lecture (ms), gardé quand la même vidéo est renvoyée ; avec la télé, il distingue une lecture
+	// d'une autre (le téléphone ne repropose pas « Rejoindre la lecture » pour celle qu'on a écartée).
+	Since  int64 `json:"since"`
+	Volume int   `json:"volume"`
+	Live   bool  `json:"live"`
 	// Again : la même vidéo est renvoyée (sous-titres changés, décalés) : l'écran garde ses commandes pendant le chargement.
 	Again bool `json:"again,omitempty"`
 	// Error : pourquoi la lecture a échoué (code des phrases errors.*, comme les messages du téléphone), Detail : ce que la
@@ -343,9 +346,10 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 	}
 	run, cancel := context.WithCancel(context.Background())
 	m.cancel, m.playing = cancel, nil
-	now := &Now{Key: x.Key, TV: id, Title: x.Title, Poster: x.Poster, State: Loading, Pos: x.Start, At: time.Now().UnixMilli(), Volume: -1, Live: x.Live}
+	at := time.Now().UnixMilli()
+	now := &Now{Key: x.Key, TV: id, Title: x.Title, Poster: x.Poster, State: Loading, Pos: x.Start, At: at, Since: at, Volume: -1, Live: x.Live}
 	if old := m.now; old != nil && old.Key == x.Key && old.TV == id && old.Error == "" {
-		now.Again, now.Volume, now.Dur = true, old.Volume, old.Dur // la barre reste pendant le renvoi
+		now.Again, now.Volume, now.Dur, now.Since = true, old.Volume, old.Dur, old.Since // la barre reste pendant le renvoi
 	}
 	m.now = now
 	m.mu.Unlock()

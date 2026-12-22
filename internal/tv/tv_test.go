@@ -110,6 +110,10 @@ func TestDLNA(t *testing.T) {
 	}
 	f.mu.Unlock()
 	until(t, "lecture", func() bool { n := m.Now(); return n != nil && n.State == Playing && n.Dur == 6000 && n.Volume == 20 })
+	since := m.Now().Since // la lecture se reconnaît d'un relevé à l'autre (bandeau « Rejoindre la lecture » du téléphone)
+	if since == 0 {
+		t.Fatal("pas de début de lecture")
+	}
 	ctx := context.Background()
 	if err := m.Order(ctx, "toggle", 0); err != nil || m.Now().State != Paused {
 		t.Fatal("pause", err)
@@ -117,6 +121,9 @@ func TestDLNA(t *testing.T) {
 	_ = m.Order(ctx, "toggle", 0)
 	_ = m.Order(ctx, "seek", 5990)
 	_ = m.Order(ctx, "volume", 35)
+	if n := m.Now(); n == nil || n.Since != since {
+		t.Fatal("la même lecture a changé de début", since, n)
+	}
 	f.mu.Lock()
 	if f.pos != 5990 || f.volume != "35" || f.state != "PLAYING" {
 		t.Fatal(f.pos, f.volume, f.state)
