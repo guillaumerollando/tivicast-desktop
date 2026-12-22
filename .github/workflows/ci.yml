@@ -11,14 +11,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ffmpeg:
-    # FFmpeg réduit livré avec Windows et macOS (scripts/ffmpeg-min) ; refait seulement si le script change.
+    # FFmpeg réduit livré avec Windows (scripts/ffmpeg-min), construit sous Linux ; refait seulement si le script change.
+    # Celui du Mac se fait dans la tâche macOS elle-même : Linux et Windows n'attendent jamais une machine Mac.
     name: FFmpeg ${{ matrix.cible }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - { cible: windows-x64, os: ubuntu-24.04 }
-          - { cible: macos, os: macos-15 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -53,8 +53,8 @@ jobs:
   construire:
     name: ${{ matrix.nom }}
     needs: ffmpeg
-    # Windows et Linux ne restent pas bloqués quand GitHub n'a pas de Mac libre (FFmpeg macOS annulé) : seul macOS échoue.
-    if: ${{ !cancelled() }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -87,8 +87,18 @@ jobs:
         run: go vet ./internal/... ./cmd/tivicast-engine ./cmd/tivicast-client ./cmd/tivicast-desktop
       - name: Tests
         run: go test -timeout 5m ./internal/...
+      - uses: actions/cache@v5
+        # FFmpeg du Mac, construit ici (même clé qu'avant : le cache existant sert).
+        if: runner.os == 'macOS'
+        id: ffmpeg-mac
+        with:
+          path: build/ffmpeg/macos
+          key: ffmpeg-macos-macos-15-${{ hashFiles('scripts/ffmpeg-min/**') }}
+      - name: FFmpeg du Mac
+        if: runner.os == 'macOS' && steps.ffmpeg-mac.outputs.cache-hit != 'true'
+        run: JOBS=4 scripts/ffmpeg-min/build.sh macos
       - uses: actions/download-artifact@v8
-        if: matrix.ffmpeg
+        if: matrix.ffmpeg == 'windows-x64'
         with:
           name: ffmpeg-${{ matrix.ffmpeg }}
           path: build/ffmpeg/${{ matrix.ffmpeg }}
@@ -153,47 +163,9 @@ jobs:
           name: tivicast-${{ matrix.nom }}
           path: build/dist/*
           if-no-files-found: error
-  publier:
-    name: Version publiée
-    # Publiée même sans le Mac (machines Mac saturées chez GitHub) ; relancer ensuite la tâche macOS puis celle-ci ajoute
-    # son image à la même version.
-    if: ${{ !cancelled() && github.ref_type == 'tag' }}
-    needs: construire
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          pattern: tivicast-*
-          merge-multiple: true
-      - name: Empreintes et brouillon
+      - name: Ajout à la version
+        # Chaque plateforme ajoute ses fichiers dès qu'elle a fini (scripts/publier-version.sh).
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cd dist
-          # Noms sans numéro de version : la page rollandostudio.com/tivicast/pc pointe vers
-          # releases/latest/download/<nom>, qui ne change jamais d'une version à l'autre.
-          for f in *; do
-            case "$f" in
-              *-windows-x64.exe) mv "$f" Tivicast-windows-x64.exe ;;
-              *-macos-arm64.dmg) mv "$f" Tivicast-macos-arm64.dmg ;;
-              *-x86_64.AppImage) mv "$f" Tivicast-x86_64.AppImage ;;
-              *_amd64.deb) mv "$f" tivicast-desktop_amd64.deb ;;
-              *) echo "fichier inattendu : $f" >&2; exit 1 ;;
-            esac
-          done
-          ls -l
-          # Windows et Linux sont indispensables ; le Mac peut arriver plus tard.
-          for f in Tivicast-windows-x64.exe tivicast-desktop_amd64.deb Tivicast-x86_64.AppImage; do test -f "$f"; done
-          sha256sum * > SHA256SUMS.txt
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # Version déjà publiée (tâche relancée) : on ajoute ou remplace les fichiers, et les empreintes de tous.
-            gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir ../avant --skip-existing || true
-            for f in ../avant/*; do b="$(basename "$f")"; [ "$b" = SHA256SUMS.txt ] || [ -f "$b" ] || cp "$f" .; done
-            sha256sum $(ls | grep -v SHA256SUMS.txt) > SHA256SUMS.txt
-            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber *
-          else
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --latest --title "Tivicast pour PC ${GITHUB_REF_NAME#v}" --generate-notes *
-          fi
+        run: scripts/publier-version.sh build/dist
