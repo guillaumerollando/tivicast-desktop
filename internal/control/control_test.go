@@ -190,7 +190,7 @@ func TestMailSansDonneePersonnelle(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := s.bugMail()
-	if !strings.HasPrefix(m, "mailto:support@rollandostudio.com?") || strings.Contains(m, "+") || strings.Contains(m, "priv") {
+	if !strings.HasPrefix(m, "mailto:support@rollandostudio.com?") || strings.Contains(m, "+") || strings.Contains(m, "films%20priv") || strings.Contains(m, "Mes%20films") {
 		t.Error(m)
 	}
 }

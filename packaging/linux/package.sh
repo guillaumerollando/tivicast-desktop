@@ -23,8 +23,10 @@ id=com.rollandostudio.tivicast-desktop
 mkdir -p "$app/usr/bin"
 cp build/bin/tivicast-desktop build/bin/tivicast-window "$app/usr/bin/"
 cp "packaging/linux/$id.desktop" "$app/"
-mkdir -p "$app/usr/share/metainfo"
+# Fiche metainfo et son lanceur à leur place standard : appimagetool vérifie que l'une trouve l'autre.
+mkdir -p "$app/usr/share/metainfo" "$app/usr/share/applications"
 cp "build/linux/$id.metainfo.xml" "$app/usr/share/metainfo/$id.appdata.xml"
+cp "packaging/linux/$id.desktop" "$app/usr/share/applications/"
 cp assets/icon.png "$app/$id.png"
 ln -sf usr/bin/tivicast-desktop "$app/AppRun"
 # WebKitGTK n'est pas embarqué (plus de 100 Mo) : il faut celui du système, présent sur Ubuntu 24.04 et suivants.
