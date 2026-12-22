@@ -787,7 +787,7 @@
  "svc.PEERTUBE": "Phim hoạt hình tự do của Blender Studio, để xem trên TV.",
  "svc.ARCHIVE": "Phim thuộc phạm vi công cộng từ Internet Archive, để xem trên TV.",
  "svc.tmdbOff": "Arte, Plex, ARD và ZDF cần áp phích của TMDB (cài đặt).",
- "svc.credit": "Danh mục của Arte, Plex, ARD và ZDF: TMDB và JustWatch.",
+ "svc.credit": "Danh mục do TMDB cung cấp (dữ liệu JustWatch). Tivicast không quản lý các dịch vụ này: một tựa phim có thể bị thiếu hoặc sai.",
  "svc.watchOn": "Xem trên {0}",
  "svc.free": "Tự do",
  "svc.myVideos": "Video của tôi",

@@ -794,7 +794,7 @@
  "svc.PEERTUBE": "Blender Studio की मुक्त एनिमेशन फ़िल्में, टीवी पर चलाने के लिए।",
  "svc.ARCHIVE": "Internet Archive की सार्वजनिक डोमेन फ़िल्में, टीवी पर चलाने के लिए।",
  "svc.tmdbOff": "Arte, Plex, ARD और ZDF के लिए TMDB के पोस्टर चाहिए (सेटिंग्स)।",
- "svc.credit": "Arte, Plex, ARD और ZDF के कैटलॉग: TMDB और JustWatch।",
+ "svc.credit": "कैटलॉग TMDB द्वारा दिया गया है (JustWatch का डेटा)। Tivicast इन सेवाओं को नहीं चलाता: कोई शीर्षक छूट सकता है या गलत हो सकता है।",
  "svc.watchOn": "{0} पर देखें",
  "svc.free": "मुक्त",
  "svc.myVideos": "मेरे वीडियो",

@@ -794,7 +794,7 @@
  "svc.PEERTUBE": "Free animated films from Blender Studio, to play on the TV.",
  "svc.ARCHIVE": "Public domain films from Internet Archive, to play on the TV.",
  "svc.tmdbOff": "Arte, Plex, ARD and ZDF need TMDB posters (settings).",
- "svc.credit": "Arte, Plex, ARD and ZDF catalogs: TMDB and JustWatch.",
+ "svc.credit": "Catalog provided by TMDB (JustWatch data). Tivicast doesn’t run these services: a title may be missing or wrong.",
  "svc.watchOn": "Watch on {0}",
  "svc.free": "Free",
  "svc.myVideos": "My videos",

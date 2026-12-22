@@ -787,7 +787,7 @@
  "svc.PEERTUBE": "Blender Studio 的自由動畫電影，可在電視上播放。",
  "svc.ARCHIVE": "Internet Archive 的公有領域電影，可在電視上播放。",
  "svc.tmdbOff": "Arte、Plex、ARD 和 ZDF 需要 TMDB 的海報（設定）。",
- "svc.credit": "Arte、Plex、ARD 和 ZDF 的片庫：TMDB 和 JustWatch。",
+ "svc.credit": "目錄由 TMDB 提供（JustWatch 資料）。Tivicast 不經營這些服務：某些片目可能缺漏或有誤。",
  "svc.watchOn": "在 {0} 觀看",
  "svc.free": "自由",
  "svc.myVideos": "我的影片",

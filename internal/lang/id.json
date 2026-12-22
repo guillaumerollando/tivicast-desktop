@@ -787,7 +787,7 @@
  "svc.PEERTUBE": "Film animasi bebas dari Blender Studio, untuk diputar di TV.",
  "svc.ARCHIVE": "Film domain publik dari Internet Archive, untuk diputar di TV.",
  "svc.tmdbOff": "Arte, Plex, ARD, dan ZDF memerlukan poster TMDB (pengaturan).",
- "svc.credit": "Katalog Arte, Plex, ARD, dan ZDF: TMDB dan JustWatch.",
+ "svc.credit": "Katalog disediakan oleh TMDB (data JustWatch). Tivicast tidak mengelola layanan ini: sebuah judul bisa hilang atau salah.",
  "svc.watchOn": "Tonton di {0}",
  "svc.free": "Bebas",
  "svc.myVideos": "Video saya",

@@ -1100,13 +1100,16 @@ async function openSources() {
       } });
       return el("label", { class: "row" }, el("div", {}, el("p", { class: "name" }, name), el("p", { class: "small soft" }, text)), box);
     };
+    // La mention de TMDB juste sous le dernier service qui en vient (Arte, Plex, ARD, ZDF).
+    const avail = v.avail || [], fromTMDB = c => ["ARTE", "PLEX", "ARD", "ZDF"].includes(c);
+    const last = avail.findLastIndex(a => fromTMDB(a.code));
     list.replaceChildren(
-      ...(v.avail || []).map(a => line(a.code, a.name, t[a.code] || "", (v.on || []).includes(a.code))),
+      ...avail.flatMap((a, i) => [line(a.code, a.name, t[a.code] || "", (v.on || []).includes(a.code)),
+        i === last ? el("p", { class: "small soft svc-note" }, t.credit) : ""]),
       line("FREE", T.free, T.freeText, !!v.free),
       v.tmdb ? "" : el("p", { class: "small soft svc-note" }, t.tmdbOff));
   };
   d.append(el("h2", { class: "section" }, T.svc.title), el("p", { class: "soft" }, T.svc.text), list,
-    el("p", { class: "small soft" }, T.svc.credit),
     el("div", { class: "head" }, el("span", { class: "grow" }), button(T.photos.close, () => d.close(), "quiet")));
   const fresh = await send("GET", "/api/services");
   if (fresh) L.svc = fresh;

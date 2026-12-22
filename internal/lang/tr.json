@@ -794,7 +794,7 @@
  "svc.PEERTUBE": "Blender Studio’nun özgür animasyon filmleri, televizyonda izlemek için.",
  "svc.ARCHIVE": "Internet Archive’den kamu malı filmler, televizyonda izlemek için.",
  "svc.tmdbOff": "Arte, Plex, ARD ve ZDF için TMDB afişleri gerekir (ayarlar).",
- "svc.credit": "Arte, Plex, ARD ve ZDF katalogları: TMDB ve JustWatch.",
+ "svc.credit": "Katalog TMDB tarafından sağlanır (JustWatch verileri). Tivicast bu hizmetleri yönetmez: bir başlık eksik veya hatalı olabilir.",
  "svc.watchOn": "{0} üzerinde izle",
  "svc.free": "Özgür",
  "svc.myVideos": "Videolarım",

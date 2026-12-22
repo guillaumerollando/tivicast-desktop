@@ -787,7 +787,7 @@
  "svc.PEERTUBE": "Blender Studio의 자유 애니메이션 영화, TV에서 재생.",
  "svc.ARCHIVE": "Internet Archive의 퍼블릭 도메인 영화, TV에서 재생.",
  "svc.tmdbOff": "Arte, Plex, ARD, ZDF에는 TMDB 포스터가 필요합니다(설정).",
- "svc.credit": "Arte, Plex, ARD, ZDF 카탈로그: TMDB 및 JustWatch.",
+ "svc.credit": "카탈로그는 TMDB 제공(JustWatch 데이터)입니다. Tivicast는 이 서비스들을 운영하지 않으므로 작품이 빠지거나 틀릴 수 있어요.",
  "svc.watchOn": "{0}에서 보기",
  "svc.free": "자유",
  "svc.myVideos": "내 동영상",

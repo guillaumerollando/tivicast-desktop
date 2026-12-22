@@ -826,7 +826,7 @@
  "svc.PEERTUBE": "أفلام رسوم متحركة حرة من Blender Studio، لتشغيلها على التلفاز.",
  "svc.ARCHIVE": "أفلام من الملكية العامة من Internet Archive، لتشغيلها على التلفاز.",
  "svc.tmdbOff": "تحتاج Arte وPlex وARD وZDF إلى ملصقات TMDB (الإعدادات).",
- "svc.credit": "كتالوجات Arte وPlex وARD وZDF: ‏TMDB وJustWatch.",
+ "svc.credit": "الكتالوج مقدَّم من TMDB (بيانات JustWatch). لا يدير Tivicast هذه الخدمات: قد يكون أحد العناوين مفقودًا أو خاطئًا.",
  "svc.watchOn": "شاهد على {0}",
  "svc.free": "حر",
  "svc.myVideos": "فيديوهاتي",

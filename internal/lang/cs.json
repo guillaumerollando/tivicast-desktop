@@ -812,7 +812,7 @@
  "svc.PEERTUBE": "Volné animované filmy Blender Studia, k přehrání na televizi.",
  "svc.ARCHIVE": "Volná díla z Internet Archive, k přehrání na televizi.",
  "svc.tmdbOff": "Arte, Plex, ARD a ZDF potřebují plakáty z TMDB (nastavení).",
- "svc.credit": "Katalogy Arte, Plex, ARD a ZDF: TMDB a JustWatch.",
+ "svc.credit": "Katalog poskytuje TMDB (data JustWatch). Tivicast tyto služby nespravuje: titul může chybět nebo být chybný.",
  "svc.watchOn": "Sledovat na {0}",
  "svc.free": "Volné",
  "svc.myVideos": "Moje videa",

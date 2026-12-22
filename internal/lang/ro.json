@@ -801,7 +801,7 @@
  "svc.PEERTUBE": "Filme de animație libere de la Blender Studio, de văzut pe televizor.",
  "svc.ARCHIVE": "Filme din domeniul public de pe Internet Archive, de văzut pe televizor.",
  "svc.tmdbOff": "Arte, Plex, ARD și ZDF au nevoie de afișele TMDB (setări).",
- "svc.credit": "Cataloagele Arte, Plex, ARD și ZDF: TMDB și JustWatch.",
+ "svc.credit": "Catalog furnizat de TMDB (date JustWatch). Tivicast nu gestionează aceste servicii: un titlu poate lipsi sau poate fi greșit.",
  "svc.watchOn": "Vezi pe {0}",
  "svc.free": "Liber",
  "svc.myVideos": "Videoclipurile mele",

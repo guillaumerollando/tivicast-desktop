@@ -533,3 +533,4 @@ dialog.svc-dialog .svc-list { margin-bottom: 16px; max-height: 60vh; overflow-y:
 dialog.svc-dialog .row p { margin: 0; }
 dialog.svc-dialog .row .small { white-space: normal; }
 dialog.svc-dialog .row:first-child { border-top: 0; }
+dialog.svc-dialog .svc-note { margin: -8px 0 0; white-space: normal; }

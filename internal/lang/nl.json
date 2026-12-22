@@ -794,7 +794,7 @@
  "svc.PEERTUBE": "Vrije animatiefilms van Blender Studio, af te spelen op de tv.",
  "svc.ARCHIVE": "Films uit het publieke domein van Internet Archive, af te spelen op de tv.",
  "svc.tmdbOff": "Arte, Plex, ARD en ZDF hebben de posters van TMDB nodig (instellingen).",
- "svc.credit": "Catalogi van Arte, Plex, ARD en ZDF: TMDB en JustWatch.",
+ "svc.credit": "Catalogus geleverd door TMDB (gegevens van JustWatch). Tivicast beheert deze diensten niet: een titel kan ontbreken of onjuist zijn.",
  "svc.watchOn": "Kijken op {0}",
  "svc.free": "Vrij",
  "svc.myVideos": "Mijn video’s",
