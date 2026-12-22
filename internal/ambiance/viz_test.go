@@ -40,6 +40,9 @@ func TestVisualizers(t *testing.T) {
 		v.setPlaylist([]string{st})
 		var worst, total time.Duration
 		n := 60
+		if raceOn {
+			n = 8 // le détecteur de courses rend tout dix fois plus lent : on vérifie seulement que chacun se dessine
+		}
 		for i := range n {
 			start := time.Now()
 			v.draw(frame, fakeSound(i), float64(i)/25)
@@ -50,7 +53,7 @@ func TestVisualizers(t *testing.T) {
 			}
 		}
 		t.Logf("%-14s moyenne %5.1f ms, pire %5.1f ms", st, float64(total.Microseconds())/float64(n)/1000, float64(worst.Microseconds())/1000)
-		if avg := total / time.Duration(n); avg > 40*time.Millisecond {
+		if avg := total / time.Duration(n); avg > 40*time.Millisecond && !raceOn {
 			t.Errorf("%s trop lent : %v par image", st, avg)
 		}
 		if out != "" {
