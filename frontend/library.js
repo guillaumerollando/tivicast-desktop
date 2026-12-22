@@ -249,7 +249,14 @@ function arrange(keep) {
   const words = fold(L.query).split(/\s+/).filter(Boolean);
   const nodes = [];
   L.list = [];
-  if (words.length) {
+  if (words.length && view === "folders") {
+    // Dossiers : les fichiers de ce PC et des dossiers réseau dont le nom, le titre ou le dossier contient les mots.
+    const c = abc();
+    L.list = [...L.movies, ...L.shows, ...L.videos].filter(t => t.source === "mine").flatMap(t => t.items.filter(it => it.path
+      && !(L.hideSeen && (L.hist.get(it.id) || {}).done) && words.every(w => (fold(it.name + " " + (it.dir || "")) + t.search).includes(w)))
+      .map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
+    if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
+  } else if (words.length) {
     L.list = [...L.movies, ...L.shows, ...L.videos].filter(t => shown(t) && words.every(w => t.search.includes(w))).sort((a, b) => (a.source === "free") - (b.source === "free") || SORTS.title(a, b));
     if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
   } else if (view === "home") nodes.push(...homeRows());
@@ -294,26 +301,6 @@ function homeRows() {
   // Comme le téléphone : Reprendre, Mes favoris (les chaînes favorites y sont), Chaînes, les films, Caster autre chose, À découvrir.
   return [pick.length ? hero(pick[day % pick.length]) : "", going(), favoritesRow(), seenChannels(), ...rows, castMoreRow(), startRow()];
 }
-
-// links : dans l'en-tête, ce que ce PC partage et le téléphone relié, en deux pastilles qui mènent à la page du partage.
-function links() {
-  const n = S.folders.reduce((a, f) => a + f.items, 0), bad = S.folders.find(f => !f.available), on = S.devices.filter(d => d.online);
-  const names = l => new Intl.ListFormat(S.lang, { type: "unit", style: "short" }).format(l.map(x => x.name));
-  const chip = (d, title, text, cls, act) => {
-    const b = el("button", { class: "link", type: "button", onclick: act }, icon(d, "icon mark"),
-      el("span", { class: "link-text" }, el("span", { class: "name", dir: "auto" }, title), el("span", { class: "small " + (cls || "soft") }, text)));
-    b.title = `${title} · ${text}`;
-    return b;
-  };
-  return [
-    S.folders.length ? chip(ICONS.folder, names(S.folders), S.playing.length ? T.playing(S.playing[0]) : bad ? T.errors[bad.code] || T.error : S.pausedShare ? T.paused
-      : S.folders.some(f => f.scanning) && !n ? T.scanning : T.videos(n), S.playing.length ? "live" : bad ? "warn" : "", () => go("sharing"))
-      : chip(ICONS.folder, T.folders, T.choose, "", pickFolder),
-    S.devices.length ? chip(PHONE, names(on.length ? on : S.devices), on.length ? T.online : T.seen(ago(Math.max(...S.devices.map(d => d.lastSeen)))), on.length ? "live" : "", () => go("sharing"))
-      : chip(PHONE, T.addPhone, T.link, "", startPairing),
-  ];
-}
-const PHONE = "M16 1H8a3 3 0 0 0-3 3v16a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V4a3 3 0 0 0-3-3zm-2 20h-4v-1h4zm3-3H7V4h10z";
 
 // going : ce qui est commencé, et l'épisode suivant des séries en cours. Un clic reprend.
 function going() {
@@ -421,10 +408,11 @@ function browse(all) {
     return [i ? icon(ICONS.next) : "", last ? el("span", { class: "name" }, name) : button(name, () => open(p), "quiet")];
   }));
   // À côté du nom d'un dossier partagé de ce PC : l'ouvrir, et ses règles de rangement (rules.js : elles ne valent que pour
-  // lui). « Ajouter un dossier », qui ne dépend d'aucun dossier, est en haut avec « Masquer les vus » (drawTools).
+  // lui). « Ajouter un dossier », qui ne dépend d'aucun dossier, est dans l'en-tête, à côté du titre « Dossiers » (library) ;
+  // à la racine, ce titre suffit : pas de « Dossiers » répété dans la page.
   const mine = at && !tops.find(f => f.id === at.folder).remote;
-  const out = [titled(path, mine ? button(T.openFolder, () => send("POST", "/api/reveal", at), "quiet") : "",
-    mine && !at.dir && typeof rulesButton === "function" ? rulesButton(at.folder) : "")];
+  const out = [at ? titled(path, mine ? button(T.openFolder, () => send("POST", "/api/reveal", at), "quiet") : "",
+    mine && !at.dir && typeof rulesButton === "function" ? rulesButton(at.folder) : "") : ""];
   if (subs.size) out.push(el("div", { class: "grid wide" }, ...[...subs.values()].filter(s => s.files.length).sort((a, b) => at ? c.compare(a.name, b.name) : 0).map(s => {
     const covers = [...new Map(s.files.filter(f => f.meta && f.meta.poster).map(f => [f.meta.poster, f])).values()].slice(0, 3);
     const tile = el("button", { class: "tile wide folder" + (s.files.every(f => f.file.off) ? " off" : ""), type: "button", title: s.name, onclick: () => open(s.place) },
@@ -887,14 +875,13 @@ function drawTools() {
     listing && kinds.length > 1 ? pickOne(T.genre, L.genre, [["", T.allGenres], ...kinds], v => { L.genre = v; }) : "",
     listing || view === "folders" && L.others ? pickOne(T.sort, L.sort, sorts, v => { L.sort = v; }) : "",
     listing || view === "folders" ? chip(T.hideSeen, L.hideSeen, () => { L.hideSeen = !L.hideSeen; localStorage.setItem("hideSeen", L.hideSeen ? "1" : ""); }) : "",
-    // « Ajouter un dossier » vaut pour tout l'onglet, pas pour le dossier ouvert : en haut, avec « Masquer les vus ».
-    view === "folders" && S.folders.length ? el("button", { class: "chip", type: "button", onclick: pickFolder }, icon("M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"), T.addAFolder) : "",
     listing && L.list.length > 1 ? el("button", { class: "chip dice", type: "button", onclick: surprise }, icon(ICONS.dice), T.random) : "");
 }
 
-// headerSearch : sur Rechercher et Chaînes, l'en-tête devient la barre de recherche, comme pour le navigateur : le titre,
-// puis la grande barre juste à côté ; la télé, le partage et les boutons de la fenêtre restent à droite. Rend le champ.
-function headerSearch(title, placeholder, value, change) {
+// headerSearch : sur Rechercher, Chaînes et Dossiers, l'en-tête devient la barre de recherche, comme pour le navigateur :
+// le titre (et ses boutons, collés à lui), puis la grande barre juste à côté ; la télé, le partage et les boutons de la
+// fenêtre restent à droite. Rend le champ.
+function headerSearch(title, placeholder, value, change, ...extra) {
   const old = $("findbar");
   if (old) old.remove();
   const input = el("input", { type: "search", id: "search", placeholder, value, oninput: () => change(input.value.trim()) });
@@ -904,25 +891,31 @@ function headerSearch(title, placeholder, value, change) {
   clear.title = T.browser.clear;
   input.addEventListener("input", () => { clear.hidden = !input.value; });
   input.addEventListener("keydown", e => { if (e.key === "Escape" && input.value) { e.preventDefault(); clear.click(); } });
-  const bar = el("div", { id: "findbar" }, el("h1", { class: "web-title" }, title),
+  const bar = el("div", { id: "findbar" }, el("h1", { class: "web-title" }, title), ...extra,
     el("label", { class: "web-pill find-pill" }, icon(RAIL[1][1]), input, clear));
   $("title").after(bar);
   requestAnimationFrame(() => input.focus({ preventScroll: true }));
   return input;
 }
 
-// library : la recherche (sa barre dans l'en-tête, les choix en haut de la page), les dossiers, ou l'accueil.
+// library : la recherche (sa barre dans l'en-tête, les choix en haut de la page), les dossiers (de même), ou l'accueil.
 function library() {
   L.root = el("div", { class: "library" });
   L.tools = "";
   const status = el("span", { id: "searching", class: "soft small", role: "status" });
   if (view === "home") return el("div", {}, status, L.root);
   const filters = el("div", { id: "filters", class: "chips" });
-  if (view === "folders") return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, status), L.root);
-  headerSearch(T.find, T.search, L.query, q => {
+  const find = q => {
     clearTimeout(L.timer);
     L.timer = setTimeout(() => { L.query = q; arrange(); }, 120);
-  });
+  };
+  if (view === "folders") {
+    // Dossiers : le titre, « Ajouter un dossier » collé à lui (il vaut pour tout l'écran), puis la recherche dans les dossiers.
+    const add = el("button", { type: "button", class: "quiet head-add", onclick: pickFolder }, icon(PLUS), el("span", {}, T.addAFolder));
+    add.title = T.addAFolder;
+    add.setAttribute("aria-label", T.addAFolder);
+    headerSearch(T.byFolder, T.searchFolders, L.query, find, add);
+  } else headerSearch(T.find, T.search, L.query, find);
   return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, status), L.root);
 }
 

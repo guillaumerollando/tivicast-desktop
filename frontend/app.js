@@ -343,13 +343,6 @@ function drawRail() {
     if (b.view || b.id === "profile-rail") b.title = view === "browser" ? b.getAttribute("aria-label") : "";
   }
 }
-// drawLinks : dans l'en-tête, les dossiers partagés et le téléphone relié (redessinés seulement s'ils changent).
-function drawLinks() {
-  const box = $("links"), key = JSON.stringify([S.lang, S.folders, S.devices, S.playing, S.pausedShare, Math.floor(Date.now() / 60000)]);
-  if (box.key === key) return;
-  box.key = key;
-  box.replaceChildren(...links());
-}
 const toTop = () => $("main").scrollTo({ top: 0, behavior: "smooth" });
 
 // Personnalisation (pack soutien), comme le téléphone (Theme.kt, Look.kt) : la couleur d'accent et le noir intégral.
@@ -404,16 +397,18 @@ function render(force) {
   drawFrame(frame.last);
   drawRail();
   drawProfiles();
-  drawLinks();
   drawTVButton();
   drawHelpButton();
   fillHelp();
   applyLook();
   drawBar();
-  // Partage : son nom ouvre la page du partage, l'interrupteur le coupe ou le remet.
+  // Partage : son nom ouvre la page du partage (dossiers partagés, téléphones reliés, « Relier un téléphone »),
+  // l'interrupteur le coupe ou le remet. Un dossier partagé injoignable le met en rouge, la raison au survol.
   const share = $("sharing"), name = share.firstElementChild, box = share.lastElementChild;
+  const bad = S.folders.find(f => !f.available);
   name.textContent = T.sharing;
-  name.title = S.folders.length ? (S.pausedShare ? T.paused : T.ready) : T.foldersHint;
+  name.title = bad ? `${bad.name} · ${T.errors[bad.code] || T.error}` : S.folders.length ? (S.pausedShare ? T.paused : T.ready) : T.foldersHint;
+  name.classList.toggle("warn", !!bad);
   box.hidden = !S.folders.length;
   box.setAttribute("aria-label", T.sharing);
   if (!share.busy) box.checked = !S.pausedShare;
@@ -424,8 +419,8 @@ function render(force) {
 
   if (picker.close && !picker.owner.isConnected) picker.close();
   if (view !== "channels") C.root = null;
-  // La barre de recherche de l'en-tête n'existe que sur Rechercher et Chaînes (headerSearch, library.js).
-  if (view !== "search" && view !== "channels" && $("findbar")) $("findbar").remove();
+  // La barre de recherche de l'en-tête n'existe que sur Rechercher, Chaînes et Dossiers (headerSearch, library.js).
+  if (view !== "search" && view !== "channels" && view !== "folders" && $("findbar")) $("findbar").remove();
   if (LISTS.includes(view)) return renderLibrary(force);
   L.root = null;
   closeSheet();
@@ -511,7 +506,7 @@ for (const f of [fill, fillChannels]) {
   addEventListener("resize", f);
 }
 addEventListener("keydown", e => {
-  // Ctrl+F : la barre de recherche de l'écran (Rechercher, Chaînes), sinon l'écran Rechercher (pas dans le navigateur :
+  // Ctrl+F : la barre de recherche de l'écran (Rechercher, Chaînes, Dossiers), sinon l'écran Rechercher (pas dans le navigateur :
   // la recherche y est celle du site).
   if ((e.ctrlKey || e.metaKey) && e.key === "f" && !e.defaultPrevented && view !== "browser" && !document.querySelector("dialog[open]")) {
     e.preventDefault();

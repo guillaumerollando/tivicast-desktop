@@ -50,7 +50,6 @@ body[data-view=browser] .rail-label { display: none; }
 header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 24px; padding: 14px var(--edge); height: var(--head); transition: background .2s, box-shadow .2s; }
 .scrolled header { background: rgb(var(--bg-rgb) / .96); box-shadow: 0 1px 0 var(--line); }
 .buttons { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-#links { display: flex; gap: 8px; min-width: 0; }
 .link { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 300px; padding: 6px 16px 6px 12px; border-radius: 14px; background: rgb(var(--glass-rgb) / .8); text-align: start; font-weight: 400; }
 .link:hover { background: var(--hover); }
 .link .mark { width: 22px; height: 22px; color: var(--amber); }
@@ -64,7 +63,7 @@ header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-i
    la fenêtre en tirant l'en-tête ou le menu de gauche hors de leurs boutons, on l'agrandit d'un double-clic. Linux et
    Windows : nos boutons réduire / agrandir / fermer ; macOS : les pastilles du système, en haut à gauche, sur le menu. */
 header, #rail, #winctl { --wails-draggable: drag; }
-header button, header input, header .pill, #links > *, #rail > *, #winctl button { --wails-draggable: no-drag; }
+header button, header input, header .pill, #rail > *, #winctl button { --wails-draggable: no-drag; }
 #winctl { position: fixed; top: 0; right: 0; z-index: 60; height: var(--head); display: flex; align-items: center; gap: 12px; padding-right: 20px; }
 #winctl button { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--glass-rgb) / .8); color: var(--text); }
 #winctl button:hover { background: var(--line); }
@@ -154,15 +153,29 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .search-bar:focus-within { border-color: var(--amber); }
 .search-bar .icon { width: 24px; height: 24px; color: var(--soft); }
 .search-bar input { flex: 1; max-width: none; height: 100%; padding: 0; font-size: 17px; background: none; border: 0; }
-/* Rechercher et Chaînes : l'en-tête devient leur barre de recherche (headerSearch, library.js), comme pour le navigateur :
-   le titre, puis la grande barre juste à côté ; la télé, le partage et les boutons de la fenêtre restent à droite. */
+/* Rechercher, Chaînes et Dossiers : l'en-tête devient leur barre de recherche (headerSearch, library.js), comme pour le
+   navigateur : le titre et ses boutons, puis la grande barre juste à côté ; la télé, le partage et les boutons de la
+   fenêtre restent à droite. */
 #findbar { display: none; }
-:is([data-view=search], [data-view=channels]) #findbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
+:is([data-view=search], [data-view=channels], [data-view=folders]) #findbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
 /* Sur grand écran, le titre et la barre s'alignent sur le contenu centré dessous (.page-wide, barre de défilement comprise). */
 #findbar { padding-inline-start: max(0px, calc((100vw - var(--rail) - 2 * var(--edge) - 1320px) / 2 - 6px)); }
-:is([data-view=search], [data-view=channels]):has(#findbar) :is(#title, #links) { display: none; }
-:is([data-view=search], [data-view=channels]):has(#findbar) header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
-.find-pill { max-width: 720px; cursor: text; }
+:is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) #title { display: none; }
+:is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+/* Fenêtre étroite : la barre garde le titre, ses boutons et la recherche ; c'est le nom de la télé qui se raccourcit, comme
+   dans le navigateur (browser.css), au lieu de passer sur la barre. */
+:is([data-view=search], [data-view=channels], [data-view=folders]) #findbar { min-width: max-content; }
+:is([data-view=search], [data-view=channels], [data-view=folders]) header .buttons { min-width: 0; flex-shrink: 1; }
+:is([data-view=search], [data-view=channels], [data-view=folders]) header .buttons > :not(#tv) { flex-shrink: 0; }
+:is([data-view=search], [data-view=channels], [data-view=folders]) #tv { min-width: 0; overflow: hidden; }
+:is([data-view=search], [data-view=channels], [data-view=folders]) #tv > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:is([data-view=search], [data-view=channels], [data-view=folders]) #tv > span:first-of-type { flex-shrink: 0; }
+.find-pill { max-width: 720px; min-width: 220px; cursor: text; }
+/* Dossiers : « Ajouter un dossier » collé au titre ; en fenêtre étroite, le « + » seul (le nom au survol). */
+.head-add { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; margin-inline-end: 6px; }
+.head-add .icon { width: 20px; height: 20px; }
+@media (max-width: 1280px) { .head-add { padding: 8px; } .head-add span { display: none; } }
+.share .share-name.warn { color: var(--error); }
 .find-pill input[type=search] { max-width: none; padding: 0; border: 0; border-radius: 0; background: none; font-size: 16px; }
 .find-pill input[type=search]::-webkit-search-cancel-button { display: none; }
 /* Sur grand écran, le contenu des pages se centre avec une largeur maximale, comme Réseau et Ambiance. */
@@ -260,8 +273,7 @@ dialog.fix[open] { display: grid; gap: 16px; }
 .credit { max-width: 52ch; text-align: center; margin-top: 12px; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
-@media (max-width: 1200px) { #links .link-text .small { display: none; } }
-@media (max-width: 980px) { #links { display: none; } :root { --edge: 24px; } }
+@media (max-width: 980px) { :root { --edge: 24px; } }
 @media (max-width: 900px) {
   .backdrop { width: 100%; }
   .backdrop.on { opacity: .45; }

@@ -3,7 +3,7 @@
    la fenêtre restent à droite, le rail à gauche. */
 #webbar { display: none; }
 [data-view=browser] #webbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
-[data-view=browser] #title, [data-view=browser] #links { display: none; }
+[data-view=browser] #title { display: none; }
 [data-view=browser] header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
 #webbar button, #webbar input { --wails-draggable: no-drag; }
 /* Fenêtre étroite : la barre garde l'adresse, le favori et « ⋮ » ; c'est le nom de la télé qui se raccourcit. */
