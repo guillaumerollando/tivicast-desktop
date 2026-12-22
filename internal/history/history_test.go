@@ -109,3 +109,34 @@ func TestPageWeb(t *testing.T) {
 		t.Fatal(id, l)
 	}
 }
+
+// « Retirer de Reprendre » passe d'un appareil à l'autre comme un relevé daté : le plus récent gagne.
+func TestRetrait(t *testing.T) {
+	s := Open(t.TempDir())
+	now := time.Now().UnixMilli()
+	s.Merge([]Entry{{Key: "https://site/ep1", Pos: 600, Dur: 1500, At: now - 5000}})
+	s.SetAt([]Entry{{Key: "https://site/ep1", Web: true, Started: true, Pos: 600, Dur: 1500, At: now - 4000}})
+	// Retirée sur le téléphone : plus dans « Reprendre » ici, même lancée depuis le navigateur du PC.
+	newer, changed := s.Merge([]Entry{{Key: "https://site/ep1", Dur: 1500, At: now - 1000, Removed: true}})
+	if e := s.Get("https://site/ep1"); !changed || len(newer) != 0 || !e.Removed || e.Started || e.Resume() != 0 || !e.Web {
+		t.Fatal(e, newer, changed)
+	}
+	// Un retrait plus ancien que la dernière lecture ne l'efface pas.
+	s.Set(Entry{Key: "pc:a", Pos: 900, Dur: 3000})
+	if _, changed := s.Merge([]Entry{{Key: "pc:a", At: now - 60_000, Removed: true}}); changed || s.Get("pc:a").Removed {
+		t.Fatal("retrait ancien appliqué")
+	}
+	// Retirée ici : le téléphone la reçoit, datée, avec le retrait.
+	e := s.Get("pc:a")
+	e.Pos, e.Removed = 0, true
+	s.Set(e)
+	newer, _ = s.Merge([]Entry{{Key: "pc:a", Pos: 900, Dur: 3000, At: now}})
+	if len(newer) != 1 || !newer[0].Removed || newer[0].Pos != 0 {
+		t.Fatal(newer)
+	}
+	// Relancée ensuite : le nouveau relevé la remet dans « Reprendre ».
+	s.Set(Entry{Key: "pc:a", Pos: 100, Dur: 3000})
+	if e := s.Get("pc:a"); e.Removed {
+		t.Fatal("toujours retirée après une relance", e)
+	}
+}

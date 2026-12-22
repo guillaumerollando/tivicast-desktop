@@ -253,6 +253,8 @@ type shownEntry struct {
 	Title  string  `json:"title,omitempty"`
 	Poster bool    `json:"poster,omitempty"`
 	Orphan bool    `json:"orphan,omitempty"`
+	// Removed : retirée de « Reprendre » (ici ou sur un téléphone) ; un épisode fini n'y propose plus le suivant.
+	Removed bool `json:"removed,omitempty"`
 	// Vidéo d'un site (navigateur) : sa page, sa série (SID : site et nom), son épisode ; Started : lancée, à reprendre ;
 	// Next : l'épisode suivant, une fois celui-ci fini.
 	Web     bool     `json:"web,omitempty"`
@@ -344,7 +346,7 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 			return lists[sid]
 		}
 		for _, h := range e.History.All() {
-			x := shownEntry{Pos: h.Pos, Dur: h.Dur, Done: h.Finished(), Resume: h.Resume(), At: h.At, Title: h.Title, Poster: h.Poster != ""}
+			x := shownEntry{Pos: h.Pos, Dur: h.Dur, Done: h.Finished(), Resume: h.Resume(), At: h.At, Title: h.Title, Poster: h.Poster != "", Removed: h.Removed}
 			if id, ok := strings.CutPrefix(h.Key, pcKey); ok {
 				x.ID = id
 			} else if id, ok := e.Online.ByKey(h.Key); ok {
@@ -394,7 +396,7 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		var q struct {
 			IDs    []string
 			Done   bool
-			Forget bool // vidéo d'un site : « Retirer de Reprendre »
+			Forget bool // « Retirer de Reprendre », « Série terminée » : retirée aussi des téléphones reliés
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.IDs) > 2000 {
 			return apierr.BadRequest
@@ -422,9 +424,8 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 				if !h.Done {
 					h.Pos = 0
 				}
-				if q.Forget {
-					h.Started = false
-				}
+				h.Started = h.Started && !q.Forget
+				h.Removed = q.Forget
 				e.Watched(h)
 				continue
 			} else {
@@ -438,7 +439,7 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 				continue
 			}
 			h := e.History.Get(key)
-			h.Key, h.Done = key, q.Done
+			h.Key, h.Done, h.Removed = key, q.Done, q.Forget
 			if !q.Done {
 				h.Pos = 0
 			}

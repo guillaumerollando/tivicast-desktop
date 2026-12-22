@@ -211,7 +211,7 @@ func (s *Server) startedWeb(key, title, poster string, show webShow) {
 	h := s.Engine.History
 	old := h.Get(key)
 	e := old
-	e.Key, e.Web, e.Started, e.Title = key, true, true, title
+	e.Key, e.Web, e.Started, e.Removed, e.Title = key, true, true, false, title
 	if poster != "" {
 		e.Poster = poster
 	}

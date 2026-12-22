@@ -40,6 +40,11 @@ type Entry struct {
 	Season  int    `json:"season,omitempty"`
 	Episode int    `json:"ep,omitempty"`
 	Started bool   `json:"started,omitempty"`
+	// Removed : retirée de « Reprendre » (« Retirer », « Série terminée »), sur ce PC ou sur un téléphone, à la date At.
+	// Daté comme un relevé, il passe d'un appareil à l'autre comme les autres : le plus récent gagne. Un relevé de lecture
+	// plus récent (relancée) la remet. Un appareil d'avant ce champ voit une vidéo revenue au début (Pos 0), donc hors de
+	// « Reprendre » elle aussi.
+	Removed bool `json:"removed,omitempty"`
 }
 
 const (
@@ -216,6 +221,9 @@ func (s *Store) put(b *book, e Entry) {
 			e.Web, e.Started = true, e.Started || old.Started
 		}
 	}
+	if e.Removed {
+		e.Started = false
+	}
 	b.all[e.Key] = e
 	s.rev++
 	if b.save == nil {
@@ -261,10 +269,12 @@ func (s *Store) MergeFor(profile string, list []Entry) (newer []Entry, changed b
 		}
 		theirs[e.Key] = e.At
 		old, ok := b.all[e.Key]
-		if e.Web && !ok {
+		if e.Removed {
+			e.Started = false // retirée de « Reprendre » sur le téléphone
+		} else if e.Web && !ok {
 			e.Started = true // regardée sur le téléphone : à reprendre ici aussi
 		} else {
-			e.Started = old.Started // « Retirer » reste l'affaire de ce PC
+			e.Started = old.Started // vue sur le téléphone : lancée ici ou non, comme avant
 		}
 		if !ok || e.At > old.At {
 			s.put(b, e)

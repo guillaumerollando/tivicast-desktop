@@ -416,7 +416,7 @@ func (s *Server) sourceRoutes(mux *http.ServeMux, do func(string, func(*http.Req
 		for _, p := range q.Paths {
 			key := lanVideoKey(h, strings.Trim(p, "/"))
 			x := e.History.Get(key)
-			x.Key, x.Done = key, q.Done
+			x.Key, x.Done, x.Removed = key, q.Done, false
 			if x.Title == "" {
 				x.Title = s.lanVideo(h, strings.Trim(p, "/")).title
 			}

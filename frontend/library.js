@@ -451,6 +451,8 @@ function going() {
   for (const h of L.histList) {
     if (cards.length >= 30) break;
     const t = L.byItem.get(h.id) || h.id.includes(".") && L.byItem.get(h.id.split(".")[0]);
+    // Retirée de « Reprendre » (ici ou sur un téléphone) après sa dernière lecture : la série n'y revient pas.
+    if (h.removed) { if (t) seen.add(t.key); continue; }
     if (t && t.web && t.items.length && !h.done && h.started && !seen.has(t.key)) { // lancée depuis le navigateur, position inconnue ou pas
       seen.add(t.key);
       cards.push(goingCard(t, t.items.find(i => i.id === h.id)));
@@ -491,7 +493,8 @@ function resumeActions(t, it) {
   const ids = show && t.items.length ? t.items.map(i => i.id) : [it.id];
   return [...videoActions(t, it), "-",
     [T.markSeen, () => markSeen([it.id], true)],
-    show ? [T.menu.seriesDone, () => markSeen(ids, true)] : [T.menu.resumeRemove, () => t.web ? send("POST", "/api/seen", { ids: [it.id], forget: true }) : markSeen([it.id], false)],
+    // forget : retirée aussi de « Reprendre » sur les téléphones reliés (le téléphone fait de même).
+    show ? [T.menu.seriesDone, () => send("POST", "/api/seen", { ids, done: true, forget: true })] : [T.menu.resumeRemove, () => send("POST", "/api/seen", { ids: [it.id], forget: true })],
     "-", known && !(t.online && t.online.orphan) && t.key !== it.id ? [T.more, () => openSheet(t)] : null,
     revealAction(it)];
 }
