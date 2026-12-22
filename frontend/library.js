@@ -380,10 +380,11 @@ function browse(all) {
     const last = i === steps.length - 1;
     return [i ? icon(ICONS.next) : "", last ? el("span", { class: "name" }, name) : button(name, () => open(p), "quiet")];
   }));
-  // Au premier niveau, de quoi ajouter un dossier de ce PC à ceux que Tivicast partage, à côté du titre.
+  // Au premier niveau, de quoi ajouter un dossier de ce PC à ceux que Tivicast partage, et les règles de rangement (rules.js),
+  // à côté du titre.
   const top = !at || (only && !at.dir);
   const out = [titled(path, at && !tops.find(f => f.id === at.folder).remote ? button(T.openFolder, () => send("POST", "/api/reveal", at), "quiet") : "",
-    top ? button(T.addAFolder, pickFolder, "quiet") : "")];
+    top ? button(T.addAFolder, pickFolder, "quiet") : "", top && typeof rulesButton === "function" ? rulesButton(at && at.folder) : "")];
   if (subs.size) out.push(el("div", { class: "grid wide" }, ...[...subs.values()].filter(s => s.files.length).sort((a, b) => at ? c.compare(a.name, b.name) : 0).map(s => {
     const covers = [...new Map(s.files.filter(f => f.meta && f.meta.poster).map(f => [f.meta.poster, f])).values()].slice(0, 3);
     return el("button", { class: "tile wide folder" + (s.files.every(f => f.file.off) ? " off" : ""), type: "button", title: s.name, onclick: () => open(s.place) },

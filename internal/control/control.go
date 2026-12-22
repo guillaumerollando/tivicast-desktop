@@ -23,6 +23,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/lang"
 	"github.com/rollandostudio/tivicast-desktop/internal/photos"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
+	"github.com/rollandostudio/tivicast-desktop/internal/rules"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/thumbs"
@@ -61,6 +62,7 @@ type Server struct {
 	titles   *titles.Store
 	relay    relay.Relay
 	tv       *tv.Manager
+	rules    *rules.Service
 	mu       sync.Mutex
 	names    map[string][2]string // titre et affiche des vidéos lancées
 }
@@ -122,6 +124,7 @@ func (s *Server) Serve(dir string) error {
 	if t := s.Engine.Config.Get().TV; t.ID != "" {
 		s.tv.Known(tv.Device{ID: t.ID, Name: t.Name, Location: t.Location, Cast: t.Cast})
 	}
+	s.startRules(dir)
 	s.srv = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = s.srv.Serve(l) }()
 	return nil
@@ -137,6 +140,7 @@ func (s *Server) AskSettings() {
 func (s *Server) Close() {
 	if s.srv != nil {
 		_ = s.srv.Close()
+		s.rules.Close()
 		s.titles.Close()
 	}
 }
@@ -282,6 +286,7 @@ func (s *Server) handler() http.Handler {
 	s.homeRoutes(mux, do)
 	s.sourceRoutes(mux, do)
 	s.ambianceRoutes(mux, do)
+	s.ruleRoutes(mux, do)
 	mux.HandleFunc("GET /api/lang/{code}", func(w http.ResponseWriter, r *http.Request) {
 		b := lang.Raw(r.PathValue("code"))
 		if b == nil {

@@ -25,6 +25,9 @@ func isMedia(name string) bool {
 	return videoTypes[e] != "" || subtitleTypes[e] != ""
 }
 
+// IsVideo : un fichier que le catalogue montre comme vidéo.
+func IsVideo(name string) bool { return videoTypes[ext(name)] != "" }
+
 // SubtitleMime est le type d'un fichier de sous-titres.
 func SubtitleMime(name string) string { return subtitleTypes[ext(name)] }
 

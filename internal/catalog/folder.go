@@ -178,6 +178,7 @@ type result struct {
 	skip    map[string]bool // sous-dossiers non relus, dont on garde les vidéos
 	failed  map[string]bool // sous-dossiers illisibles : idem
 	fresh   []string        // sous-dossiers nouveaux, à surveiller
+	moves   int64           // Catalog.Moves au début de la lecture
 }
 
 // covers : la lecture a-t-elle pu voir ce fichier s'il existait encore ?
@@ -195,6 +196,12 @@ func (r *result) covers(rel string) bool {
 			return false
 		}
 	}
+}
+
+func (f *folder) newResult() *result {
+	r := newResult()
+	r.moves = f.c.Moves()
+	return r
 }
 
 func newResult() *result {
@@ -225,7 +232,7 @@ func (f *folder) full() map[string]bool {
 		}
 	}
 	f.dirs = map[string]bool{}
-	r := newResult()
+	r := f.newResult()
 	r.scopes = []string{""}
 	f.walk("", 0, r)
 	f.c.apply(f, r)
@@ -238,7 +245,7 @@ func (f *folder) partial(dirty map[string]bool) map[string]bool {
 	if _, err := os.Stat(f.root); err != nil {
 		return f.full()
 	}
-	r := newResult()
+	r := f.newResult()
 	for d := range dirty {
 		// Un dossier disparu entre-temps : son parent dira ce qu'il en reste.
 		for d != "" {

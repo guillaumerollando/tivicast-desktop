@@ -189,6 +189,30 @@ func (s *Store) Known(key string) (Meta, bool) {
 	return Meta{}, false
 }
 
+// Sure rend un titre déjà trouvé et dit s'il a été choisi par l'utilisateur.
+func (s *Store) Sure(key string) (m Meta, fixed, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if k := s.index[key]; k != nil {
+		return k.Meta, k.Fixed, true
+	}
+	return Meta{}, false, false
+}
+
+// Alias donne à une vidéo renommée par Tivicast (règles de rangement) la fiche qu'elle avait sous son ancien nom : son nom
+// de fichier change, pas le film. Retenu comme un choix de l'utilisateur, pour qu'aucune recherche ne le remplace.
+func (s *Store) Alias(lang, from, to string) {
+	if from == to {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.open(lang)
+	if k := s.index[from]; k != nil && k.ID != 0 {
+		s.set(to, &known{Meta: k.Meta, At: time.Now().UnixMilli(), Fixed: true})
+	}
+}
+
 // Lookup reconnaît tout de suite un titre, sans le garder dans la collection.
 func (s *Store) Lookup(ctx context.Context, lang string, g Guess) (Meta, error) {
 	s.mu.Lock()

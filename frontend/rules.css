@@ -1,0 +1,29 @@
+/* Règles de rangement (rules.js) : un panneau large, une carte par règle, l'aperçu, puis le journal. */
+dialog.rules { width: 780px; max-width: calc(100vw - 48px); max-height: calc(100vh - 64px); overflow: auto; display: none; padding: 24px 28px; }
+dialog.rules[open] { display: grid; gap: 14px; align-content: start; }
+dialog.rules p { margin: 0; }
+dialog.rules h3 { margin: 0; font: 700 16px/1.3 "Inter Display", Inter, sans-serif; }
+dialog.rules .head { display: flex; align-items: center; gap: 8px; }
+dialog.rules .close { padding: 8px; display: grid; place-items: center; }
+dialog.rules .mono { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; font-size: 12.5px; overflow-wrap: anywhere; }
+.rule-folder, .rule-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.rule-row input[type=text] { min-width: 180px; }
+.rule { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--card); }
+.rule.on { box-shadow: inset 0 0 0 1px rgb(255 184 107 / .35); }
+/* L'interrupteur est collé au titre, jamais au bout de la ligne. */
+.rule-title { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.rule-on { color: var(--amber); }
+.rule-note { padding: 10px 14px; border-radius: 12px; background: var(--card); color: var(--soft); }
+.rule-preview { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: #2a2116; }
+.rule-examples { display: grid; gap: 6px; }
+.rule-example { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.rule-example .icon { width: 18px; height: 18px; color: var(--amber); }
+.rule-example .from { color: var(--soft); }
+.rule-example .to { color: var(--text); }
+.rule-journal, .rule-doubles { display: grid; gap: 6px; }
+.rule-action, .rule-double { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); }
+.rule-action .titled { min-height: 32px; gap: 4px 10px; }
+.rule-action.undone .rule-what { color: var(--soft); text-decoration: line-through; }
+.rule-what { font-weight: 600; }
+.rule-skip { color: var(--error); }
+.rule-double .titled { min-height: 30px; gap: 2px 10px; }

@@ -4,6 +4,7 @@ package catalog
 
 import (
 	"crypto/sha256"
+	"errors"
 	"encoding/base64"
 	"encoding/json"
 	"log/slog"
@@ -108,6 +109,7 @@ type Catalog struct {
 	order   []string
 	timer   *time.Timer
 	closed  bool
+	moves   int64 // déplacements annoncés par Move : une lecture commencée avant est refaite
 }
 
 // Open relit le catalogue gardé dans dir. Les dossiers sont ajoutés ensuite avec AddFolder.
@@ -363,11 +365,47 @@ func (c *Catalog) save() {
 	}
 }
 
+// ErrTaken : une autre vidéo est déjà connue à ce chemin.
+var ErrTaken = errors.New("chemin déjà pris par une autre vidéo")
+
+// Move note qu'une vidéo a été déplacée ou renommée par Tivicast lui-même (règles de rangement) : elle garde son
+// identifiant, donc sa reprise, sa coche « vu » et sa fiche, même si elle change de dossier partagé. À appeler juste après
+// le déplacement sur le disque ; une lecture du dossier commencée avant est jetée et refaite.
+func (c *Catalog) Move(id, folder, rel string, subs []Subtitle) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	it := c.items[id]
+	if it == nil || c.folders[folder] == nil {
+		return apierr.FileNotFound
+	}
+	if o := c.byPath[folder][rel]; o != nil && o != it {
+		return ErrTaken
+	}
+	c.moves++
+	delete(c.byPath[it.Folder], it.Path)
+	it.Folder, it.Path, it.Subtitles = folder, rel, subs
+	c.put(it)
+	it.Seq = c.Hub.Publish(events.Event{Type: events.CatalogChanged, Folder: folder})
+	c.saveLater()
+	return nil
+}
+
+// Moves rend le nombre de déplacements annoncés, à donner à une lecture qui commence.
+func (c *Catalog) Moves() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.moves
+}
+
 // apply compare ce qui vient d'être lu à ce qu'on savait, et publie un seul événement s'il y a une différence.
 func (c *Catalog) apply(f *folder, r *result) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.folders[f.id] != f {
+		return
+	}
+	if r.moves != c.moves { // Tivicast a déplacé une vidéo pendant la lecture : ce qu'elle a vu est peut-être d'avant
+		f.wake()
 		return
 	}
 	known := c.byPath[f.id]
