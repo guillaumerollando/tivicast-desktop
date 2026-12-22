@@ -7,6 +7,9 @@
   --rail: 76px; --head: 76px; --edge: 40px;
   --bg: #0f1115; --card: #1a1d23; --high: #22262d; --line: #3a3e46;
   --hover: #2b2f37; --press: #4a4f58; --rail-bg: #0b0d10; --bg-rgb: 15 17 21; --glass-rgb: 34 38 45;
+  /* Le halo vert de Tivicast (sarcelle sombre, secondaryContainer du téléphone fondu dans le fond), en haut à gauche de la
+     page. Un dégradé fixe, sans flou ni animation : il se peint une fois et ne bouge pas quand la page défile. */
+  --glow: radial-gradient(1100px 420px at 0 0, #1b3a36 0, transparent 70%);
   --text: #ece7e1; --soft: #bdb6ad; --amber: #ffb86b; --on-amber: #3a2000; --amber-hover: #ffc588; --amber-deep: #5b3a12; --amber-pale: #ffddba; --amber-deep-hover: #6e4717; --amber-ink: #8a4b00; --teal: #7dd3c8; --error: #ffb4ab; --star: #ffc94d;
   font: 15px/1.5 Inter, "Segoe UI", Cantarell, "Ubuntu Sans", Ubuntu, system-ui, sans-serif;
 }
@@ -22,7 +25,9 @@
 html, body { height: 100%; margin: 0; }
 /* La fenêtre : le menu d'icônes à gauche (comme sur la télé), la page à droite. */
 body { overflow: hidden; display: flex; background: var(--bg); color: var(--text); cursor: default; user-select: none; }
-#page { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#page { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--glow) no-repeat; }
+/* Accueil avec le film du jour : sa grande affiche suffit, le vert la gâcherait. Sans film du jour, le halo revient. */
+[data-view=home] #page:has(.star) { --glow: none; }
 h1, h2, p { margin: 0; }
 h1 { font: 800 24px/1.2 "Inter Display"; letter-spacing: -.02em; }
 h1 span { color: var(--amber); }
@@ -48,7 +53,8 @@ body[data-view=browser] .rail-label { display: none; }
 /* En-tête : le nom, les dossiers partagés et le téléphone relié, puis la télé et le partage. Il flotte sur le film mis en
    avant, et prend un fond quand la page défile dessous. */
 header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 24px; padding: 14px var(--edge); height: var(--head); transition: background .2s, box-shadow .2s; }
-.scrolled header { background: rgb(var(--bg-rgb) / .96); box-shadow: 0 1px 0 var(--line); }
+/* Les en-têtes opaques redessinent le halo à leur place (même origine que #page) : il continue sans couture. */
+.scrolled header { background: var(--glow) no-repeat, rgb(var(--bg-rgb) / .96); box-shadow: 0 1px 0 var(--line); }
 .buttons { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .link { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 300px; padding: 6px 16px 6px 12px; border-radius: 14px; background: rgb(var(--glass-rgb) / .8); text-align: start; font-weight: 400; }
 .link:hover { background: var(--hover); }
@@ -171,7 +177,7 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 /* Le titre est ferré à gauche, au même endroit que « Tivicast » et que le navigateur, quelle que soit la largeur : l'en-tête
    ne cherche pas à s'aligner sur le contenu centré dessous. */
 :is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) #title { display: none; }
-:is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+:is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) header { gap: 16px; background: var(--glow) no-repeat, var(--bg); box-shadow: 0 1px 0 var(--line); }
 /* Fenêtre étroite : la barre garde le titre, ses boutons et la recherche ; c'est le nom de la télé qui se raccourcit, comme
    dans le navigateur (browser.css), au lieu de passer sur la barre. */
 :is([data-view=search], [data-view=channels], [data-view=folders]) #findbar { min-width: max-content; }
@@ -260,6 +266,8 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .play .icon { width: 24px; height: 24px; }
 .glass { background: rgb(60 64 72 / .75); padding: 13px 22px; }
 .sheet { position: fixed; inset: 0 0 0 var(--rail); z-index: 5; overflow-y: auto; background: var(--bg); padding: 20px 40px 40px; animation: rise .18s ease-out; }
+/* Une fiche sans image (ni affiche ni image du film) : le halo de la page, comme sur le téléphone. */
+.sheet:not(:has(> .backdrop)) { background: var(--glow) no-repeat, var(--bg); }
 .sheet .backdrop { height: min(72vh, 640px); }
 .sheet-top { position: sticky; top: 0; z-index: 2; height: 44px; }
 .round { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: rgb(var(--glass-rgb) / .96); margin-inline-start: -12px; }

@@ -1,6 +1,6 @@
 /* « Listes TV » et « Réseau » (sources.js) : par-dessus la page, comme une fiche, avec le menu de gauche toujours là. */
 /* Sous l'en-tête de Tivicast, qui reste (dossier, téléphone, télé, Partage), comme sur les autres écrans. */
-.src-page { position: fixed; inset: var(--head) 0 0 var(--rail); z-index: 5; overflow-y: auto; background: var(--bg); padding: 8px var(--edge) 48px; animation: rise .18s ease-out; outline: 0; }
+.src-page { position: fixed; inset: var(--head) 0 0 var(--rail); z-index: 5; overflow-y: auto; background: var(--glow) 0 calc(-1 * var(--head)) no-repeat, var(--bg); padding: 8px var(--edge) 48px; animation: rise .18s ease-out; outline: 0; }
 .src-open main { visibility: hidden; }
 /* Une lecture en cours : sa barre reste visible sous l'écran (lancée d'un dossier du réseau, elle se pilote sans le quitter). */
 body.src-open:has(#cast:not([hidden])) .src-page { bottom: 88px; }
@@ -15,7 +15,7 @@ body.src-open:has(#cast:not([hidden])) .src-page { bottom: 88px; }
    l'écran ; en fenêtre étroite, les boutons perdent leur texte et c'est le nom de la télé qui se raccourcit, comme ailleurs. */
 #srctop { flex: 1 0 auto; min-width: max-content; min-height: 0; flex-wrap: nowrap; padding: 0; gap: 10px; }
 body:not(.src-open) #srctop, body.src-open header :is(#title, #findbar, #webbar) { display: none; }
-body.src-open header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+body.src-open header { gap: 16px; background: var(--glow) no-repeat, var(--bg); box-shadow: 0 1px 0 var(--line); }
 #srctop .page-title { margin: 0 4px 0 0; font: 800 24px/1.2 "Inter Display"; white-space: nowrap; }
 #srctop > :not(.page-title) { flex: none; }
 body.src-open header .buttons { min-width: 0; flex-shrink: 1; }
