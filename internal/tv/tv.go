@@ -64,6 +64,7 @@ type Status struct {
 	Dur    float64
 	Volume int
 	Ended  bool
+	Track  string // adresse de la vidéo que la télé dit lire (DLNA), vide si elle ne la donne pas
 }
 
 type player interface {
@@ -145,6 +146,7 @@ type Manager struct {
 	now       *Now
 	playing   player
 	cancel    context.CancelFunc
+	away      map[string]*Away // ce que les téléphones reliés passent sur une télé (elsewhere.go), par téléphone
 }
 
 // Known ajoute une télé retenue de la dernière fois.
@@ -348,6 +350,10 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 	}
 	run, cancel := context.WithCancel(context.Background())
 	m.cancel, m.playing = cancel, nil
+	// Un téléphone y passait quelque chose : ce PC la reprend (le téléphone le voit par cast_changed et lâche). La télé
+	// tient la lecture d'un autre appareil : comme l'a fait la personne à la main, on l'arrête d'abord (voir replace).
+	taken := m.awayOn(id)
+	m.forget(id)
 	at := time.Now().UnixMilli()
 	now := &Now{Key: x.Key, TV: id, Title: x.Title, Poster: x.Poster, State: Loading, Pos: x.Start, At: at, Since: at, Volume: -1, Live: x.Live}
 	if old := m.now; old != nil && old.Key == x.Key && old.TV == id && old.Error == "" {
@@ -359,6 +365,11 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 	var first error
 	for _, p := range list {
 		base, err := m.Base(localFor(p.host()))
+		if d, ok := p.(*dlna); ok && err == nil && taken {
+			taken = false
+			_ = d.stop(run)
+			pause(run, 1500*time.Millisecond)
+		}
 		if err == nil {
 			err = p.play(run, x, base)
 			// La télé a coupé la liaison sans répondre (vu sur une Philips : « EOF ») : elle est occupée, pas en refus. On
@@ -483,7 +494,8 @@ func (m *Manager) ShowImage(ctx context.Context, id string, x Media) error {
 		m.cancel()
 		m.cancel = nil
 	}
-	was := m.now != nil
+	was := m.now != nil || m.awayOn(id)
+	m.forget(id)
 	m.now, m.playing = nil, nil
 	m.mu.Unlock()
 	if was {
@@ -530,7 +542,7 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 		}
 	}
 	sent, again := time.Now(), false
-	begun, still, lost, saved, wait := false, 0, 0, time.Now(), 1500*time.Millisecond
+	begun, still, lost, other, saved, wait := false, 0, 0, 0, time.Now(), 1500*time.Millisecond
 	pos, dur := start, x.Dur
 	ended := false
 	save := func(done bool) {
@@ -557,6 +569,17 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 			continue
 		}
 		lost = 0
+		// La télé lit autre chose (lancé par un autre appareil, ou à la télécommande) : ce PC cesse de la suivre, sans rien
+		// lui renvoyer (deux relevés de suite, passé le démarrage : avant, elle peut encore donner la vidéo d'avant).
+		if s.State == Playing && time.Since(sent) > 10*time.Second && !sameAddress(s.Track, base+x.Path) {
+			if other++; other >= 2 {
+				m.Log.Info("la télé lit autre chose : ce PC cesse de la suivre")
+				m.end(now)
+				return
+			}
+			continue
+		}
+		other = 0
 		// La télé a pris la vidéo sans jamais la lire (une Philips rate parfois le premier envoi) : on renvoie une fois, puis on
 		// le dit au lieu d'attendre pour rien.
 		if since := time.Since(sent); !begun && (s.State == Stopped && since > 7*time.Second || s.State == Loading && since > 30*time.Second) {

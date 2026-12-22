@@ -99,6 +99,7 @@ var Routes = []Route{
 	{Method: "POST", Path: "/v1/profiles", handle: (*Server).profiles},
 	{Method: "POST", Path: "/v1/look", handle: (*Server).look},
 	{Method: "GET", Path: "/v1/cast", paused: true, handle: (*Server).cast}, // la pause coupe le partage, pas la télé du PC
+	{Method: "PUT", Path: "/v1/cast", paused: true, handle: (*Server).castAnnounce},
 	{Method: "POST", Path: "/v1/cast/{what}", paused: true, handle: (*Server).castOrder},
 	{Method: "GET", Path: "/v1/sources", paused: true, handle: (*Server).sourceOrders},
 	{Method: "GET", Path: "/v1/sources/{id}/file", paused: true, handle: (*Server).sourceFile},
@@ -191,7 +192,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources", "home", "profiles", "look"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "cast_announce", "sources", "home", "profiles", "look"}})
 }
 
 type pairReply struct {

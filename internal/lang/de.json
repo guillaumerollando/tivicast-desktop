@@ -237,6 +237,7 @@
  "nowPlaying.paused": "Pausiert",
  "nowPlaying.failed": "Wiedergabe nicht möglich",
  "nowPlaying.onPc": "Auf diesem Computer abspielen",
+ "nowPlaying.fromPhone": "{0} streamt auf {1}",
  "nowPlaying.keys": "Leertaste: Wiedergabe oder Pause · ← →: 10 Sekunden · Esc: schließen",
  "photos.slideshow": "Diashow",
  "photos.stop": "Diashow beenden",

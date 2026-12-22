@@ -237,6 +237,7 @@
  "nowPlaying.paused": "Pausad",
  "nowPlaying.failed": "Kan inte spelas upp",
  "nowPlaying.onPc": "Spela upp på den här datorn",
+ "nowPlaying.fromPhone": "{0} castar till {1}",
  "nowPlaying.keys": "Mellanslag: spela eller pausa · ← →: 10 sekunder · Esc: stäng",
  "photos.slideshow": "Bildspel",
  "photos.stop": "Stoppa bildspelet",

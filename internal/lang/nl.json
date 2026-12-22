@@ -237,6 +237,7 @@
  "nowPlaying.paused": "Gepauzeerd",
  "nowPlaying.failed": "Afspelen lukt niet",
  "nowPlaying.onPc": "Afspelen op deze computer",
+ "nowPlaying.fromPhone": "{0} cast naar {1}",
  "nowPlaying.keys": "Spatie: afspelen of pauzeren · ← →: 10 seconden · Esc: sluiten",
  "photos.slideshow": "Diavoorstelling",
  "photos.stop": "Diavoorstelling stoppen",

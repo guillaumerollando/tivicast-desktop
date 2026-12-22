@@ -27,6 +27,8 @@ type castReply struct {
 	Volume int    `json:"volume"`
 	Live   bool   `json:"live"`
 	TV     string `json:"tv,omitempty"`
+	// Host : l'adresse de la télé sur le réseau, pour que le téléphone la reconnaisse parmi les siennes.
+	Host string `json:"host,omitempty"`
 	// Key : la clé commune de la vidéo (« pc:<identifiant> » fichier de ce PC, « smb:<appareil>/<chemin> » partage), pour que
 	// le téléphone puisse la reprendre lui-même ; jamais une adresse (celle d'un abonnement contient un mot de passe).
 	Key string `json:"key,omitempty"`
@@ -43,9 +45,42 @@ func (s *Server) castNow() castReply {
 	out := castReply{Playing: true, Title: n.Title, Poster: publicImage(n.Poster), State: n.State, Pos: n.Pos, Dur: n.Dur, At: n.At, Since: n.Since,
 		Volume: n.Volume, Live: n.Live, Key: sharedKey(n.Key)}
 	if d, ok := s.TV.Find(n.TV); ok {
-		out.TV = d.Name
+		out.TV, out.Host = d.Name, tv.HostOf(d)
 	}
 	return out
+}
+
+// castAnnounce : le téléphone dit ce qu'il passe sur une télé (playing faux : plus rien), dès qu'il commence à l'envoyer
+// puis à chaque changement. Sur la télé où passait la vidéo de ce PC, ce PC la lâche ; l'écran « En cours » montre la
+// lecture du téléphone. Même forme que GET /v1/cast.
+func (s *Server) castAnnounce(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	var q struct {
+		Playing bool    `json:"playing"`
+		Title   string  `json:"title"`
+		Poster  string  `json:"poster"`
+		State   string  `json:"state"`
+		Pos     float64 `json:"pos"`
+		Dur     float64 `json:"dur"`
+		Live    bool    `json:"live"`
+		TV      string  `json:"tv"`
+		Host    string  `json:"host"`
+	}
+	if err := read(r, &q); err != nil {
+		return err
+	}
+	if s.TV == nil {
+		return apierr.NotFound
+	}
+	s.TV.Announced(d.ID, d.Name, tv.Announce{Playing: q.Playing, Title: trim(q.Title, 300), Poster: publicImage(q.Poster), State: q.State,
+		Pos: q.Pos, Dur: q.Dur, Live: q.Live, TV: trim(q.TV, 200), Host: trim(q.Host, 64)})
+	return reply(w, r, s.castNow())
+}
+
+func trim(v string, n int) string {
+	if len(v) > n {
+		return v[:n]
+	}
+	return v
 }
 
 // sharedKey ne garde que les clés sans secret : fichier de ce PC ou partage réseau (son compte reste sur chaque appareil).

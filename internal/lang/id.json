@@ -234,6 +234,7 @@
  "nowPlaying.paused": "Dijeda",
  "nowPlaying.failed": "Tidak dapat diputar",
  "nowPlaying.onPc": "Putar di komputer ini",
+ "nowPlaying.fromPhone": "{0} sedang mentransmisikan ke {1}",
  "nowPlaying.keys": "Spasi: putar atau jeda · ← →: 10 detik · Esc: tutup",
  "photos.slideshow": "Tayangan slide",
  "photos.stop": "Hentikan tayangan slide",

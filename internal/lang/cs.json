@@ -243,6 +243,7 @@
  "nowPlaying.paused": "Pozastaveno",
  "nowPlaying.failed": "Nelze přehrát",
  "nowPlaying.onPc": "Přehrát na tomto počítači",
+ "nowPlaying.fromPhone": "{0} přehrává na {1}",
  "nowPlaying.keys": "Mezerník: přehrát nebo pozastavit · ← →: 10 sekund · Esc: zavřít",
  "photos.slideshow": "Prezentace",
  "photos.stop": "Zastavit prezentaci",

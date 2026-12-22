@@ -234,6 +234,36 @@ paths:
       responses:
         "200": { description: "`playing` faux : rien sur la télé.", content: { application/json: { schema: { $ref: "#/components/schemas/Cast" } } } }
         default: { $ref: "#/components/responses/Erreur" }
+    put:
+      summary: Ce que le téléphone passe sur une télé
+      description: |
+        Le dernier qui lance gagne. Le téléphone l'envoie au moment où il prend une télé (avant de lui envoyer la vidéo),
+        puis à chaque changement (état, titre, télé, place qui saute) et `playing` faux quand il n'y passe plus rien. Sur la
+        télé où passait sa propre vidéo (reconnue à `host`, sinon à `tv`), le PC cesse aussitôt de la suivre, sans rien lui
+        renvoyer, et `cast_changed` suit. Le PC montre la lecture du téléphone dans son écran « En cours » et peut la mettre
+        en pause ou l'arrêter, tout droit sur la télé. À l'inverse, quand le PC lance une vidéo sur cette télé, il prévient
+        par `cast_changed` : un `since` nouveau sur la télé du téléphone veut dire que le PC l'a reprise, le téléphone lâche.
+        Seulement si `features` contient `cast_announce`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [playing]
+              properties:
+                playing: { type: boolean }
+                title: { type: string }
+                poster: { type: string, description: Adresse web de l'affiche, gardée seulement sans identifiant ni paramètre. }
+                state: { type: string, enum: [loading, playing, paused] }
+                pos: { type: number }
+                dur: { type: number }
+                live: { type: boolean }
+                tv: { type: string, description: Nom de la télé. }
+                host: { type: string, description: Adresse de la télé sur le réseau. }
+      responses:
+        "200": { description: Ce que le PC passe lui-même après l'annonce., content: { application/json: { schema: { $ref: "#/components/schemas/Cast" } } } }
+        default: { $ref: "#/components/responses/Erreur" }
   /v1/cast/{what}:
     post:
       summary: Piloter la lecture sur la télé
@@ -300,7 +330,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources, home, profiles, look] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, cast_announce, sources, home, profiles, look] }
     PairRequest:
       type: object
       required: [name]
@@ -557,6 +587,7 @@ components:
         volume: { type: integer, description: 0 à 100, -1 si inconnu. }
         live: { type: boolean, description: Une chaîne en direct (pas d'avance). }
         tv: { type: string, description: Nom de la télé. }
+        host: { type: string, description: Adresse de la télé sur le réseau, pour la reconnaître parmi celles du téléphone. }
         key: { type: string, description: "Clé commune de la vidéo (« pc:<identifiant> », « smb:<appareil>/<chemin> ») pour que le téléphone la reprenne lui-même ; absente pour une adresse (abonnement, site)." }
     History:
       type: object

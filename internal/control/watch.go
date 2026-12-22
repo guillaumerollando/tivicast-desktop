@@ -588,6 +588,17 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		e.Touch()
 		return nil
 	})
+	// La lecture d'un téléphone relié, pilotée d'ici tout droit sur la télé (pause, arrêt).
+	do("POST /api/away/{what}", func(r *http.Request) error {
+		switch what := r.PathValue("what"); what {
+		case "toggle", "stop":
+			if s.tv.OrderAway(r.Context(), what) != nil && what != "stop" {
+				return tvGone
+			}
+			return nil
+		}
+		return apierr.NotFound
+	})
 	do("POST /api/cast/{what}", func(r *http.Request) error {
 		var q struct{ Value float64 }
 		_ = json.NewDecoder(r.Body).Decode(&q)

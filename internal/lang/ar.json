@@ -246,6 +246,7 @@
  "nowPlaying.paused": "متوقف مؤقتًا",
  "nowPlaying.failed": "تعذّر التشغيل",
  "nowPlaying.onPc": "التشغيل على هذا الكمبيوتر",
+ "nowPlaying.fromPhone": "{0} يبث على {1}",
  "nowPlaying.keys": "المسافة: تشغيل أو إيقاف مؤقت · ← →: 10 ثوانٍ · Esc: إغلاق",
  "photos.slideshow": "عرض شرائح",
  "photos.stop": "إيقاف عرض الشرائح",

@@ -241,6 +241,7 @@
  "nowPlaying.paused": "Пауза",
  "nowPlaying.failed": "Не вдається відтворити",
  "nowPlaying.onPc": "Дивитися на цьому комп’ютері",
+ "nowPlaying.fromPhone": "{0} транслює на {1}",
  "nowPlaying.keys": "Пробіл: відтворення або пауза · ← →: 10 секунд · Esc: закрити",
  "photos.slideshow": "Слайд-шоу",
  "photos.stop": "Зупинити слайд-шоу",

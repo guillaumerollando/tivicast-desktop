@@ -465,7 +465,7 @@ func (d *dlna) status(ctx context.Context) (Status, error) {
 	}
 	if s.State == Playing || s.State == Paused {
 		if x, err = d.do(ctx, "GetPositionInfo"); err == nil {
-			s.Pos, s.Dur = seconds(tag(x, "RelTime")), seconds(tag(x, "TrackDuration"))
+			s.Pos, s.Dur, s.Track = seconds(tag(x, "RelTime")), seconds(tag(x, "TrackDuration")), tag(x, "TrackURI")
 		}
 	}
 	if d.asked++; d.rc != "" && d.asked%4 == 1 { // le volume change rarement : une demande sur quatre

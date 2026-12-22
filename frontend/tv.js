@@ -225,13 +225,14 @@ function tick() {
 
 function drawBar() {
   const c = S.cast, box = $("cast");
-  document.body.classList.toggle("casting", !!c);
-  box.hidden = !c;
+  document.body.classList.toggle("casting", !!(c || S.away));
+  box.hidden = !c && !S.away;
   clearInterval(TV.timer);
   if (!c) {
-    TV.bar = null;
     TV.state = "";
     closePlaying();
+    if (S.away) return drawAway(box, S.away);
+    TV.bar = null;
     return box.replaceChildren();
   }
   const key = [c.key, c.tv, c.live, c.title, S.lang].join("|");
@@ -261,6 +262,28 @@ function buildBar(box, c, key) {
     el("div", { class: "cast-play" }, el("div", { class: "cast-tools" }, ...b.buttons), b.line),
     el("div", { class: "cast-end" }, b.sound, b.stop, tool(T.nowPlaying.open, UP, openPlaying)));
   return b;
+}
+
+// drawAway : un téléphone relié diffuse sur une télé (« Redmi diffuse sur Télé du salon »), comme le bandeau du téléphone
+// quand c'est le PC. Pause et arrêt partent tout droit à la télé, quand ce PC lui parle (DLNA).
+function drawAway(box, a) {
+  const key = ["away", a.from, a.tvName, a.title, a.state, a.control, S.lang].join("|");
+  if (TV.bar && TV.bar.key === key) return;
+  const act = what => send("POST", "/api/away/" + what);
+  const paused = a.state === "paused", beam = beacon();
+  beam.classList.toggle("on", a.state === "playing");
+  const play = tool(paused ? T.play : T.pauseVideo, paused ? ICONS.play : PAUSE, () => act("toggle"), "main");
+  play.disabled = a.state === "loading";
+  const status = [T.nowPlaying.fromPhone(a.from, a.tvName), paused ? T.nowPlaying.paused : ""].filter(Boolean).join(" · ");
+  TV.bar = { key };
+  box.replaceChildren(
+    el("div", { class: "cast-what" },
+      el("span", { class: "art" }, el("span", { class: "blank" }, icon(ICONS.movie))),
+      el("span", { class: "cast-text" },
+        el("span", { class: "name", dir: "auto" }, a.title),
+        el("span", { class: "small soft cast-status" }, beam, el("span", { class: "grow" }, status)))),
+    el("div", { class: "cast-play" }, el("div", { class: "cast-tools" }, a.control ? play : "")),
+    el("div", { class: "cast-end" }, a.control ? tool(T.stop, STOP, () => act("stop")) : ""));
 }
 
 // ---------------------------------------------------------------- écran « En cours sur la télé »

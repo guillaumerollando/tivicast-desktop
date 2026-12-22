@@ -460,6 +460,7 @@ func (e *Engine) RemoveDevice(id string) error {
 	e.Channels.Remove(e.Config.Get().Devices)
 	e.Online.Remove(e.Config.Get().Devices)
 	e.Profiles.Forget(id)
+	e.TV.DeviceGone(id)
 	e.Sources.Devices(e.Config.Get().Devices)
 	e.Home.Devices(e.Config.Get().Devices)
 	e.Pack.Devices(e.Config.Get().Devices)
