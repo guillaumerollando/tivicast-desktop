@@ -718,5 +718,22 @@
  "tvIpHelp": "TV의 네트워크 설정에서 확인할 수 있어요.",
  "tvAdd": "추가",
  "tvDisconnect": "{0} 연결 해제",
- "tvIpNotFound": "{0}에서 호환되는 TV를 찾지 못했어요."
+ "tvIpNotFound": "{0}에서 호환되는 TV를 찾지 못했어요.",
+ "help.tvBody": "TV를 켜고 이 PC와 같은 네트워크(같은 공유기)에 연결하세요(게스트 네트워크 제외). 이 PC의 VPN은 꺼 주세요. 그래도 안 되나요? IP 주소로 추가하세요(TV 선택 → IP 주소로 TV 추가).",
+ "help.pcOnline": "이 PC 네트워크 연결됨 · {0}",
+ "help.pcOffline": "이 PC가 어떤 네트워크에도 연결되지 않음",
+ "help.title": "도움말",
+ "help.section": "문제 해결",
+ "help.tvTitle": "TV가 보이지 않아요",
+ "help.formatTitle": "TV에 “지원하지 않는 파일”이라고 떠요",
+ "help.formatBody": "TV가 이 형식을 재생할 수 없어요. 주로 HEVC/x265(휴대폰으로 찍은 동영상에 흔한 형식), DTS 오디오, 또는 구형 TV의 MKV가 원인이에요. 다른 소스나 화질을 시도해 보세요. 휴대폰 동영상은 “H.264” 또는 “호환성 우선” 모드로 촬영하세요.",
+ "help.subsTitle": "자막이 안 나와요",
+ "help.tvsFound": "찾은 TV: {0}",
+ "help.current": "현재 동영상: {0} · {1} 경유",
+ "help.noVideo": "지금 재생 중인 동영상이 없어요.",
+ "help.subsFound": "이 동영상에 사용 가능한 자막: {0}",
+ "help.tvCast": "TV가 Google Cast를 사용해요. 자막이 바로 표시돼요.",
+ "help.tvDlna": "TV가 DLNA를 사용해요. 자막은 MP4 동영상에만 삽입돼요.",
+ "help.noTv": "아직 선택한 TV가 없어요.",
+ "help.open": "도움말"
 }

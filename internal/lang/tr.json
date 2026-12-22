@@ -725,5 +725,22 @@
  "tvIpHelp": "TV'nin ağ ayarlarında bulabilirsiniz.",
  "tvAdd": "Ekle",
  "tvDisconnect": "Bağlantıyı kes: {0}",
- "tvIpNotFound": "{0} adresinde uyumlu bir TV bulunamadı."
+ "tvIpNotFound": "{0} adresinde uyumlu bir TV bulunamadı.",
+ "help.tvBody": "TV’yi açın ve bu bilgisayarla aynı ağa (aynı modeme) bağlayın, misafir ağına değil. Bu bilgisayarda VPN varsa kapatın. Hâlâ görünmüyor mu? IP adresiyle ekleyin (TV seç → IP adresiyle TV ekle).",
+ "help.pcOnline": "Bu bilgisayar ağda · {0}",
+ "help.pcOffline": "Bu bilgisayar hiçbir ağa bağlı değil",
+ "help.title": "Yardım",
+ "help.section": "Sorun giderme",
+ "help.tvTitle": "TV'm görünmüyor",
+ "help.formatTitle": "TV'de “Dosya desteklenmiyor”",
+ "help.formatBody": "TV bu formatı okuyamıyor: çoğunlukla HEVC/x265 (birçok telefon videosunun formatı), DTS ses ya da eski TV'lerde MKV. Başka bir kaynak veya kalite deneyin; telefon videoları için “H.264” veya “En uyumlu” modunda çekin.",
+ "help.subsTitle": "Altyazı yok",
+ "help.tvsFound": "Bulunan TV'ler: {0}",
+ "help.current": "Geçerli video: {0} · {1} üzerinden",
+ "help.noVideo": "Şu anda oynatılan video yok.",
+ "help.subsFound": "Bu video için mevcut altyazılar: {0}",
+ "help.tvCast": "TV'niz Google Cast kullanıyor: altyazılar doğrudan görünür.",
+ "help.tvDlna": "TV'niz DLNA kullanıyor: altyazılar yalnızca MP4 videolara gömülür.",
+ "help.noTv": "Henüz TV seçilmedi.",
+ "help.open": "Yardım"
 }

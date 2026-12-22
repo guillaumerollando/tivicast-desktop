@@ -725,5 +725,22 @@
  "tvIpHelp": "You’ll find it in the TV’s network settings.",
  "tvAdd": "Add",
  "tvDisconnect": "Disconnect from {0}",
- "tvIpNotFound": "No compatible TV found at {0}."
+ "tvIpNotFound": "No compatible TV found at {0}.",
+ "help.tvBody": "Turn the TV on and connect it to the same network (the same router) as this PC, not a guest network. Turn off any VPN on this PC. Still nothing? Add it by its IP address (Choose a TV → Add a TV by IP address).",
+ "help.pcOnline": "This PC is on the network · {0}",
+ "help.pcOffline": "This PC is not connected to any network",
+ "help.title": "Help",
+ "help.section": "Troubleshooting",
+ "help.tvTitle": "My TV doesn’t show up",
+ "help.formatTitle": "“File not supported” on the TV",
+ "help.formatBody": "The TV can’t read this format: often HEVC/x265 (the format of many phone videos), DTS sound or MKV on older TVs. Try another source or quality; for phone videos, film in “H.264” or “Most compatible” mode.",
+ "help.subsTitle": "No subtitles",
+ "help.tvsFound": "TVs found: {0}",
+ "help.current": "Current video: {0} · via {1}",
+ "help.noVideo": "No video playing right now.",
+ "help.subsFound": "Subtitles available for this video: {0}",
+ "help.tvCast": "Your TV uses Google Cast: subtitles show directly.",
+ "help.tvDlna": "Your TV uses DLNA: subtitles are built into MP4 videos only.",
+ "help.noTv": "No TV chosen yet.",
+ "help.open": "Help"
 }

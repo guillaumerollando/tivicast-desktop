@@ -728,5 +728,22 @@
  "tvIpHelp": "La trovi nelle impostazioni di rete della TV.",
  "tvAdd": "Aggiungi",
  "tvDisconnect": "Disconnetti da {0}",
- "tvIpNotFound": "Nessuna TV compatibile trovata all’indirizzo {0}."
+ "tvIpNotFound": "Nessuna TV compatibile trovata all’indirizzo {0}.",
+ "help.tvBody": "Accendi la TV e collegala alla stessa rete (lo stesso router) di questo PC, non a una rete ospite. Disattiva la VPN di questo PC, se c’è. Ancora niente? Aggiungila tramite indirizzo IP (Scegli una TV → Aggiungi tramite IP).",
+ "help.pcOnline": "Questo PC è in rete · {0}",
+ "help.pcOffline": "Questo PC non è collegato a nessuna rete",
+ "help.title": "Aiuto",
+ "help.section": "Risoluzione dei problemi",
+ "help.tvTitle": "La mia TV non compare",
+ "help.formatTitle": "«File non supportato» sulla TV",
+ "help.formatBody": "La TV non legge questo formato: spesso HEVC/x265 (quello di molti video girati col telefono), audio DTS o MKV sulle TV più vecchie. Prova un’altra fonte o qualità; per i tuoi video, registra in modalità «H.264» o «Più compatibile».",
+ "help.subsTitle": "Niente sottotitoli",
+ "help.tvsFound": "TV trovate: {0}",
+ "help.current": "Video attuale: {0} · tramite {1}",
+ "help.noVideo": "Nessun video in corso.",
+ "help.subsFound": "Sottotitoli disponibili per questo video: {0}",
+ "help.tvCast": "La tua TV usa Google Cast: i sottotitoli compaiono direttamente.",
+ "help.tvDlna": "La tua TV usa DLNA: i sottotitoli vengono integrati solo nei video MP4.",
+ "help.noTv": "Nessuna TV ancora scelta.",
+ "help.open": "Aiuto"
 }

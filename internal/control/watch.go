@@ -18,6 +18,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/history"
 	"github.com/rollandostudio/tivicast-desktop/internal/media"
 	"github.com/rollandostudio/tivicast-desktop/internal/nas"
+	"github.com/rollandostudio/tivicast-desktop/internal/netx"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
@@ -420,6 +421,17 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 		}
 		e.Touch()
 		return nil
+	})
+	// L'aide (help.js) : les adresses de ce PC sur le réseau de la maison (« Ce PC est sur le réseau · 192.168.1.20 »).
+	mux.HandleFunc("GET /api/help", func(w http.ResponseWriter, _ *http.Request) {
+		ips := []string{}
+		_, all := netx.Interfaces()
+		for _, a := range all {
+			if a.Is4() && a.IsPrivate() {
+				ips = append(ips, a.String())
+			}
+		}
+		answer(w, map[string]any{"ips": ips})
 	})
 	// « Ajouter une télé par adresse IP » (comme le téléphone) : trouvée, elle devient la télé choisie.
 	mux.HandleFunc("POST /api/tv/add", func(w http.ResponseWriter, r *http.Request) {

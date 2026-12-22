@@ -725,5 +725,22 @@
  "tvIpHelp": "Du hittar den i tv:ns nätverksinställningar.",
  "tvAdd": "Lägg till",
  "tvDisconnect": "Koppla från {0}",
- "tvIpNotFound": "Ingen kompatibel tv hittades på {0}."
+ "tvIpNotFound": "Ingen kompatibel tv hittades på {0}.",
+ "help.tvBody": "Slå på tv:n och anslut den till samma nätverk (samma router) som den här datorn, inte ett gästnätverk. Stäng av eventuell VPN på datorn. Fortfarande inget? Lägg till den med IP-adressen (Välj en tv → Lägg till en tv med IP-adress).",
+ "help.pcOnline": "Datorn är ansluten till nätverket · {0}",
+ "help.pcOffline": "Datorn är inte ansluten till något nätverk",
+ "help.title": "Hjälp",
+ "help.section": "Felsökning",
+ "help.tvTitle": "Min tv syns inte",
+ "help.formatTitle": "”Filen stöds inte” på tv:n",
+ "help.formatBody": "Tv:n kan inte läsa det här formatet: ofta HEVC/x265 (formatet för många mobilvideor), DTS-ljud eller MKV på äldre tv-apparater. Prova en annan källa eller kvalitet; för mobilvideor, filma i läget ”H.264” eller ”Mest kompatibel”.",
+ "help.subsTitle": "Inga undertexter",
+ "help.tvsFound": "Hittade tv-apparater: {0}",
+ "help.current": "Aktuell video: {0} · via {1}",
+ "help.noVideo": "Ingen video spelas just nu.",
+ "help.subsFound": "Tillgängliga undertexter för den här videon: {0}",
+ "help.tvCast": "Din tv använder Google Cast: undertexter visas direkt.",
+ "help.tvDlna": "Din tv använder DLNA: undertexter bäddas bara in i MP4-videor.",
+ "help.noTv": "Ingen tv vald än.",
+ "help.open": "Hjälp"
 }

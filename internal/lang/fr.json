@@ -728,5 +728,22 @@
  "tvIpHelp": "Tu la trouves dans les réglages réseau de la télé.",
  "tvAdd": "Ajouter",
  "tvDisconnect": "Se déconnecter de {0}",
- "tvIpNotFound": "Aucune télé compatible trouvée à l’adresse {0}."
+ "tvIpNotFound": "Aucune télé compatible trouvée à l’adresse {0}.",
+ "help.tvBody": "Allume la télé et relie-la au même réseau (la même box) que ce PC, pas à un réseau invité. Coupe le VPN de ce PC s’il y en a un. Toujours rien ? Ajoute-la par son adresse IP (Choisir une télé → Ajouter une télé par adresse IP).",
+ "help.pcOnline": "Ce PC est sur le réseau · {0}",
+ "help.pcOffline": "Ce PC n’est relié à aucun réseau",
+ "help.title": "Aide",
+ "help.section": "Dépannage",
+ "help.tvTitle": "Ma télé n’apparaît pas",
+ "help.formatTitle": "« Fichier non pris en charge » sur la télé",
+ "help.formatBody": "La télé ne sait pas lire ce format : souvent HEVC/x265 (le format de beaucoup de vidéos filmées au téléphone), son DTS ou MKV sur les télés anciennes. Essaie une autre source ou qualité ; pour tes vidéos, filme en mode « H.264 » ou « Plus compatible ».",
+ "help.subsTitle": "Pas de sous-titres",
+ "help.tvsFound": "Télés trouvées : {0}",
+ "help.current": "Vidéo en cours : {0} · via {1}",
+ "help.noVideo": "Aucune vidéo en cours.",
+ "help.subsFound": "Sous-titres disponibles pour cette vidéo : {0}",
+ "help.tvCast": "Ta télé utilise Google Cast : les sous-titres s’affichent directement.",
+ "help.tvDlna": "Ta télé utilise le DLNA : les sous-titres ne sont intégrés qu’aux vidéos MP4.",
+ "help.noTv": "Aucune télé choisie pour l’instant.",
+ "help.open": "Aide"
 }

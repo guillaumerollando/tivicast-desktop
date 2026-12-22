@@ -103,6 +103,9 @@ type Now struct {
 	// télé ou la source a répondu.
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
+	// Mime : le format envoyé ; Via : « DLNA » ou « Google Cast », pour l'aide (« Vidéo en cours : MP4 · via DLNA »).
+	Mime string `json:"mime,omitempty"`
+	Via  string `json:"via,omitempty"`
 
 	hold time.Time
 }
@@ -366,6 +369,10 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 			m.mu.Lock()
 			if m.now == now {
 				m.playing = p
+				now.Mime, now.Via = x.Mime, "DLNA"
+				if _, ok := p.(*gcast); ok {
+					now.Via = "Google Cast"
+				}
 			}
 			m.mu.Unlock()
 			m.Log.Info("vidéo envoyée à la télé", "télé", d.Name, "format", x.Mime, "reprise", int(x.Start))

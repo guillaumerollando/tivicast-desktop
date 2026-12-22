@@ -725,5 +725,22 @@
  "tvIpHelp": "Du findest sie in den Netzwerkeinstellungen des Fernsehers.",
  "tvAdd": "Hinzufügen",
  "tvDisconnect": "Von {0} trennen",
- "tvIpNotFound": "Kein kompatibler Fernseher unter {0} gefunden."
+ "tvIpNotFound": "Kein kompatibler Fernseher unter {0} gefunden.",
+ "help.tvBody": "Schalte den Fernseher ein und verbinde ihn mit demselben Netzwerk (demselben Router) wie diesen PC, nicht mit einem Gastnetz. Schalte ein VPN auf diesem PC aus. Immer noch nichts? Füge ihn per IP-Adresse hinzu (Fernseher wählen → Per IP-Adresse hinzufügen).",
+ "help.pcOnline": "Dieser PC ist im Netzwerk · {0}",
+ "help.pcOffline": "Dieser PC ist mit keinem Netzwerk verbunden",
+ "help.title": "Hilfe",
+ "help.section": "Fehlerbehebung",
+ "help.tvTitle": "Mein Fernseher erscheint nicht",
+ "help.formatTitle": "„Datei nicht unterstützt“ am Fernseher",
+ "help.formatBody": "Der Fernseher kann dieses Format nicht lesen: oft HEVC/x265 (das Format vieler Handyvideos), DTS-Ton oder MKV bei älteren Geräten. Probier eine andere Quelle oder Qualität; filme eigene Videos im Modus „H.264“ oder „Am kompatibelsten“.",
+ "help.subsTitle": "Keine Untertitel",
+ "help.tvsFound": "Gefundene Fernseher: {0}",
+ "help.current": "Aktuelles Video: {0} · über {1}",
+ "help.noVideo": "Gerade läuft kein Video.",
+ "help.subsFound": "Verfügbare Untertitel für dieses Video: {0}",
+ "help.tvCast": "Dein Fernseher nutzt Google Cast: Untertitel erscheinen direkt.",
+ "help.tvDlna": "Dein Fernseher nutzt DLNA: Untertitel werden nur in MP4-Videos eingebettet.",
+ "help.noTv": "Noch kein Fernseher gewählt.",
+ "help.open": "Hilfe"
 }

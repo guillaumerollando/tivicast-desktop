@@ -355,6 +355,8 @@ function render(force) {
   drawProfiles();
   drawLinks();
   drawTVButton();
+  drawHelpButton();
+  fillHelp();
   drawBar();
   // Partage : son nom ouvre la page du partage, l'interrupteur le coupe ou le remet.
   const share = $("sharing"), name = share.firstElementChild, box = share.lastElementChild;
@@ -449,6 +451,7 @@ $("sharing").lastElementChild.addEventListener("change", async e => {
   else toast(e.target.checked ? T.shareOn : T.shareOff);
 });
 $("tv").addEventListener("click", tvMenu);
+$("help").addEventListener("click", openHelp);
 // L'en-tête prend un fond dès que la page défile sous lui.
 $("main").addEventListener("scroll", () => document.body.classList.toggle("scrolled", $("main").scrollTop > 8), { passive: true });
 for (const f of [fill, fillChannels]) {

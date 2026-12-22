@@ -732,5 +732,22 @@
  "tvIpHelp": "O găsești în setările de rețea ale televizorului.",
  "tvAdd": "Adaugă",
  "tvDisconnect": "Deconectează-te de la {0}",
- "tvIpNotFound": "Niciun TV compatibil găsit la {0}."
+ "tvIpNotFound": "Niciun TV compatibil găsit la {0}.",
+ "help.tvBody": "Pornește televizorul și conectează-l la aceeași rețea (același router) ca acest PC, nu la o rețea pentru oaspeți. Dezactivează VPN-ul de pe acest PC, dacă există. Tot nimic? Adaugă-l după adresa IP (Alege un TV → Adaugă un TV după adresa IP).",
+ "help.pcOnline": "Acest PC este în rețea · {0}",
+ "help.pcOffline": "Acest PC nu este conectat la nicio rețea",
+ "help.title": "Ajutor",
+ "help.section": "Depanare",
+ "help.tvTitle": "Televizorul meu nu apare",
+ "help.formatTitle": "„Fișier neacceptat” pe TV",
+ "help.formatBody": "Televizorul nu poate citi acest format: de obicei HEVC/x265 (formatul multor videoclipuri de pe telefon), sunet DTS sau MKV pe televizoarele mai vechi. Încearcă altă sursă sau altă calitate; pentru videoclipurile de pe telefon, filmează în modul „H.264” sau „Cel mai compatibil”.",
+ "help.subsTitle": "Fără subtitrări",
+ "help.tvsFound": "Televizoare găsite: {0}",
+ "help.current": "Videoclip curent: {0} · prin {1}",
+ "help.noVideo": "Niciun videoclip în redare acum.",
+ "help.subsFound": "Subtitrări disponibile pentru acest videoclip: {0}",
+ "help.tvCast": "Televizorul tău folosește Google Cast: subtitrările apar direct.",
+ "help.tvDlna": "Televizorul tău folosește DLNA: subtitrările sunt integrate doar în videoclipurile MP4.",
+ "help.noTv": "Niciun TV ales încă.",
+ "help.open": "Ajutor"
 }

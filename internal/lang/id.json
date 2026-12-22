@@ -718,5 +718,22 @@
  "tvIpHelp": "Anda bisa menemukannya di pengaturan jaringan TV.",
  "tvAdd": "Tambah",
  "tvDisconnect": "Putuskan dari {0}",
- "tvIpNotFound": "Tidak ada TV yang kompatibel di {0}."
+ "tvIpNotFound": "Tidak ada TV yang kompatibel di {0}.",
+ "help.tvBody": "Nyalakan TV dan hubungkan ke jaringan yang sama (router yang sama) dengan PC ini, bukan jaringan tamu. Matikan VPN di PC ini jika ada. Masih belum muncul? Tambahkan lewat alamat IP-nya (Pilih TV → Tambahkan TV lewat alamat IP).",
+ "help.pcOnline": "PC ini terhubung ke jaringan · {0}",
+ "help.pcOffline": "PC ini tidak terhubung ke jaringan apa pun",
+ "help.title": "Bantuan",
+ "help.section": "Pemecahan masalah",
+ "help.tvTitle": "TV saya tidak muncul",
+ "help.formatTitle": "“File tidak didukung” di TV",
+ "help.formatBody": "TV tidak bisa membaca format ini: sering kali HEVC/x265 (format banyak video ponsel), audio DTS, atau MKV di TV lama. Coba sumber atau kualitas lain; untuk video ponsel, rekam dalam mode “H.264” atau “Paling kompatibel”.",
+ "help.subsTitle": "Tidak ada subtitle",
+ "help.tvsFound": "TV ditemukan: {0}",
+ "help.current": "Video saat ini: {0} · lewat {1}",
+ "help.noVideo": "Tidak ada video yang diputar saat ini.",
+ "help.subsFound": "Subtitle tersedia untuk video ini: {0}",
+ "help.tvCast": "TV Anda menggunakan Google Cast: subtitle langsung muncul.",
+ "help.tvDlna": "TV Anda menggunakan DLNA: subtitle hanya disematkan ke video MP4.",
+ "help.noTv": "Belum ada TV yang dipilih.",
+ "help.open": "Bantuan"
 }

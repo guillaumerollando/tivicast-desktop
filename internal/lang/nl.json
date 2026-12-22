@@ -725,5 +725,22 @@
  "tvIpHelp": "Je vindt het in de netwerkinstellingen van de tv.",
  "tvAdd": "Toevoegen",
  "tvDisconnect": "Verbinding met {0} verbreken",
- "tvIpNotFound": "Geen compatibele tv gevonden op {0}."
+ "tvIpNotFound": "Geen compatibele tv gevonden op {0}.",
+ "help.tvBody": "Zet de tv aan en verbind hem met hetzelfde netwerk (dezelfde router) als deze pc, geen gastnetwerk. Zet een eventuele vpn op deze pc uit. Nog steeds niets? Voeg hem toe via zijn IP-adres (Kies een tv → Tv toevoegen via IP-adres).",
+ "help.pcOnline": "Deze pc is verbonden met het netwerk · {0}",
+ "help.pcOffline": "Deze pc is met geen enkel netwerk verbonden",
+ "help.title": "Hulp",
+ "help.section": "Problemen oplossen",
+ "help.tvTitle": "Mijn tv verschijnt niet",
+ "help.formatTitle": "‘Bestand niet ondersteund’ op de tv",
+ "help.formatBody": "De tv kan dit formaat niet lezen: vaak HEVC/x265 (het formaat van veel telefoonvideo’s), DTS-geluid of MKV op oudere tv’s. Probeer een andere bron of kwaliteit; film je eigen video’s in ‘H.264’ of ‘Meest compatibel’.",
+ "help.subsTitle": "Geen ondertiteling",
+ "help.tvsFound": "Gevonden tv’s: {0}",
+ "help.current": "Huidige video: {0} · via {1}",
+ "help.noVideo": "Er speelt nu geen video.",
+ "help.subsFound": "Beschikbare ondertitels voor deze video: {0}",
+ "help.tvCast": "Je tv gebruikt Google Cast: ondertiteling verschijnt meteen.",
+ "help.tvDlna": "Je tv gebruikt DLNA: ondertiteling wordt alleen in MP4-video’s ingebouwd.",
+ "help.noTv": "Nog geen tv gekozen.",
+ "help.open": "Hulp"
 }

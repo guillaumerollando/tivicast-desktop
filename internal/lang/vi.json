@@ -718,5 +718,22 @@
  "tvIpHelp": "Bạn có thể tìm thấy trong phần cài đặt mạng của TV.",
  "tvAdd": "Thêm",
  "tvDisconnect": "Ngắt kết nối khỏi {0}",
- "tvIpNotFound": "Không tìm thấy TV tương thích tại {0}."
+ "tvIpNotFound": "Không tìm thấy TV tương thích tại {0}.",
+ "help.tvBody": "Bật TV và kết nối TV vào cùng mạng (cùng router) với PC này, không phải mạng khách. Tắt VPN trên PC này nếu có. Vẫn không thấy? Thêm TV bằng địa chỉ IP (Chọn TV → Thêm TV bằng địa chỉ IP).",
+ "help.pcOnline": "PC này đã kết nối mạng · {0}",
+ "help.pcOffline": "PC này chưa kết nối mạng nào",
+ "help.title": "Trợ giúp",
+ "help.section": "Khắc phục sự cố",
+ "help.tvTitle": "TV của tôi không xuất hiện",
+ "help.formatTitle": "“Tệp không được hỗ trợ” trên TV",
+ "help.formatBody": "TV không đọc được định dạng này: thường là HEVC/x265 (định dạng của nhiều video quay bằng điện thoại), âm thanh DTS hoặc MKV trên TV đời cũ. Hãy thử nguồn hoặc chất lượng khác; với video quay bằng điện thoại, hãy quay ở chế độ “H.264” hoặc “Tương thích nhất”.",
+ "help.subsTitle": "Không có phụ đề",
+ "help.tvsFound": "Số TV tìm thấy: {0}",
+ "help.current": "Video hiện tại: {0} · qua {1}",
+ "help.noVideo": "Hiện không có video nào đang phát.",
+ "help.subsFound": "Phụ đề có sẵn cho video này: {0}",
+ "help.tvCast": "TV của bạn dùng Google Cast: phụ đề hiển thị trực tiếp.",
+ "help.tvDlna": "TV của bạn dùng DLNA: phụ đề chỉ được gắn vào video MP4.",
+ "help.noTv": "Chưa chọn TV nào.",
+ "help.open": "Trợ giúp"
 }

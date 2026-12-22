@@ -747,5 +747,22 @@
  "tvIpHelp": "Znajdziesz go w ustawieniach sieci telewizora.",
  "tvAdd": "Dodaj",
  "tvDisconnect": "Rozłącz z {0}",
- "tvIpNotFound": "Pod adresem {0} nie znaleziono zgodnego telewizora."
+ "tvIpNotFound": "Pod adresem {0} nie znaleziono zgodnego telewizora.",
+ "help.tvBody": "Włącz telewizor i podłącz go do tej samej sieci (tego samego routera) co ten komputer, nie do sieci gościa. Wyłącz VPN na tym komputerze. Nadal nic? Dodaj go przez adres IP (Wybierz TV → Dodaj TV przez adres IP).",
+ "help.pcOnline": "Ten komputer jest w sieci · {0}",
+ "help.pcOffline": "Ten komputer nie jest połączony z żadną siecią",
+ "help.title": "Pomoc",
+ "help.section": "Rozwiązywanie problemów",
+ "help.tvTitle": "Mój telewizor się nie pojawia",
+ "help.formatTitle": "„Plik nieobsługiwany” na telewizorze",
+ "help.formatBody": "Telewizor nie potrafi odczytać tego formatu: często to HEVC/x265 (format wielu filmów z telefonu), dźwięk DTS lub MKV na starszych telewizorach. Spróbuj innego źródła lub jakości; filmy telefonem nagrywaj w trybie „H.264” lub „Najbardziej zgodny”.",
+ "help.subsTitle": "Brak napisów",
+ "help.tvsFound": "Znalezione telewizory: {0}",
+ "help.current": "Bieżące wideo: {0} · przez {1}",
+ "help.noVideo": "Teraz nic nie jest odtwarzane.",
+ "help.subsFound": "Dostępne napisy dla tego wideo: {0}",
+ "help.tvCast": "Twój telewizor używa Google Cast: napisy pojawiają się od razu.",
+ "help.tvDlna": "Twój telewizor używa DLNA: napisy są wbudowywane tylko w filmy MP4.",
+ "help.noTv": "Nie wybrano jeszcze telewizora.",
+ "help.open": "Pomoc"
 }

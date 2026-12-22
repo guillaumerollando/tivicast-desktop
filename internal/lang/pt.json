@@ -728,5 +728,22 @@
  "tvIpHelp": "Você encontra nas configurações de rede da TV.",
  "tvAdd": "Adicionar",
  "tvDisconnect": "Desconectar de {0}",
- "tvIpNotFound": "Nenhuma TV compatível encontrada em {0}."
+ "tvIpNotFound": "Nenhuma TV compatível encontrada em {0}.",
+ "help.tvBody": "Ligue a TV e conecte-a à mesma rede (o mesmo roteador) deste PC, não a uma rede de convidados. Desligue a VPN deste PC, se houver. Ainda nada? Adicione pelo endereço IP (Escolher uma TV → Adicionar TV pelo endereço IP).",
+ "help.pcOnline": "Este PC está na rede · {0}",
+ "help.pcOffline": "Este PC não está conectado a nenhuma rede",
+ "help.title": "Ajuda",
+ "help.section": "Solução de problemas",
+ "help.tvTitle": "Minha TV não aparece",
+ "help.formatTitle": "“Arquivo não suportado” na TV",
+ "help.formatBody": "A TV não lê este formato: geralmente HEVC/x265 (o formato de muitos vídeos gravados no celular), som DTS ou MKV em TVs antigas. Tente outra fonte ou qualidade; para seus vídeos, grave no modo “H.264” ou “Mais compatível”.",
+ "help.subsTitle": "Sem legendas",
+ "help.tvsFound": "TVs encontradas: {0}",
+ "help.current": "Vídeo atual: {0} · via {1}",
+ "help.noVideo": "Nenhum vídeo em andamento.",
+ "help.subsFound": "Legendas disponíveis para este vídeo: {0}",
+ "help.tvCast": "Sua TV usa Google Cast: as legendas aparecem direto.",
+ "help.tvDlna": "Sua TV usa DLNA: as legendas são embutidas só em vídeos MP4.",
+ "help.noTv": "Nenhuma TV escolhida ainda.",
+ "help.open": "Ajuda"
 }

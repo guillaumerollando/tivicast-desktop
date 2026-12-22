@@ -718,5 +718,22 @@
  "tvIpHelp": "可在電視的網路設定中找到。",
  "tvAdd": "新增",
  "tvDisconnect": "中斷與 {0} 的連線",
- "tvIpNotFound": "在 {0} 找不到相容的電視。"
+ "tvIpNotFound": "在 {0} 找不到相容的電視。",
+ "help.tvBody": "請開啟電視，並把它連到與這台電腦相同的網路（同一台路由器），不要用訪客網路。關閉這台電腦上的 VPN。還是不行？用 IP 位址新增（選擇電視 → 用 IP 位址新增電視）。",
+ "help.pcOnline": "這台電腦已連上網路 · {0}",
+ "help.pcOffline": "這台電腦未連上任何網路",
+ "help.title": "說明",
+ "help.section": "疑難排解",
+ "help.tvTitle": "找不到我的電視",
+ "help.formatTitle": "電視顯示「不支援此檔案」",
+ "help.formatBody": "電視無法播放此格式：常見原因是 HEVC/x265（許多手機拍攝影片的格式）、DTS 音訊，或舊電視上的 MKV。請試試其他來源或畫質；用手機拍攝時可選擇「H.264」或「最相容」模式。",
+ "help.subsTitle": "沒有字幕",
+ "help.tvsFound": "找到的電視：{0}",
+ "help.current": "目前影片：{0} · 透過 {1}",
+ "help.noVideo": "目前沒有播放中的影片。",
+ "help.subsFound": "此影片可用的字幕：{0}",
+ "help.tvCast": "你的電視使用 Google Cast：字幕會直接顯示。",
+ "help.tvDlna": "你的電視使用 DLNA：字幕只能內嵌到 MP4 影片中。",
+ "help.noTv": "尚未選擇電視。",
+ "help.open": "說明"
 }

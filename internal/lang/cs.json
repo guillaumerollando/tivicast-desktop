@@ -743,5 +743,22 @@
  "tvIpHelp": "Najdeš ji v nastavení sítě televize.",
  "tvAdd": "Přidat",
  "tvDisconnect": "Odpojit od {0}",
- "tvIpNotFound": "Na adrese {0} nebyla nalezena žádná kompatibilní televize."
+ "tvIpNotFound": "Na adrese {0} nebyla nalezena žádná kompatibilní televize.",
+ "help.tvBody": "Zapni televizi a připoj ji ke stejné síti (ke stejnému routeru) jako tento PC, ne k síti pro hosty. Vypni na tomto PC VPN, pokud ji máš. Pořád nic? Přidej ji podle IP adresy (Vybrat TV → Přidat TV podle IP adresy).",
+ "help.pcOnline": "Tento PC je v síti · {0}",
+ "help.pcOffline": "Tento PC není připojen k žádné síti",
+ "help.title": "Nápověda",
+ "help.section": "Řešení problémů",
+ "help.tvTitle": "Moje televize se nezobrazuje",
+ "help.formatTitle": "„Soubor není podporován“ na televizi",
+ "help.formatBody": "Televize neumí přečíst tento formát: často jde o HEVC/x265 (formát mnoha videí z telefonu), zvuk DTS nebo MKV na starších televizích. Zkus jiný zdroj nebo kvalitu; videa v telefonu natáčej v režimu „H.264“ nebo „Nejkompatibilnější“.",
+ "help.subsTitle": "Žádné titulky",
+ "help.tvsFound": "Nalezené televize: {0}",
+ "help.current": "Aktuální video: {0} · přes {1}",
+ "help.noVideo": "Právě se nic nepřehrává.",
+ "help.subsFound": "Dostupné titulky pro toto video: {0}",
+ "help.tvCast": "Tvoje televize používá Google Cast: titulky se zobrazí přímo.",
+ "help.tvDlna": "Tvoje televize používá DLNA: titulky se vkládají jen do videí MP4.",
+ "help.noTv": "Zatím není vybraná žádná televize.",
+ "help.open": "Nápověda"
 }
