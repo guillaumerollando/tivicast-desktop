@@ -140,7 +140,11 @@ func TestFTP(t *testing.T) {
 		t.Fatal(err, string(head))
 	}
 	d.Close()
-	f.cmd("ABOR", "4") // la lecture interrompue d'abord
+	// La lecture interrompue d'abord (426, ou 226 si elle a eu le temps de finir), puis la réponse à ABOR.
+	fmt.Fprintf(c, "ABOR\r\n")
+	if r := f.reply(); !strings.HasPrefix(r, "426") && !strings.HasPrefix(r, "226") {
+		t.Fatal(r)
+	}
 	if r := f.reply(); !strings.HasPrefix(r, "226") {
 		t.Fatal(r)
 	}

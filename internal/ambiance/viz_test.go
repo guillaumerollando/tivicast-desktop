@@ -53,7 +53,8 @@ func TestVisualizers(t *testing.T) {
 			}
 		}
 		t.Logf("%-14s moyenne %5.1f ms, pire %5.1f ms", st, float64(total.Microseconds())/float64(n)/1000, float64(worst.Microseconds())/1000)
-		if avg := total / time.Duration(n); avg > 40*time.Millisecond && !raceOn {
+		// Pas de mesure sur les machines partagées de la CI (GitHub met CI=true) : elles sont deux fois plus lentes qu'un PC.
+		if avg := total / time.Duration(n); avg > 40*time.Millisecond && !raceOn && os.Getenv("CI") == "" {
 			t.Errorf("%s trop lent : %v par image", st, avg)
 		}
 		if out != "" {

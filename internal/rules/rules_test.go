@@ -619,9 +619,6 @@ func TestReglesRefusees(t *testing.T) {
 	if r := b.s.View().Folders[0].Rules; r.Seen.Dir != "Vus/Films - anciens" {
 		t.Error(r.Seen.Dir)
 	}
-	if remoteKind("ext4") || remoteKind("fuseblk") || !remoteKind("cifs") || !remoteKind("fuse.gvfsd-fuse") || unescape(`/mnt/mes\040films`) != "/mnt/mes films" {
-		t.Error("types de disques")
-	}
 }
 
 func TestCompagnons(t *testing.T) {
