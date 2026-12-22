@@ -120,6 +120,10 @@ func tray(e *engine.Engine, w *window, srv *control.Server, quit func()) {
 
 	go func() {
 		last := ""
+		// Sous Linux, fyne/systray lance onReady pendant qu'il s'annonce sur D-Bus : une icône donnée dans cet
+		// intervalle se perd (image vide de 0 × 0, barre transparente, une fois sur deux ; vu le 2026-12-22). Elle est
+		// donc renvoyée toutes les 2 secondes pendant les 30 premières.
+		renvois := 15
 		for {
 			_, changed := e.Changed()
 			c := e.Config.Get()
@@ -140,7 +144,11 @@ func tray(e *engine.Engine, w *window, srv *control.Server, quit func()) {
 					line = t("playing", p[0].Title())
 				}
 			}
-			if key := code + line + action; key != last {
+			if key := code + line + action; key == last {
+				if renvois > 0 {
+					systray.SetIcon(icon)
+				}
+			} else {
 				last = key
 				systray.SetIcon(icon)
 				systray.SetTooltip(t("title") + " – " + line)
@@ -156,7 +164,15 @@ func tray(e *engine.Engine, w *window, srv *control.Server, quit func()) {
 					pause.Enable()
 				}
 			}
-			<-changed
+			if renvois > 0 {
+				renvois--
+				select {
+				case <-changed:
+				case <-time.After(2 * time.Second):
+				}
+			} else {
+				<-changed
+			}
 		}
 	}()
 	go func() {
