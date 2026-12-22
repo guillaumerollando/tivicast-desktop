@@ -161,7 +161,8 @@ func TestMessagesDuSite(t *testing.T) {
 		tp.message(m)
 	}
 	tp.message(`{"do":"page","icon":"https://site.fr/i.png","image":"file:///x.png"}`)
-	tp.message(`{"do":"played"}`)
+	tp.message(`{"do":"played","url":"https://autre.fr/"}`) // page quittée : ne compte pas
+	tp.message(`{"do":"played","url":"https://site.fr/#t=3"}`)
 	tp.message(`{"do":"drm"}`)
 	st := tp.state()
 	if st.Icon != "https://site.fr/i.png" || st.Image != "" || st.Played != 1 || !st.DRM {

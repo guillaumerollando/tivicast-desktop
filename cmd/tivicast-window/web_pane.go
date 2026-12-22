@@ -252,8 +252,8 @@ func (p *pane) message(msg string) {
 		return
 	}
 	var q struct {
-		Do, What, Icon, Image, Cookie, UA string
-		Found                             []webFound
+		Do, What, Icon, Image, Cookie, UA, URL string
+		Found                                  []webFound
 	}
 	if json.Unmarshal([]byte(msg), &q) != nil {
 		return
@@ -272,7 +272,10 @@ func (p *pane) message(msg string) {
 	case "page":
 		p.st.Icon, p.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
 	case "played":
-		p.st.Played++
+		// Seulement pour la page affichée : un clic dans la page qu'on vient de quitter ne compte pas.
+		if page, _, _ := strings.Cut(q.URL, "#"); page != "" && page == strings.SplitN(p.st.URL, "#", 2)[0] {
+			p.st.Played++
+		}
 	case "drm":
 		p.st.DRM = true
 	case "blank":

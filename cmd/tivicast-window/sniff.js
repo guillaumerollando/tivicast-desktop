@@ -121,7 +121,7 @@
     if (typeof o.url === "string" && o.url.length < 8192) add(o.url, typeof o.dur === "number" ? o.dur : 0, !!o.hls);
     if (o.drm && !drm) { drm = true; send({ do: "drm" }); }
     // Vidéo lancée par l'utilisateur : seulement s'il vient vraiment d'agir sur la page (un site ne peut pas le simuler).
-    if (o.played && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) send({ do: "played" });
+    if (o.played && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) send({ do: "played", url: location.href });
   }
   window.addEventListener("message", function (e) {
     var d = e.data;

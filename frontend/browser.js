@@ -75,11 +75,9 @@ function webState(st) {
   W.st = st;
   if (!st.open) W.list = false;
   if (pageKey(st.url) !== pageKey(before.url)) W.hold = "";
-  if (st.played > (before.played || 0)) {
-    W.hold = pageKey(st.url);
-    W.closed = W.drmClosed.has(W.hold) && st.drm && !webVideos().length;
-    userPlayed();
-  }
+  // Vidéo lancée dans la page (et mise en pause) : avec une télé choisie, elle y part toute seule, comme sur le
+  // téléphone, et la barre « En cours » suffit ; sinon, le bandeau « Où regarder cette vidéo ? ».
+  if (st.played > (before.played || 0) && !userPlayed()) holdShow();
   if (st.url !== before.url) W.tap = false;
   if (view === "browser") updateBrowser();
 }
@@ -129,23 +127,37 @@ const pageKey = u => (u || "").split("#")[0];
 async function webPlay(f, here = !S.tv) {
   W.list = false;
   W.auto = null;
-  W.done.add(pageKey(W.st.url));
+  const key = pageKey(W.st.url);
+  W.done.add(key);
   updateBrowser();
   toast(T.browser.sending);
   try {
     const r = await fetch("/window/web/play", { method: "POST", body: JSON.stringify({ URL: f.url, Here: here }) });
     const j = await r.json();
     toast(j.text || T.browser.failed);
+    if (!j.ok) { W.done.delete(key); holdShow(); }
+    else if (W.hold) { W.closed = true; updateBrowser(); } // parti : la barre « En cours » prend le relais
     if (j.code === "lecteur_a_choisir") openWith(null, null, true, () => { W.player = null; webPlay(f, true); });
     if (j.code === "lecteur_absent") { W.player = { name: "", none: true }; updateBrowser(); }
-  } catch { toast(T.browser.failed); }
+  } catch { toast(T.browser.failed); W.done.delete(key); holdShow(); }
 }
 
 // Une vidéo lancée dans la page, une télé choisie : elle part sur la télé dès qu'elle est repérée (comme le téléphone).
 // Déjà envoyée depuis cette page : on laisse regarder dans la page (pas de boucle).
+// Rend vrai si l'envoi automatique part, est en route, ou est déjà parti de cette page (le lecteur du site relance
+// souvent la lecture plusieurs fois : pas de bandeau en plus de la barre « En cours »).
 function userPlayed() {
-  if (!S || !S.tv || W.done.has(pageKey(W.st.url)) || W.auto) return;
+  if (W.auto) return true;
+  if (!S || !S.tv) return false;
+  if (W.done.has(pageKey(W.st.url))) return true;
   armAuto(15000, false);
+  return true;
+}
+// holdShow : le bandeau pour la page affichée (rien n'est parti tout seul, ou l'envoi a échoué).
+function holdShow() {
+  W.hold = pageKey(W.st.url);
+  W.closed = W.drmClosed.has(W.hold) && W.st.drm && !webVideos().length;
+  updateBrowser();
 }
 // armAuto : attend une vidéo repérée ; background : épisode suivant ouvert d'ici, la page d'avant ne compte pas.
 function armAuto(ms, manual, from = "") {
@@ -166,7 +178,9 @@ function armAuto(ms, manual, from = "") {
     if (Date.now() > a.until) {
       W.auto = null;
       W.tap = false;
-      if (manual || !from) missDialog();
+      // Envoi automatique sans vidéo trouvée : le bandeau (navigateur en repli) ; « Chercher encore » : la fenêtre.
+      if (manual) missDialog();
+      else if (!from) return holdShow();
       return updateBrowser();
     }
     setTimeout(tick, 400);

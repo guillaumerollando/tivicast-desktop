@@ -439,8 +439,8 @@ func (s *siteView) message(msg string) {
 		return
 	}
 	var q struct {
-		Do, What, Icon, Image, Cookie, UA string
-		Found                             []webFound
+		Do, What, Icon, Image, Cookie, UA, URL string
+		Found                                  []webFound
 	}
 	if json.Unmarshal([]byte(msg), &q) != nil {
 		return
@@ -459,7 +459,10 @@ func (s *siteView) message(msg string) {
 	case "page":
 		s.st.Icon, s.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
 	case "played":
-		s.st.Played++
+		// Seulement pour la page affichée : un clic dans la page qu'on vient de quitter ne compte pas.
+		if page, _, _ := strings.Cut(q.URL, "#"); page != "" && page == strings.SplitN(s.st.URL, "#", 2)[0] {
+			s.st.Played++
+		}
 	case "drm":
 		s.st.DRM = true
 	case "blank":
