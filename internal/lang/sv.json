@@ -717,5 +717,7 @@
  "errors.source_refuse": "Videosajten nekade åtkomst (fel {0}). Länken kan ha gått ut: öppna sidan igen och försök på nytt.",
  "errors.chaine_refuse": "Den här kanalen svarar inte (fel {0}): länken kanske inte fungerar längre, eller så är den bara tillgänglig i sitt eget land.",
  "errors.source_hors_ligne": "Videon svarar inte: sajten eller kanalen kan vara offline. Försök igen senare.",
- "errors.sous_titres_illisibles": "Kunde inte läsa de här undertexterna."
+ "errors.sous_titres_illisibles": "Kunde inte läsa de här undertexterna.",
+ "sources.favAdd": "Lägg till i bokmärken",
+ "sources.favRemove": "Ta bort från bokmärken"
 }

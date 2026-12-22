@@ -710,5 +710,7 @@
  "errors.source_refuse": "動画サイトがアクセスを拒否しました（エラー {0}）。リンクの期限が切れている可能性があります。ページを開き直してもう一度お試しください。",
  "errors.chaine_refuse": "このチャンネルが応答しません（エラー {0}）。リンクが無効になったか、その国でしか視聴できない可能性があります。",
  "errors.source_hors_ligne": "動画が応答しません。サイトやチャンネルがオフラインの可能性があります。しばらくしてからもう一度お試しください。",
- "errors.sous_titres_illisibles": "この字幕を読み込めませんでした。"
+ "errors.sous_titres_illisibles": "この字幕を読み込めませんでした。",
+ "sources.favAdd": "ブックマークに追加",
+ "sources.favRemove": "ブックマークから削除"
 }

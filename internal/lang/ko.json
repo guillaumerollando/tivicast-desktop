@@ -710,5 +710,7 @@
  "errors.source_refuse": "동영상 사이트가 접근을 거부했어요(오류 {0}). 링크가 만료되었을 수 있어요. 페이지를 다시 열고 시도해 보세요.",
  "errors.chaine_refuse": "이 채널이 응답하지 않아요(오류 {0}). 링크가 더 이상 작동하지 않거나 해당 국가에서만 볼 수 있을 수 있어요.",
  "errors.source_hors_ligne": "동영상이 응답하지 않아요. 사이트나 채널이 오프라인일 수 있어요. 나중에 다시 시도하세요.",
- "errors.sous_titres_illisibles": "이 자막을 읽을 수 없어요."
+ "errors.sous_titres_illisibles": "이 자막을 읽을 수 없어요.",
+ "sources.favAdd": "북마크에 추가",
+ "sources.favRemove": "북마크에서 삭제"
 }

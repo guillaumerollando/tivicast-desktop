@@ -735,5 +735,7 @@
  "errors.source_refuse": "Videoweb odmítl přístup (chyba {0}). Odkaz možná vypršel: otevři stránku znovu a zkus to ještě jednou.",
  "errors.chaine_refuse": "Tento kanál neodpovídá (chyba {0}): jeho odkaz možná už nefunguje nebo je dostupný jen ve své zemi.",
  "errors.source_hors_ligne": "Video neodpovídá: web nebo kanál může být offline. Zkus to později.",
- "errors.sous_titres_illisibles": "Tyto titulky nejde přečíst."
+ "errors.sous_titres_illisibles": "Tyto titulky nejde přečíst.",
+ "sources.favAdd": "Přidat do záložek",
+ "sources.favRemove": "Odebrat ze záložek"
 }

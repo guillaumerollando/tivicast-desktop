@@ -13,6 +13,8 @@ const SRC_FOLDER = "M10 4H4c-1.100 0-2 .900-2 2v12c0 1.100.900 2 2 2h16c1.100 0 
 const SRC_MOVIE = "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.100 0-2 .900-2 2v12c0 1.100.900 2 2 2h16c1.100 0 2-.900 2-2V4z";
 const SRC_HOME = "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z";
 const SRC_HOME_OFF = "M12 5.690l5 4.500V18h-2v-6H9v6H7v-7.810zM12 3 2 12h3v8h6v-6h2v6h6v-8h3z";
+const SRC_STAR = "M12 17.270 18.180 21l-1.640-7.030L22 9.240l-7.190-.610L12 2 9.190 8.630 2 9.240l5.460 4.730L5.820 21z";
+const SRC_STAR_OFF = "m22 9.240-7.190-.620L12 2 9.190 8.630 2 9.240l5.460 4.730L5.820 21 12 17.270 18.180 21l-1.630-7.030zM12 15.400l-3.760 2.270 1-4.280-3.320-2.880 4.380-.380L12 6.100l1.710 4.040 4.380.380-3.320 2.880 1 4.280z";
 const SRC_PHONE = "M17 1.010 7 1c-1.100 0-2 .900-2 2v18c0 1.100.900 2 2 2h10c1.100 0 2-.900 2-2V3c0-1.100-.900-1.990-2-1.990zM17 19H7V5h10z";
 const SRC_GLOBE = "M12 2C6.480 2 2 6.480 2 12s4.480 10 10 10 10-4.480 10-10S17.520 2 12 2zm-1 17.930c-3.950-.490-7-3.850-7-7.930 0-.620.080-1.210.210-1.790L9 15v1c0 1.100.900 2 2 2zm6.900-2.540c-.260-.810-1-1.390-1.900-1.390h-1v-3c0-.550-.450-1-1-1H8v-2h2c.550 0 1-.450 1-1V7h2c1.100 0 2-.900 2-2v-.410c2.930 1.190 5 4.060 5 7.410 0 2.080-.800 3.970-2.100 5.390z";
 
@@ -372,8 +374,56 @@ async function srcBrowse() {
     return srcLogin(p);
   }
   if (r.failed) SRC.error = r.failed === "nas_erreur" || r.failed === "nas_injoignable" ? srcError(r, p.name) : st().folderError;
-  else SRC.entries = r.entries;
+  else { SRC.entries = r.entries; SRC.fav = r.fav; SRC.favKey = r.favKey; }
   srcDraw();
+}
+
+// srcRefresh relit le dossier ouvert sans effacer ce qui est montré (après une lecture, un « vu », une étoile).
+async function srcRefresh() {
+  const p = SRC.place;
+  if (!p || SRC.loading) return;
+  const r = await srcCall("GET", "/api/sources/hosts/" + encodeURIComponent(p.host) + "/list?path=" + encodeURIComponent(p.path.join("/")));
+  if (SRC.place !== p || r.failed) return;
+  SRC.entries = r.entries; SRC.fav = r.fav; SRC.favKey = r.favKey;
+  srcDraw();
+}
+
+// srcWatch lit une vidéo du dossier ouvert : sur la télé choisie, sinon sur ce PC (here : sur ce PC quoi qu'il arrive),
+// là où l'on s'était arrêté sauf restart, comme les autres vidéos.
+async function srcWatch(p, e, restart, here) {
+  const path = [...p.path, e.name].join("/"), title = e.name.replace(/\.[^.]+$/, "");
+  toast(T.opening(title));
+  const again = () => srcWatch(p, e, restart, here);
+  const r = await send("POST", "/api/sources/hosts/" + encodeURIComponent(p.host) + "/watch", { path, restart: !!restart, here: !!here }, {
+    lecteur_a_choisir: () => openWith(null, null, true, again),
+    lecteur_absent: () => ask(T.noPlayer, T.getVlc, getVlc),
+  });
+  opened(r, title);
+  if (r) setTimeout(srcRefresh, 1500);
+}
+
+async function srcSeen(p, names, done) {
+  if (await send("POST", "/api/sources/hosts/" + encodeURIComponent(p.host) + "/seen", { paths: names.map(n => [...p.path, n].join("/")), done })) srcRefresh();
+}
+
+// srcFavorite : l'étoile du téléphone. Juste ajouté : on propose de le personnaliser (nom, icône, couleur), sans obligation.
+async function srcFavorite(p) {
+  const on = !SRC.fav, title = p.path.length ? p.path[p.path.length - 1] : p.name, key = "f:" + SRC.favKey;
+  if (!await send("POST", "/api/sources/hosts/" + encodeURIComponent(p.host) + "/favorite", { path: p.path.join("/"), title, on })) return;
+  SRC.fav = on;
+  srcDraw();
+  if (typeof loadHome === "function") await loadHome(true);
+  if (on && typeof styleDialog === "function" && H.prefs) styleDialog(key, title, HOME_ICONS.nas);
+}
+
+// srcVideo : une vidéo du dossier, comme une vidéo de la collection : clic pour la lire, où l'on en est, clic droit.
+function srcVideo(p, e) {
+  const t = T, frame = el("span", { class: "src-thumb" }, icon(SRC_MOVIE));
+  if (e.done) frame.append(el("span", { class: "seen", title: t.seen1 }, icon(TICK)));
+  const b = el("button", { type: "button", class: "src-entry file", title: e.name, onclick: () => srcWatch(p, e) }, frame,
+    el("span", { class: "src-name" }, el("span", {}, e.name), e.resume && e.dur ? bar(e.pos / e.dur) : null));
+  return withContext(b, () => [...playActions(here => srcWatch(p, e, false, here)), e.resume ? [t.restart, () => srcWatch(p, e, true)] : null, "-",
+    [e.done ? t.menu.markUnseen : t.markSeen, () => srcSeen(p, [e.name], !e.done)]]);
 }
 
 function srcFolder() {
@@ -392,15 +442,17 @@ function srcFolder() {
     if (r.failed) toast(srcError(r, p.name));
     else toast(on ? s.offHome : s.onHome);
   }, on ? "main" : "") : null;
+  // ★ : le dossier ouvert ressort dans « Mes favoris » sur l'accueil (l'appareil entier aussi, à sa racine).
+  const star = SRC.entries ? srcIconButton(SRC.fav ? SRC_STAR : SRC_STAR_OFF, SRC.fav ? s.favRemove : s.favAdd, () => srcFavorite(p), SRC.fav ? "main" : "") : null;
   let body;
   if (SRC.loading) body = el("p", { class: "soft src-searching" }, el("span", { class: "src-spin" }));
   else if (SRC.error) body = el("p", { class: "warn" }, SRC.error);
   else if (!SRC.entries.length) body = el("p", { class: "soft" }, s.emptyFolder);
   else body = el("div", { class: "src-entries" }, ...SRC.entries.map(e => e.folder
     ? el("button", { type: "button", class: "src-entry", onclick: () => { p.path.push(e.name); srcBrowse(); } }, icon(SRC_FOLDER), el("span", {}, e.name))
-    : el("div", { class: "src-entry file" }, icon(SRC_MOVIE), el("span", {}, e.name))));
+    : srcVideo(p, e)));
   return el("div", { class: "src-body" },
-    srcTop(steps[steps.length - 1], home),
+    srcTop(steps[steps.length - 1], home, star),
     steps.length > 1 ? crumbs : null,
     el("section", { class: "card" }, body));
 }

@@ -710,5 +710,7 @@
  "errors.source_refuse": "影片網站拒絕存取（錯誤 {0}）。連結可能已過期：請重新開啟頁面再試一次。",
  "errors.chaine_refuse": "此頻道沒有回應（錯誤 {0}）：它的連結可能已失效，或只能在其所屬國家觀看。",
  "errors.source_hors_ligne": "影片沒有回應：網站或頻道可能已離線。請稍後再試。",
- "errors.sous_titres_illisibles": "無法讀取這些字幕。"
+ "errors.sous_titres_illisibles": "無法讀取這些字幕。",
+ "sources.favAdd": "加入書籤",
+ "sources.favRemove": "從書籤移除"
 }

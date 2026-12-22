@@ -724,5 +724,7 @@
  "errors.source_refuse": "Site-ul video a refuzat accesul (eroarea {0}). Linkul poate fi expirat: redeschide pagina și încearcă din nou.",
  "errors.chaine_refuse": "Acest canal nu răspunde (eroarea {0}): poate linkul nu mai funcționează sau canalul e disponibil doar în țara lui.",
  "errors.source_hors_ligne": "Videoclipul nu răspunde: site-ul sau canalul poate fi offline. Încearcă din nou mai târziu.",
- "errors.sous_titres_illisibles": "Nu s-au putut citi aceste subtitrări."
+ "errors.sous_titres_illisibles": "Nu s-au putut citi aceste subtitrări.",
+ "sources.favAdd": "Adaugă la marcaje",
+ "sources.favRemove": "Elimină din marcaje"
 }

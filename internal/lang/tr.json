@@ -717,5 +717,7 @@
  "errors.source_refuse": "Video sitesi erişimi reddetti (hata {0}). Bağlantının süresi dolmuş olabilir: sayfayı yeniden açıp tekrar deneyin.",
  "errors.chaine_refuse": "Bu kanal yanıt vermiyor (hata {0}): bağlantısı artık çalışmıyor olabilir ya da yalnızca kendi ülkesinde izlenebiliyor olabilir.",
  "errors.source_hors_ligne": "Video yanıt vermiyor: site veya kanal çevrim dışı olabilir. Daha sonra tekrar deneyin.",
- "errors.sous_titres_illisibles": "Bu altyazılar okunamadı."
+ "errors.sous_titres_illisibles": "Bu altyazılar okunamadı.",
+ "sources.favAdd": "Yer imlerine ekle",
+ "sources.favRemove": "Yer imlerinden kaldır"
 }

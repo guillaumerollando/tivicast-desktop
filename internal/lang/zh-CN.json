@@ -710,5 +710,7 @@
  "errors.source_refuse": "视频网站拒绝访问（错误 {0}）。链接可能已过期：请重新打开页面后再试。",
  "errors.chaine_refuse": "此频道没有响应（错误 {0}）：它的链接可能已失效，或仅限本国观看。",
  "errors.source_hors_ligne": "视频没有响应：网站或频道可能已离线。请稍后再试。",
- "errors.sous_titres_illisibles": "无法读取此字幕。"
+ "errors.sous_titres_illisibles": "无法读取此字幕。",
+ "sources.favAdd": "添加到收藏",
+ "sources.favRemove": "从收藏中移除"
 }

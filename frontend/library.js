@@ -611,7 +611,8 @@ function opened(r, title) {
 }
 
 // openWith : choisir un autre lecteur, gardé pour la suite. unsure : le programme par défaut n'est pas un lecteur reconnu.
-async function openWith(t, it, unsure) {
+// again : ce qu'on relance une fois le lecteur choisi (par défaut, la vidéo t/it de la collection).
+async function openWith(t, it, unsure, again) {
   const { players: list } = await players();
   const real = list.some(p => p.name);
   const d = el("dialog", { onclose: () => d.remove() },
@@ -619,7 +620,7 @@ async function openWith(t, it, unsure) {
     unsure ? el("p", { class: "soft choose-why" }, T.chooseText) : null,
     el("div", { class: "choices" }, ...list.map(p => button(p.name || T.playerSystem, async () => {
       d.close();
-      if (await send("POST", "/api/settings", { player: p.id })) watchFile(t, it);
+      if (await send("POST", "/api/settings", { player: p.id })) again ? again() : watchFile(t, it);
     })), real ? null : button(T.getVlc, getVlc)),
     el("p", { class: "small soft" }, T.openWithText),
     el("div", { class: "head" }, el("span", { class: "grow" }), button(T.cancel, () => d.close(), "quiet")));

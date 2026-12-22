@@ -717,5 +717,7 @@
  "errors.source_refuse": "De videosite weigert de toegang (fout {0}). De link is misschien verlopen: open de pagina opnieuw.",
  "errors.chaine_refuse": "Deze zender reageert niet (fout {0}): de link werkt misschien niet meer, of hij is alleen in zijn eigen land te zien.",
  "errors.source_hors_ligne": "De video reageert niet: de site of zender is misschien offline. Probeer het later opnieuw.",
- "errors.sous_titres_illisibles": "Deze ondertiteling kon niet worden gelezen."
+ "errors.sous_titres_illisibles": "Deze ondertiteling kon niet worden gelezen.",
+ "sources.favAdd": "Toevoegen aan bladwijzers",
+ "sources.favRemove": "Verwijderen uit bladwijzers"
 }

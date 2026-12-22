@@ -7,6 +7,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,8 +16,12 @@ import (
 	"time"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
+	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/nas"
+	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
+	"github.com/rollandostudio/tivicast-desktop/internal/titles"
+	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
 
 // Les écrans « Listes TV » et « Réseau » de la fenêtre (frontend/sources.js) : ajouter, renommer et retirer des listes
@@ -342,12 +348,109 @@ func (s *Server) sourceRoutes(mux *http.ServeMux, do func(string, func(*http.Req
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
-		list, err := nas.List(ctx, h, r.URL.Query().Get("path"))
+		p := strings.Trim(r.URL.Query().Get("path"), "/")
+		list, err := nas.List(ctx, h, p)
 		if err != nil {
 			apierr.Write(w, nasError(err))
 			return
 		}
-		answer(w, map[string]any{"name": h.Name, "user": h.User, "entries": list})
+		// Chaque vidéo avec où l'on en est (clé commune avec le téléphone) ; fav : le dossier est dans « Mes favoris ».
+		type shownLan struct {
+			nas.Entry
+			Pos    float64 `json:"pos,omitempty"`
+			Dur    float64 `json:"dur,omitempty"`
+			Done   bool    `json:"done,omitempty"`
+			Resume float64 `json:"resume,omitempty"`
+		}
+		out := make([]shownLan, 0, len(list))
+		for _, x := range list {
+			y := shownLan{Entry: x}
+			if !x.Folder {
+				hist := e.History.Get(lanVideoKey(h, path.Join(p, x.Name)))
+				y.Pos, y.Dur, y.Done, y.Resume = hist.Pos, hist.Dur, hist.Finished(), hist.Resume()
+			}
+			out = append(out, y)
+		}
+		fav := s.lanFavorite(h, p)
+		answer(w, map[string]any{"name": h.Name, "user": h.User, "entries": out, "fav": fav, "favKey": lanFolderKey(h, p)})
+	})
+	// Une vidéo d'un dossier ouvert : lue sur la télé choisie, ou sur ce PC (here), comme les autres vidéos.
+	mux.HandleFunc("POST /api/sources/hosts/{id}/watch", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Path          string
+			Restart, Here bool
+		}
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&q) != nil {
+			apierr.Write(w, apierr.BadRequest)
+			return
+		}
+		h, ok := s.nasHost(r.PathValue("id"))
+		p := strings.Trim(q.Path, "/")
+		if !ok || !nas.IsVideo(p) || !strings.Contains(p, "/") {
+			apierr.Write(w, apierr.NotFound)
+			return
+		}
+		out, err := s.watchVideo(r.Context(), s.lanVideo(h, p), q.Restart, q.Here)
+		if err != nil {
+			if apierr.From(err) == apierr.Internal {
+				e.Log.Error("lecture impossible", "err", err)
+			}
+			apierr.Write(w, err)
+			return
+		}
+		answer(w, out)
+	})
+	// Vu, ou à revoir (clic droit d'une vidéo du dossier).
+	do("POST /api/sources/hosts/{id}/seen", func(r *http.Request) error {
+		var q struct {
+			Paths []string
+			Done  bool
+		}
+		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.Paths) > 2000 {
+			return apierr.BadRequest
+		}
+		h, ok := s.nasHost(r.PathValue("id"))
+		if !ok {
+			return apierr.NotFound
+		}
+		for _, p := range q.Paths {
+			key := lanVideoKey(h, strings.Trim(p, "/"))
+			x := e.History.Get(key)
+			x.Key, x.Done = key, q.Done
+			if x.Title == "" {
+				x.Title = s.lanVideo(h, strings.Trim(p, "/")).title
+			}
+			if !q.Done {
+				x.Pos = 0
+			}
+			e.Watched(x)
+		}
+		return nil
+	})
+	// ★ : le dossier ouvert dans « Mes favoris » de l'accueil, ou retiré (comme l'étoile du téléphone).
+	do("POST /api/sources/hosts/{id}/favorite", func(r *http.Request) error {
+		var q struct {
+			Path, Title string
+			On          bool
+		}
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		h, ok := s.nasHost(r.PathValue("id"))
+		if !ok {
+			return apierr.NotFound
+		}
+		if _, saved := e.Sources.Host(r.PathValue("id")); !saved && q.On { // un favori : l'appareil est retenu
+			if err := e.Sources.SaveHost(h); err != nil {
+				return err
+			}
+		}
+		p := strings.Trim(q.Path, "/")
+		title := strings.TrimSpace(q.Title)
+		if title == "" {
+			title = h.Name
+		}
+		return e.Home.FolderFav(home.Folder{Key: lanFolderKey(h, p), Kind: "SHARE", Host: h.Host, Port: lanPort(h), Device: h.Name, Ref: p, Title: title}, q.On)
 	})
 	do("DELETE /api/sources/hosts/{id}", func(r *http.Request) error {
 		id := r.PathValue("id")
@@ -374,6 +477,55 @@ func (s *Server) sourceRoutes(mux *http.ServeMux, do func(string, func(*http.Req
 		return err
 	})
 	do("POST /api/sources/rescan", func(*http.Request) error { e.Sources.ScanAll(); return nil })
+}
+
+// lanPort : le port tel que le téléphone l'écrit (-1 : le port habituel).
+func lanPort(h nas.Host) int {
+	if h.Port <= 0 || h.Port == 445 {
+		return -1
+	}
+	return h.Port
+}
+
+// lanFolderKey : la clé du dossier comme LanStore.Folder.key du téléphone, « SHARE:hôte:port:partage/dossier ».
+func lanFolderKey(h nas.Host, ref string) string {
+	return "SHARE:" + h.Host + ":" + strconv.Itoa(lanPort(h)) + ":" + strings.Trim(ref, "/")
+}
+
+// lanVideoKey : la clé commune de l'historique, « smb:<appareil>/<partage/chemin> ».
+func lanVideoKey(h nas.Host, p string) string { return "smb:" + h.Address() + "/" + strings.Trim(p, "/") }
+
+// lanFavorite dit si le dossier est dans « Mes favoris » (mis par un téléphone ou ici, pas retiré).
+func (s *Server) lanFavorite(h nas.Host, ref string) bool {
+	k := lanFolderKey(h, ref)
+	for _, f := range s.Engine.Home.Folders() {
+		if f.Key == k {
+			return !slices.Contains(home.Load(s.Engine.Config.Dir()).Hidden, "f:"+k)
+		}
+	}
+	return false
+}
+
+// lanVideo : de quoi lire « partage/dossier/film.mkv » de l'appareil h, avec le titre reconnu comme sur l'accueil.
+func (s *Server) lanVideo(h nas.Host, p string) video {
+	name := path.Base(p)
+	g := titles.Parse(p)
+	v := video{key: lanVideoKey(h, p), title: g.Title, mime: tv.FileMime("http://x/"+url.PathEscape(name), "")}
+	if m, ok := s.titles.Known(g.Key); ok && m.ID != 0 {
+		v.title = m.Title
+		if m.Poster != "" {
+			v.poster = "https://image.tmdb.org/t/p/w342/" + m.Poster
+		}
+	}
+	if g.Series && g.Sure {
+		v.title += " " + episode(g)
+	}
+	if v.title == "" {
+		v.title = strings.TrimSuffix(name, path.Ext(name))
+	}
+	hh := h
+	v.src = online.Source{Key: v.key, Title: v.title, Poster: v.poster, Mime: v.mime, Name: name, Host: &hh, Path: p}
+	return v
 }
 
 // parseAddress lit l'adresse tapée : hôte, port facultatif, et partage facultatif.

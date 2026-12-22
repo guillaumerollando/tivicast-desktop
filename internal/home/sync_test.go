@@ -204,3 +204,31 @@ func TestChainesDuPC(t *testing.T) {
 		t.Error(kinds, *n)
 	}
 }
+
+// Étoile d'un dossier du réseau sur le PC : favori ici, ordre pour le téléphone, puis gardé par le téléphone.
+func TestDossierFavoriDuPC(t *testing.T) {
+	s, dir, n := newSync(t)
+	f := Folder{Key: "SHARE:192.168.1.20:-1:Films/Séries", Kind: "SHARE", Host: "192.168.1.20", Port: -1, Device: "NAS", Ref: "Films/Séries", Title: "Séries"}
+	if err := s.FolderFav(f, true); err != nil {
+		t.Fatal(err)
+	}
+	if o := s.Orders(); len(o) != 1 || o[0].Kind != "folder" || o[0].Key != "f:"+f.Key || o[0].Folder == nil || o[0].Folder.Ref != f.Ref || *n != 1 {
+		t.Fatalf("ordres : %+v", o)
+	}
+	if got := s.Folders(); len(got) != 1 || got[0].Key != f.Key {
+		t.Fatalf("dossiers : %+v", got)
+	}
+	s.FromPhone("tel", Phone{Folders: []Folder{f}, Seen: last(s)})
+	if s.d.Mine != nil && len(s.d.Mine) != 0 {
+		t.Fatal("le dossier repris par le téléphone reste noté ici")
+	}
+	if err := s.FolderFav(f, false); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(Load(dir).Hidden, "f:"+f.Key) {
+		t.Fatal("retiré, mais toujours montré")
+	}
+	if err := s.FolderFav(f, true); err != nil || slices.Contains(Load(dir).Hidden, "f:"+f.Key) {
+		t.Fatal("remis en favori, mais toujours masqué")
+	}
+}

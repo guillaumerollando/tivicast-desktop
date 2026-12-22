@@ -717,5 +717,7 @@
  "errors.source_refuse": "Die Video-Website verweigert den Zugriff (Fehler {0}). Der Link ist vielleicht abgelaufen: Seite neu öffnen.",
  "errors.chaine_refuse": "Dieser Sender antwortet nicht (Fehler {0}): Der Link funktioniert vielleicht nicht mehr, oder er ist nur in seinem Land verfügbar.",
  "errors.source_hors_ligne": "Das Video antwortet nicht: Die Seite oder der Sender ist vielleicht offline. Versuch es später erneut.",
- "errors.sous_titres_illisibles": "Diese Untertitel konnten nicht gelesen werden."
+ "errors.sous_titres_illisibles": "Diese Untertitel konnten nicht gelesen werden.",
+ "sources.favAdd": "Zu Lesezeichen hinzufügen",
+ "sources.favRemove": "Aus Lesezeichen entfernen"
 }

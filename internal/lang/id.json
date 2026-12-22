@@ -710,5 +710,7 @@
  "errors.source_refuse": "Situs video menolak akses (error {0}). Link-nya mungkin sudah kedaluwarsa: buka ulang halamannya lalu coba lagi.",
  "errors.chaine_refuse": "Saluran ini tidak merespons (error {0}): link-nya mungkin sudah tidak berfungsi, atau hanya tersedia di negaranya sendiri.",
  "errors.source_hors_ligne": "Video tidak merespons: situs atau saluran mungkin sedang offline. Coba lagi nanti.",
- "errors.sous_titres_illisibles": "Tidak bisa membaca subtitle ini."
+ "errors.sous_titres_illisibles": "Tidak bisa membaca subtitle ini.",
+ "sources.favAdd": "Tambahkan ke bookmark",
+ "sources.favRemove": "Hapus dari bookmark"
 }

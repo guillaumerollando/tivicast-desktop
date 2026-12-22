@@ -739,5 +739,7 @@
  "errors.source_refuse": "Serwis wideo odmówił dostępu (błąd {0}). Link mógł wygasnąć: otwórz stronę ponownie i spróbuj jeszcze raz.",
  "errors.chaine_refuse": "Ten kanał nie odpowiada (błąd {0}): jego link mógł przestać działać albo kanał jest dostępny tylko w swoim kraju.",
  "errors.source_hors_ligne": "Wideo nie odpowiada: strona lub kanał mogą być offline. Spróbuj później.",
- "errors.sous_titres_illisibles": "Nie udało się odczytać tych napisów."
+ "errors.sous_titres_illisibles": "Nie udało się odczytać tych napisów.",
+ "sources.favAdd": "Dodaj do zakładek",
+ "sources.favRemove": "Usuń z zakładek"
 }

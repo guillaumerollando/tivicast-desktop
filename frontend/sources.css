@@ -1,7 +1,9 @@
 /* « Listes TV » et « Réseau » (sources.js) : par-dessus la page, comme une fiche, avec le menu de gauche toujours là. */
 /* Sous l'en-tête de Tivicast, qui reste (dossier, téléphone, télé, Partage), comme sur les autres écrans. */
 .src-page { position: fixed; inset: var(--head) 0 0 var(--rail); z-index: 5; overflow-y: auto; background: var(--bg); padding: 8px var(--edge) 48px; animation: rise .18s ease-out; outline: 0; }
-.src-open main, .src-open #cast { visibility: hidden; }
+.src-open main { visibility: hidden; }
+/* Une lecture en cours : sa barre reste visible sous l'écran (lancée d'un dossier du réseau, elle se pilote sans le quitter). */
+body.src-open:has(#cast:not([hidden])) .src-page { bottom: 88px; }
 .src-page > * { width: 100%; max-width: 1320px; margin-inline: auto; }
 .src-body { display: flex; flex-direction: column; gap: 20px; }
 /* Le titre, et ses boutons juste à côté. La bande du haut déplace la fenêtre, comme l'en-tête. */
@@ -72,3 +74,12 @@ button.src-entry:hover { background: #2b2f37; }
 .src-actions .quiet { padding: 6px 12px; font-size: 14px; }
 button.src-solid { background: var(--card); justify-self: start; }
 button.src-solid:hover { background: #2b2f37; }
+.src-thumb { position: relative; flex: none; width: 56px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--card); }
+.src-thumb .seen { top: -6px; inset-inline-end: -6px; width: 20px; height: 20px; }
+.src-thumb .seen .icon { width: 14px; height: 14px; color: #0f2f2b; }
+.src-name { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.src-name progress { width: 100%; height: 4px; }
+button.src-entry.file .src-name > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.src-name progress { appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: rgb(236 231 225 / .2); }
+.src-name progress::-webkit-progress-bar { background: rgb(236 231 225 / .2); }
+.src-name progress::-webkit-progress-value { background: var(--amber); }

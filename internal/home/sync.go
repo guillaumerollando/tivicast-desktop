@@ -85,12 +85,16 @@ type Order struct {
 	Logo    string            `json:"logo,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
 	Page    string            `json:"page,omitempty"`
+	// folder : dossier du réseau mis en favori sur le PC (Key, Folder), comme l'étoile de l'écran Réseau du téléphone.
+	Folder *Folder `json:"folder,omitempty"`
 }
 
 type syncData struct {
 	Orders map[string]Order `json:"orders"` // par sujet : « #order », « style|<clé> », sinon la clé
 	Last   int64            `json:"last"`
 	Phones map[string]Phone `json:"phones"`
+	// Mine : dossiers mis en favori ici, tant qu'aucun téléphone ne les a repris dans sa liste.
+	Mine []Folder `json:"mine,omitempty"`
 }
 
 // Sync tient la synchro de « Mes favoris ». Les réglages restent dans accueil.json (Load, Save) et les sites dans
@@ -169,6 +173,12 @@ func (s *Sync) Folders() []Folder {
 				seen[f.Key] = true
 				out = append(out, f)
 			}
+		}
+	}
+	for _, f := range s.d.Mine {
+		if !seen[f.Key] {
+			seen[f.Key] = true
+			out = append(out, f)
 		}
 	}
 	slices.SortFunc(out, func(a, b Folder) int { return strings.Compare(a.Key, b.Key) })
@@ -318,6 +328,35 @@ func (s *Sync) ChannelFav(id string, c channels.Channel, on bool) error {
 	}
 	s.save()
 	s.OnOrders()
+	return nil
+}
+
+// FolderFav met en favori ici le dossier du réseau f (Key : « SHARE:hôte:port:chemin »), ou l'en retire, et le note
+// pour les téléphones (ordres « folder » et « remove »).
+func (s *Sync) FolderFav(f Folder, on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := "f:" + f.Key
+	mu.Lock()
+	p := load(s.dir)
+	p.Hidden = slices.DeleteFunc(p.Hidden, func(x string) bool { return x == k })
+	s.d.Mine = slices.DeleteFunc(s.d.Mine, func(x Folder) bool { return x.Key == f.Key })
+	if on {
+		s.d.Mine = append(s.d.Mine, f)
+		s.order(k, Order{Kind: "folder", Key: k, Name: f.Title, Folder: &f})
+	} else {
+		p.Hidden = append(p.Hidden, k)
+		p.Order = slices.DeleteFunc(p.Order, func(x string) bool { return x == k })
+		s.order(k, Order{Kind: "remove", Key: k})
+	}
+	err := save(s.dir, p)
+	mu.Unlock()
+	if err != nil {
+		return err
+	}
+	s.save()
+	s.OnOrders()
+	s.OnChange()
 	return nil
 }
 
@@ -501,6 +540,10 @@ func (s *Sync) FromPhone(device string, ph Phone) {
 		}
 	}
 	s.d.Phones[device] = ph
+	// Un dossier mis en favori ici et repris par le téléphone : c'est lui qui le garde désormais.
+	s.d.Mine = slices.DeleteFunc(s.d.Mine, func(x Folder) bool {
+		return slices.ContainsFunc(ph.Folders, func(f Folder) bool { return f.Key == x.Key })
+	})
 	s.save()
 	if prefsChanged {
 		if err := save(s.dir, p); err != nil {

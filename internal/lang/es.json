@@ -720,5 +720,7 @@
  "errors.source_refuse": "La web del vídeo deniega el acceso (error {0}). El enlace puede haber caducado: vuelve a abrir la página.",
  "errors.chaine_refuse": "Este canal no responde (error {0}): puede que su enlace ya no funcione o que solo se vea en su país.",
  "errors.source_hors_ligne": "El vídeo no responde: puede que la web o el canal estén sin conexión. Inténtalo más tarde.",
- "errors.sous_titres_illisibles": "No se pudieron leer estos subtítulos."
+ "errors.sous_titres_illisibles": "No se pudieron leer estos subtítulos.",
+ "sources.favAdd": "Añadir a favoritos",
+ "sources.favRemove": "Quitar de favoritos"
 }

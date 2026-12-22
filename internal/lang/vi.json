@@ -710,5 +710,7 @@
  "errors.source_refuse": "Trang video đã từ chối truy cập (lỗi {0}). Liên kết có thể đã hết hạn: hãy mở lại trang và thử lại.",
  "errors.chaine_refuse": "Kênh này không phản hồi (lỗi {0}): có thể liên kết không còn hoạt động, hoặc kênh chỉ xem được ở quốc gia của kênh.",
  "errors.source_hors_ligne": "Video không phản hồi: trang web hoặc kênh có thể đang ngoại tuyến. Hãy thử lại sau.",
- "errors.sous_titres_illisibles": "Không đọc được phụ đề này."
+ "errors.sous_titres_illisibles": "Không đọc được phụ đề này.",
+ "sources.favAdd": "Thêm vào dấu trang",
+ "sources.favRemove": "Xóa khỏi dấu trang"
 }

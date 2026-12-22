@@ -720,5 +720,7 @@
  "errors.source_refuse": "Le site de la vidéo refuse l’accès (erreur {0}). Le lien a peut-être expiré : rouvre la page et réessaie.",
  "errors.chaine_refuse": "Cette chaîne ne répond pas (erreur {0}) : son lien ne marche peut-être plus, ou elle n’est visible que dans son pays.",
  "errors.source_hors_ligne": "La vidéo ne répond pas : le site ou la chaîne est peut-être hors ligne. Réessaie plus tard.",
- "errors.sous_titres_illisibles": "Impossible de lire ces sous-titres."
+ "errors.sous_titres_illisibles": "Impossible de lire ces sous-titres.",
+ "sources.favAdd": "Ajouter aux favoris",
+ "sources.favRemove": "Retirer des favoris"
 }

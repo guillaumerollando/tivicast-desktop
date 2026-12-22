@@ -720,5 +720,7 @@
  "errors.source_refuse": "O site do vídeo recusou o acesso (erro {0}). O link pode ter expirado: abra a página de novo.",
  "errors.chaine_refuse": "Este canal não responde (erro {0}): o link pode não funcionar mais ou ele só é visível no próprio país.",
  "errors.source_hors_ligne": "O vídeo não responde: o site ou o canal pode estar fora do ar. Tente de novo mais tarde.",
- "errors.sous_titres_illisibles": "Não foi possível ler estas legendas."
+ "errors.sous_titres_illisibles": "Não foi possível ler estas legendas.",
+ "sources.favAdd": "Adicionar aos favoritos",
+ "sources.favRemove": "Remover dos favoritos"
 }

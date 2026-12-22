@@ -101,6 +101,12 @@ func (s *Server) watch(ctx context.Context, id string, restart, here bool) (watc
 	if err != nil {
 		return watched{}, err
 	}
+	return s.watchVideo(ctx, v, restart, here)
+}
+
+// watchVideo lit v sur la télé choisie (sauf here), sinon dans un lecteur de ce PC.
+func (s *Server) watchVideo(ctx context.Context, v video, restart, here bool) (watched, error) {
+	var err error
 	start := 0.0
 	if !restart {
 		start = s.Engine.History.Get(v.key).Resume()
