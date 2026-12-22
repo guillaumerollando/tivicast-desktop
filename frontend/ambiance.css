@@ -78,6 +78,10 @@
 .amb-bar-icon .icon { width: 22px; height: 22px; }
 .amb-bar-text { display: grid; min-width: 0; }
 .amb-bar-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-bar-info.changed .amb-bar-icon { animation: amb-pop .42s cubic-bezier(.3, 1.5, .5, 1); }
+.amb-bar-info.changed .amb-bar-text { animation: amb-in .3s ease-out; }
+@keyframes amb-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.1); } 100% { transform: none; } }
+@keyframes amb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .amb-launch { display: inline-flex; align-items: center; gap: 10px; flex: none; }
 .amb-launch .icon { width: 22px; height: 22px; }
 .amb-download { display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 12px; flex: none; min-width: 300px; }

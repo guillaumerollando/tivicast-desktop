@@ -452,6 +452,10 @@ function ambLaunchBar(d) {
     action.replaceChildren(ambIcon(AMB.tv), el("span", {}, running ? t.apply : t.start));
     action.disabled = d.state.phase === "preparing" && !running;
   }
+  // Le choix vient de changer (une idée, un thème, une radio) : une petite animation le montre dans la barre.
+  const sig = set.mood + "|" + set.theme + "|" + color;
+  if (A.barSig && A.barSig !== sig && !matchMedia("(prefers-reduced-motion: reduce)").matches) info.classList.add("changed");
+  A.barSig = sig;
   return el("div", { class: "amb-bar" }, info, action);
 }
 
