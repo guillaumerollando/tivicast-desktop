@@ -95,7 +95,7 @@ button.big { padding: 14px 28px; font-size: 16px; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 main { flex: 1; min-height: 0; overflow-y: scroll; padding: calc(var(--head) + 8px) var(--edge) 40px; }
-[data-view=home] main { padding-top: 0; }
+[data-view=home] main:has(.star) { padding-top: 0; } /* sous l’en-tête seulement pour la grande image du film du jour */
 #notice:not([hidden]) + main { padding-top: 16px; }
 .page-title { font: 800 30px/1.2 "Inter Display"; letter-spacing: -.02em; margin-bottom: 20px; }
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
