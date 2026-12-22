@@ -459,14 +459,18 @@ function going() {
       continue;
     }
     if (!t) {
-      // Vidéo du téléphone que ce PC lit sans la ranger (abonnement, lien direct) : commencée, ou lancée là-bas.
-      if (h.orphan && (h.resume || h.started && !h.done)) cards.push(goingCard({ key: h.id, type: "video", title: h.title, items: [], meta: null, online: h }, { id: h.id }));
+      // Vidéo du téléphone que ce PC lit sans la ranger (abonnement, lien direct) : commencée, ou lancée là-bas. Aussi une
+      // vidéo de PeerTube ou d'Internet Archive lancée d'une recherche, qui n'est plus dans les listes de l'accueil.
+      const open = /^(pt|ia):/.test(h.id) && !kidNow() && h.title;
+      if ((h.orphan || open) && (h.resume || h.started && !h.done)) cards.push(goingCard({ key: h.id, type: "video", title: h.title, items: [], meta: null, online: h }, { id: h.id }));
       continue;
     }
     if (seen.has(t.key)) continue;
     seen.add(t.key);
     if (t.off) continue;
-    if (h.resume) cards.push(goingCard(t, t.items.find(i => i.id === h.id) || { id: h.id, name: h.title }));
+    // Lancée ici (film libre, abonnement, source ouverte, film de ce PC) : dans « Reprendre » même sans position, comme
+    // sur le téléphone ; le VLC de snap ne dit pas toujours où il en est.
+    if (h.resume || h.started && !h.done) cards.push(goingCard(t, t.items.find(i => i.id === h.id) || { id: h.id, name: h.title }));
     else if (h.done && t.type === "show" && t.next && !(L.hist.get(t.next.id) || {}).done) cards.push(goingCard(t, t.next));
   }
   return cards.length ? shelf("going", T.continue, cards, null, "wide") : "";

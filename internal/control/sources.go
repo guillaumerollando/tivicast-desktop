@@ -421,7 +421,7 @@ func (s *Server) sourceRoutes(mux *http.ServeMux, do func(string, func(*http.Req
 				x.Title = s.lanVideo(h, strings.Trim(p, "/")).title
 			}
 			if !q.Done {
-				x.Pos = 0
+				x.Pos, x.Started = 0, false
 			}
 			e.Watched(x)
 		}

@@ -128,7 +128,10 @@ func (s *Server) watchVideo(ctx context.Context, v video, restart, here bool) (w
 	s.mu.Unlock()
 	if t := s.chosenTV(); t.ID != "" && !here {
 		m, g := s.media(v, start)
-		return watched{TV: t.Name}, s.castVideo(ctx, v, m, t.ID, g)
+		if err = s.castVideo(ctx, v, m, t.ID, g); err == nil {
+			s.startedVideo(v)
+		}
+		return watched{TV: t.Name}, err
 	}
 	play := system.Play{Start: start, Progress: func(pos, dur float64) { s.progress(v.key, pos, dur, false) }}
 	name := ""
@@ -156,7 +159,29 @@ func (s *Server) watchVideo(ctx context.Context, v video, restart, here bool) (w
 		}
 		name, err = s.openStream(player, address, nil, play)
 	}
+	if err == nil {
+		s.startedVideo(v)
+	}
 	return watched{Player: name}, playerError(err)
+}
+
+// startedVideo : une vidéo est partie (télé ou lecteur du PC). Elle entre tout de suite dans « Reprendre », avec son titre
+// et son image, comme sur le téléphone (Library.addRecent) : un film libre lu dans le VLC de snap n'y entrait jamais, la
+// position n'arrivant que du lecteur (retour du 22/12). Revue en entier : elle repart du début.
+func (s *Server) startedVideo(v video) {
+	old := s.Engine.History.Get(v.key)
+	e := old
+	e.Key, e.Started, e.Removed = v.key, true, false
+	if v.title != "" {
+		e.Title = v.title
+	}
+	if v.poster != "" {
+		e.Poster = v.poster
+	}
+	if old.Finished() {
+		e.Pos, e.Done = 0, false
+	}
+	s.Engine.Watched(e)
 }
 
 func (s *Server) openStream(player, address string, headers map[string]string, p system.Play) (string, error) {
@@ -240,8 +265,10 @@ func (s *Server) progress(key string, pos, dur float64, done bool) {
 	s.mu.Lock()
 	n := s.names[key]
 	s.mu.Unlock()
-	e := history.Entry{Key: key, Pos: pos, Dur: dur, Done: done, Title: n[0], Poster: n[1]}
-	if old := s.Engine.History.Get(key); !done && old.Pos == pos && old.Dur == dur {
+	old := s.Engine.History.Get(key)
+	// Started : lancée ici (startedVideo), elle reste dans « Reprendre » quand la position arrive.
+	e := history.Entry{Key: key, Pos: pos, Dur: dur, Done: done, Title: n[0], Poster: n[1], Started: old.Started}
+	if !done && old.Pos == pos && old.Dur == dur {
 		return
 	}
 	e.Done = e.Finished()
@@ -352,7 +379,7 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 			return lists[sid]
 		}
 		for _, h := range e.History.All() {
-			x := shownEntry{Pos: h.Pos, Dur: h.Dur, Done: h.Finished(), Resume: h.Resume(), At: h.At, Title: h.Title, Poster: h.Poster != "", Removed: h.Removed}
+			x := shownEntry{Pos: h.Pos, Dur: h.Dur, Done: h.Finished(), Resume: h.Resume(), At: h.At, Title: h.Title, Poster: h.Poster != "", Removed: h.Removed, Started: h.Started}
 			if id, ok := strings.CutPrefix(h.Key, pcKey); ok {
 				x.ID = id
 			} else if id, ok := e.Online.ByKey(h.Key); ok {
@@ -447,7 +474,7 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 			h := e.History.Get(key)
 			h.Key, h.Done, h.Removed = key, q.Done, q.Forget
 			if !q.Done {
-				h.Pos = 0
+				h.Pos, h.Started = 0, false // à revoir : plus dans « Reprendre » tant qu'elle n'est pas relancée
 			}
 			e.Watched(h)
 		}
@@ -524,6 +551,14 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 			}
 		}
 		file, err := e.Online.Poster(r.Context(), id)
+		if err != nil { // vidéo de PeerTube ou d'Internet Archive lancée d'une recherche : l'image notée à son lancement
+			for _, h := range e.History.All() {
+				if got, ok := s.services.ByKey(h.Key); ok && got == id && h.Poster != "" {
+					file, err = e.Online.Cover(r.Context(), h.Poster)
+					break
+				}
+			}
+		}
 		image(w, r, file, err)
 	})
 	// La télé. Une chaîne : son logo tel que ses tuiles le montrent, d'où qu'elle ait été lancée (Cover réduit les affiches
