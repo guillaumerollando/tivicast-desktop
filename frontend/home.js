@@ -361,21 +361,59 @@ async function dismissStart(id) {
   savePrefs();
 }
 
-// phoneBand : en haut de l'accueil, la liaison avec le téléphone rendue évidente (retour de Guillaume du 22/12 : il ne
-// savait pas comment relier le PC). Aucun téléphone : « Relie ton téléphone ». Un téléphone relié dont rien n'est
-// arrivé (ni favoris ni chaînes) et qui ne répond pas : comment le retrouver, plutôt qu'un accueil vide sans raison.
+// phoneBand : en haut de l'accueil, ce qui reste à mettre en place, une chose à la fois (retour de Guillaume du 22/12 : il
+// ne savait pas comment relier le PC). Aucun téléphone : « Relie ton téléphone ». Un téléphone mais aucun dossier : « Partage
+// tes films », dans l'autre sens. « Pas maintenant » l'écarte pour de bon (on ne le repropose plus, il reste dans Partage).
+// Un téléphone relié dont rien n'est arrivé (ni favoris ni chaînes) et qui ne répond pas : comment le retrouver, plutôt
+// qu'un accueil vide sans raison.
 function phoneBand() {
   if (kidNow() || !H.prefs) return "";
   const t = T.home, devices = S.devices || [];
-  const band = (title, text, ...buttons) => el("section", { class: "phone-band" }, icon(PHONE_ICON, "icon phone-icon"),
+  const band = (d, title, text, ...buttons) => el("section", { class: "phone-band" }, icon(d, "icon phone-icon"),
     el("div", { class: "grow" }, el("p", { class: "name" }, title), el("p", { class: "small soft" }, text)), ...buttons);
   if (!devices.length) {
-    if (H.prefs.dismissed.includes("pair")) return "";
-    return band(t.pairTitle, t.pairText, button(T.addPhone, startPairing, "main"), button(T.later, () => dismissStart("pair"), "quiet"));
+    if (setupSkipped("pair")) return "";
+    return band(PHONE_ICON, t.pairTitle, t.pairText, button(T.addPhone, startPairing, "main"), button(T.welcome.notNow, () => skipSetup("pair"), "quiet"));
   }
+  if (!S.folders.length && !setupSkipped("folders"))
+    return band(ICONS.folder, T.welcome.folderTitle, T.welcome.folderText, button(T.choose, pickFolder, "main"), button(T.welcome.notNow, () => skipSetup("folders"), "quiet"));
   if (devices.some(d => d.online) || hasFavorites() || C.all.length) return "";
   const last = devices.reduce((a, b) => (b.lastSeen > a.lastSeen ? b : a));
-  return band(t.phoneAway(last.name), T.seen(ago(last.lastSeen)) + " · " + t.phoneAwayText, button(T.phones, () => go("sharing"), "quiet"));
+  return band(PHONE_ICON, t.phoneAway(last.name), T.seen(ago(last.lastSeen)) + " · " + t.phoneAwayText, button(T.phones, () => go("sharing"), "quiet"));
+}
+
+// setupSkipped : « Pas maintenant » choisi pour le dossier (« folders ») ou le téléphone (« pair »), gardé sur ce PC.
+const setupSkipped = id => !!(H.prefs && H.prefs.dismissed.includes(id));
+function skipSetup(id) {
+  dismissStart(id);
+  toast(T.welcome.skipped);
+  render();
+}
+
+// setupSteps : les deux choses à mettre en place, en deux étapes numérotées : partager un dossier, relier le téléphone.
+// Dans n'importe quel ordre ; une étape faite se coche, une étape écartée (« Pas maintenant ») disparaît. Plus rien à
+// proposer : rien.
+function setupSteps() {
+  const s = T.welcome, devices = S.devices || [];
+  const folderDone = S.folders.length > 0, phoneDone = devices.length > 0;
+  const steps = [];
+  if (folderDone || !setupSkipped("folders"))
+    steps.push({ done: folderDone, d: ICONS.folder, title: s.folderTitle,
+      text: folderDone ? s.folderDone(S.folders.map(f => f.name).join(", ")) : s.folderText + (S.os === "windows" ? " " + T.welcomeWindows : ""),
+      go: [T.choose, pickFolder], skip: "folders" });
+  if (phoneDone || !setupSkipped("pair"))
+    steps.push({ done: phoneDone, d: PHONE_ICON, title: T.home.pairTitle,
+      text: phoneDone ? T.paired(devices[0].name) : T.home.pairText, go: [T.addPhone, startPairing], skip: "pair" });
+  if (!steps.some(x => !x.done)) return "";
+  let main = true;
+  return el("ol", { class: "setup" }, ...steps.map((x, i) => {
+    const lead = !x.done && main;
+    if (lead) main = false;
+    return el("li", { class: "setup-step" + (x.done ? " is-done" : "") },
+      el("span", { class: "setup-mark" }, x.done ? "✓" : String(i + 1)),
+      el("div", { class: "grow" }, el("p", { class: "name" }, x.title), el("p", { class: "small" }, x.text)),
+      x.done ? "" : el("div", { class: "actions" }, button(x.go[0], x.go[1], lead ? "main" : "glass"), button(s.notNow, () => skipSetup(x.skip), "quiet")));
+  }));
 }
 
 // startRow : « À découvrir » : les chaînes gratuites, les vidéos libres, des sites gratuits et légaux, tant qu'on en a peu.
@@ -414,7 +452,7 @@ function freeTvDialog() {
 
 // newcomer : rien à reprendre, aucune source : la présentation, les quatre façons de caster en grandes tuiles, les autres
 // sources, du contenu gratuit pour essayer tout de suite (NewcomerHome du téléphone). Et ce que seul le PC fait :
-// partager ses films avec le téléphone.
+// partager ses films avec le téléphone, en deux étapes (setupSteps).
 function newcomer() {
   loadHome();
   const t = T.home;
@@ -434,8 +472,7 @@ function newcomer() {
     .sort((a, b) => ["lists", "ambiance"].indexOf(a[0]) - ["lists", "ambiance"].indexOf(b[0])).map(actionTile);
   return el("div", { class: "newcomer" },
     el("section", { class: "hello" }, icon(HOME_ICONS.logo, "icon logo"), el("h2", { class: "display" }, t.title), el("p", {}, t.subtitle),
-      el("p", { class: "small hello-pc" }, S.os === "windows" ? T.foldersHint + " " + T.welcomeWindows : T.foldersHint),
-      el("div", { class: "actions" }, button(T.choose, pickFolder, "main"), button(T.addPhone, startPairing, "glass"))),
+      setupSteps()),
     el("div", { class: "big-actions" }, ...four),
     others.length ? stripBox(el("div", { class: "strip home-tiles" }, ...others)) : "",
     startRow());

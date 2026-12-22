@@ -810,5 +810,16 @@
  "home.pairTitle": "Conectează-ți telefonul",
  "home.pairText": "Canalele, favoritele, sursele tale și locul unde ai rămas: aceleași aici și pe telefon. Doar scanezi un cod.",
  "home.phoneAway": "{0} nu răspunde",
- "home.phoneAwayText": "Deschide Tivicast pe telefon, în aceeași rețea Wi-Fi cu acest PC: favoritele, dosarele și sursele lui vor apărea aici."
+ "home.phoneAwayText": "Deschide Tivicast pe telefon, în aceeași rețea Wi-Fi cu acest PC: favoritele, dosarele și sursele lui vor apărea aici.",
+ "welcome.folderTitle": "Partajează-ți filmele",
+ "welcome.folderText": "Alege dosarul cu filmele tale: le vezi aici, pe telefon și pe televizor. Rămân pe acest PC.",
+ "welcome.folderDone": "Partajat: {0}",
+ "welcome.notNow": "Nu acum",
+ "welcome.skipped": "Am reținut. Îl găsești oricând în Partajare, în partea de sus a ferestrei.",
+ "welcome.shared": "{0} este partajat",
+ "welcome.sharedPhone": "{0} este partajat: telefonul îl vede deja.",
+ "welcome.keepOn": "Videoclipurile rămân pe acest PC: telefonul le vede cât timp PC-ul e pornit. De aceea Tivicast pornește odată cu computerul (poți schimba asta în Setări).",
+ "welcome.keepOnOff": "Videoclipurile rămân pe acest PC: telefonul le vede cât timp PC-ul e pornit și Tivicast deschis.",
+ "welcome.pairedNoFolder": "Canalele, favoritele și locul unde ai rămas ajung aici singure. Poți închide fereastra, Tivicast continuă.",
+ "welcome.askFolder": "Vrei să vezi filmele de pe acest PC și pe telefon?"
 }

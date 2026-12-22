@@ -803,5 +803,16 @@
  "home.pairTitle": "Koppel je telefoon",
  "home.pairText": "Je zenders, favorieten, bronnen en waar je gebleven was: hetzelfde hier en op je telefoon. Gewoon een code scannen.",
  "home.phoneAway": "{0} reageert niet",
- "home.phoneAwayText": "Open Tivicast op de telefoon, op dezelfde wifi als deze pc: de favorieten, mappen en bronnen komen dan hier."
+ "home.phoneAwayText": "Open Tivicast op de telefoon, op dezelfde wifi als deze pc: de favorieten, mappen en bronnen komen dan hier.",
+ "welcome.folderTitle": "Deel je films",
+ "welcome.folderText": "Kies de map met je films: kijk ze hier, op je telefoon en op je tv. Ze blijven op deze pc.",
+ "welcome.folderDone": "Gedeeld: {0}",
+ "welcome.notNow": "Niet nu",
+ "welcome.skipped": "Begrepen. Je vindt het altijd terug onder Delen, bovenaan het venster.",
+ "welcome.shared": "{0} wordt gedeeld",
+ "welcome.sharedPhone": "{0} wordt gedeeld: je telefoon ziet hem al.",
+ "welcome.keepOn": "Je video’s blijven op deze pc: je telefoon ziet ze zolang deze pc aanstaat. Daarom start Tivicast mee met de computer (aan te passen in Instellingen).",
+ "welcome.keepOnOff": "Je video’s blijven op deze pc: je telefoon ziet ze zolang deze pc aanstaat en Tivicast open is.",
+ "welcome.pairedNoFolder": "Je zenders, favorieten en waar je gebleven was komen hier vanzelf. Je kunt dit venster sluiten, Tivicast blijft werken.",
+ "welcome.askFolder": "Wil je de films van deze pc ook op je telefoon zien?"
 }

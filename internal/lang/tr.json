@@ -803,5 +803,16 @@
  "home.pairTitle": "Telefonunu bağla",
  "home.pairText": "Kanalların, favorilerin, kaynakların ve kaldığın yer: burada ve telefonda aynı. Sadece bir kod tara.",
  "home.phoneAway": "{0} yanıt vermiyor",
- "home.phoneAwayText": "Tivicast’i telefonda, bu bilgisayarla aynı Wi-Fi ağında aç: favorileri, klasörleri ve kaynakları burada görünecek."
+ "home.phoneAwayText": "Tivicast’i telefonda, bu bilgisayarla aynı Wi-Fi ağında aç: favorileri, klasörleri ve kaynakları burada görünecek.",
+ "welcome.folderTitle": "Filmlerini paylaş",
+ "welcome.folderText": "Filmlerinin olduğu klasörü seç: onları burada, telefonunda ve televizyonunda izle. Bu bilgisayarda kalırlar.",
+ "welcome.folderDone": "Paylaşıldı: {0}",
+ "welcome.notNow": "Şimdi değil",
+ "welcome.skipped": "Tamam. İstediğin zaman pencerenin üstündeki Paylaşım bölümünde bulursun.",
+ "welcome.shared": "{0} paylaşıldı",
+ "welcome.sharedPhone": "{0} paylaşıldı: telefonun onu zaten görüyor.",
+ "welcome.keepOn": "Videoların bu bilgisayarda kalır: bilgisayar açık olduğu sürece telefonun onları görür. Bu yüzden Tivicast bilgisayarla birlikte açılır (Ayarlar’dan değiştirebilirsin).",
+ "welcome.keepOnOff": "Videoların bu bilgisayarda kalır: bilgisayar açık ve Tivicast çalışır olduğu sürece telefonun onları görür.",
+ "welcome.pairedNoFolder": "Kanalların, favorilerin ve kaldığın yer buraya kendiliğinden gelir. Bu pencereyi kapatabilirsin, Tivicast çalışmaya devam eder.",
+ "welcome.askFolder": "Bu bilgisayardaki filmleri telefonunda da izlemek ister misin?"
 }

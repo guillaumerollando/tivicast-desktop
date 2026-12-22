@@ -796,5 +796,16 @@
  "home.pairTitle": "휴대폰을 연결하세요",
  "home.pairText": "채널, 즐겨찾기, 소스, 보던 위치가 여기와 휴대폰에서 똑같아요. 코드만 스캔하면 돼요.",
  "home.phoneAway": "{0}이(가) 응답하지 않아요",
- "home.phoneAwayText": "이 PC와 같은 Wi-Fi에서 휴대폰의 Tivicast를 열면 즐겨찾기, 폴더, 소스가 여기로 와요."
+ "home.phoneAwayText": "이 PC와 같은 Wi-Fi에서 휴대폰의 Tivicast를 열면 즐겨찾기, 폴더, 소스가 여기로 와요.",
+ "welcome.folderTitle": "영화 공유하기",
+ "welcome.folderText": "영화가 있는 폴더를 고르세요. 여기서, 휴대폰에서, TV에서 볼 수 있어요. 영화는 이 PC에 그대로 있어요.",
+ "welcome.folderDone": "공유 중: {0}",
+ "welcome.notNow": "나중에",
+ "welcome.skipped": "알겠어요. 언제든 창 위쪽의 공유에서 할 수 있어요.",
+ "welcome.shared": "{0} 공유됨",
+ "welcome.sharedPhone": "{0} 공유됨: 휴대폰에서 이미 보여요.",
+ "welcome.keepOn": "동영상은 이 PC에 그대로 있어요. PC가 켜져 있는 동안 휴대폰에서 볼 수 있어요. 그래서 Tivicast가 컴퓨터와 함께 시작돼요(설정에서 바꿀 수 있어요).",
+ "welcome.keepOnOff": "동영상은 이 PC에 그대로 있어요. PC가 켜져 있고 Tivicast가 열려 있는 동안 휴대폰에서 볼 수 있어요.",
+ "welcome.pairedNoFolder": "채널, 즐겨찾기, 보던 위치가 알아서 여기로 와요. 이 창을 닫아도 Tivicast는 계속 실행돼요.",
+ "welcome.askFolder": "이 PC의 영화를 휴대폰에서도 볼까요?"
 }

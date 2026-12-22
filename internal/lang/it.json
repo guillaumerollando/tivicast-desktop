@@ -806,5 +806,16 @@
  "home.pairTitle": "Collega il tuo telefono",
  "home.pairText": "I tuoi canali, preferiti, fonti e il punto in cui ti eri fermato: uguali qui e sul telefono. Basta scansionare un codice.",
  "home.phoneAway": "{0} non risponde",
- "home.phoneAwayText": "Apri Tivicast sul telefono, sulla stessa Wi-Fi di questo PC: preferiti, cartelle e fonti arriveranno qui."
+ "home.phoneAwayText": "Apri Tivicast sul telefono, sulla stessa Wi-Fi di questo PC: preferiti, cartelle e fonti arriveranno qui.",
+ "welcome.folderTitle": "Condividi i tuoi film",
+ "welcome.folderText": "Scegli la cartella dei tuoi film: guardali qui, sul telefono e sulla TV. Restano su questo PC.",
+ "welcome.folderDone": "Condivisa: {0}",
+ "welcome.notNow": "Non ora",
+ "welcome.skipped": "Ok. Lo ritrovi quando vuoi in Condivisione, in alto nella finestra.",
+ "welcome.shared": "{0} è condivisa",
+ "welcome.sharedPhone": "{0} è condivisa: il tuo telefono la vede già.",
+ "welcome.keepOn": "I tuoi video restano su questo PC: il telefono li vede finché questo PC è acceso. Per questo Tivicast si avvia con il computer (puoi cambiarlo nelle Impostazioni).",
+ "welcome.keepOnOff": "I tuoi video restano su questo PC: il telefono li vede finché questo PC è acceso e Tivicast è aperto.",
+ "welcome.pairedNoFolder": "I tuoi canali, i preferiti e il punto in cui ti eri fermato arrivano qui da soli. Puoi chiudere questa finestra, Tivicast continua.",
+ "welcome.askFolder": "Vuoi vedere i film di questo PC anche sul telefono?"
 }

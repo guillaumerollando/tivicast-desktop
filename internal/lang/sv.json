@@ -803,5 +803,16 @@
  "home.pairTitle": "Koppla din telefon",
  "home.pairText": "Dina kanaler, favoriter, källor och var du slutade: samma här och i telefonen. Skanna bara en kod.",
  "home.phoneAway": "{0} svarar inte",
- "home.phoneAwayText": "Öppna Tivicast i telefonen, på samma wifi som den här datorn: dess favoriter, mappar och källor dyker upp här."
+ "home.phoneAwayText": "Öppna Tivicast i telefonen, på samma wifi som den här datorn: dess favoriter, mappar och källor dyker upp här.",
+ "welcome.folderTitle": "Dela dina filmer",
+ "welcome.folderText": "Välj mappen med dina filmer: titta på dem här, i mobilen och på tv:n. De stannar på den här datorn.",
+ "welcome.folderDone": "Delad: {0}",
+ "welcome.notNow": "Inte nu",
+ "welcome.skipped": "Uppfattat. Du hittar det när du vill under Delning, högst upp i fönstret.",
+ "welcome.shared": "{0} delas",
+ "welcome.sharedPhone": "{0} delas: mobilen ser den redan.",
+ "welcome.keepOn": "Dina videor stannar på den här datorn: mobilen ser dem så länge datorn är på. Därför startar Tivicast med datorn (kan ändras i Inställningar).",
+ "welcome.keepOnOff": "Dina videor stannar på den här datorn: mobilen ser dem så länge datorn är på och Tivicast är öppet.",
+ "welcome.pairedNoFolder": "Dina kanaler, favoriter och var du slutade kommer hit av sig själva. Du kan stänga fönstret, Tivicast fortsätter.",
+ "welcome.askFolder": "Vill du se den här datorns filmer i mobilen också?"
 }

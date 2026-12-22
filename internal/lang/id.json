@@ -796,5 +796,16 @@
  "home.pairTitle": "Hubungkan ponselmu",
  "home.pairText": "Saluran, favorit, sumber, dan posisi terakhir tontonanmu: sama di sini dan di ponsel. Cukup pindai kode.",
  "home.phoneAway": "{0} tidak merespons",
- "home.phoneAwayText": "Buka Tivicast di ponsel, di Wi-Fi yang sama dengan PC ini: favorit, folder, dan sumbernya akan muncul di sini."
+ "home.phoneAwayText": "Buka Tivicast di ponsel, di Wi-Fi yang sama dengan PC ini: favorit, folder, dan sumbernya akan muncul di sini.",
+ "welcome.folderTitle": "Bagikan filmmu",
+ "welcome.folderText": "Pilih folder tempat filmmu berada: tonton di sini, di ponsel, dan di TV. Filmnya tetap di PC ini.",
+ "welcome.folderDone": "Dibagikan: {0}",
+ "welcome.notNow": "Nanti saja",
+ "welcome.skipped": "Oke. Kamu bisa menemukannya kapan saja di Berbagi, di bagian atas jendela.",
+ "welcome.shared": "{0} dibagikan",
+ "welcome.sharedPhone": "{0} dibagikan: ponselmu sudah melihatnya.",
+ "welcome.keepOn": "Videomu tetap di PC ini: ponsel bisa melihatnya selama PC ini menyala. Karena itu Tivicast berjalan saat komputer dinyalakan (bisa diubah di Pengaturan).",
+ "welcome.keepOnOff": "Videomu tetap di PC ini: ponsel bisa melihatnya selama PC ini menyala dan Tivicast terbuka.",
+ "welcome.pairedNoFolder": "Saluran, favorit, dan posisi terakhir tontonanmu datang ke sini sendiri. Kamu boleh menutup jendela ini, Tivicast tetap berjalan.",
+ "welcome.askFolder": "Mau menonton film dari PC ini di ponsel juga?"
 }

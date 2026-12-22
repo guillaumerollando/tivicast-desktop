@@ -821,5 +821,16 @@
  "home.pairTitle": "Propoj svůj telefon",
  "home.pairText": "Tvoje kanály, oblíbené, zdroje a místo, kde jsi skončil: stejné tady i v telefonu. Stačí naskenovat kód.",
  "home.phoneAway": "{0} neodpovídá",
- "home.phoneAwayText": "Otevři Tivicast v telefonu, ve stejné Wi-Fi jako tento počítač: jeho oblíbené, složky a zdroje se objeví tady."
+ "home.phoneAwayText": "Otevři Tivicast v telefonu, ve stejné Wi-Fi jako tento počítač: jeho oblíbené, složky a zdroje se objeví tady.",
+ "welcome.folderTitle": "Sdílej své filmy",
+ "welcome.folderText": "Vyber složku se svými filmy: dívej se na ně tady, v telefonu i na televizi. Zůstanou v tomto počítači.",
+ "welcome.folderDone": "Sdíleno: {0}",
+ "welcome.notNow": "Teď ne",
+ "welcome.skipped": "Rozumím. Kdykoli to najdeš v části Sdílení, nahoře v okně.",
+ "welcome.shared": "{0} se sdílí",
+ "welcome.sharedPhone": "{0} se sdílí: telefon ji už vidí.",
+ "welcome.keepOn": "Tvá videa zůstávají v tomto počítači: telefon je vidí, dokud je počítač zapnutý. Proto se Tivicast spouští s počítačem (lze změnit v Nastavení).",
+ "welcome.keepOnOff": "Tvá videa zůstávají v tomto počítači: telefon je vidí, dokud je počítač zapnutý a Tivicast otevřený.",
+ "welcome.pairedNoFolder": "Tvé kanály, oblíbené a místo, kde jsi skončil, sem přijdou samy. Okno můžeš zavřít, Tivicast běží dál.",
+ "welcome.askFolder": "Chceš filmy z tohoto počítače vidět i v telefonu?"
 }

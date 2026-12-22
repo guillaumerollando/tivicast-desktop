@@ -796,5 +796,16 @@
  "home.pairTitle": "スマホをつなごう",
  "home.pairText": "チャンネル、お気に入り、ソース、見ていた続き：ここでもスマホでも同じ。コードを読み取るだけ。",
  "home.phoneAway": "{0} が応答しません",
- "home.phoneAwayText": "この PC と同じ Wi-Fi でスマホの Tivicast を開くと、お気に入り・フォルダ・ソースがここに届きます。"
+ "home.phoneAwayText": "この PC と同じ Wi-Fi でスマホの Tivicast を開くと、お気に入り・フォルダ・ソースがここに届きます。",
+ "welcome.folderTitle": "映画を共有しよう",
+ "welcome.folderText": "映画が入っているフォルダーを選ぶと、ここでも、スマホでも、テレビでも見られます。映画はこの PC に置いたままです。",
+ "welcome.folderDone": "共有中：{0}",
+ "welcome.notNow": "今はしない",
+ "welcome.skipped": "了解です。ウィンドウ上部の「共有」からいつでも設定できます。",
+ "welcome.shared": "{0} を共有しました",
+ "welcome.sharedPhone": "{0} を共有しました。スマホからもう見られます。",
+ "welcome.keepOn": "動画はこの PC に置いたままです。PC の電源が入っている間、スマホから見られます。そのため Tivicast は PC と一緒に起動します（設定で変更できます）。",
+ "welcome.keepOnOff": "動画はこの PC に置いたままです。PC の電源が入っていて Tivicast が開いている間、スマホから見られます。",
+ "welcome.pairedNoFolder": "チャンネル、お気に入り、見ていた続きは自動でここに届きます。このウィンドウは閉じても大丈夫、Tivicast は動き続けます。",
+ "welcome.askFolder": "この PC の映画をスマホでも見ますか？"
 }

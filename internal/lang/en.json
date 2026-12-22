@@ -803,5 +803,16 @@
  "home.pairTitle": "Link your phone",
  "home.pairText": "Your channels, favorites, sources and where you left off: the same here and on your phone. Just scan a code.",
  "home.phoneAway": "{0} isn’t responding",
- "home.phoneAwayText": "Open Tivicast on the phone, on the same Wi-Fi as this PC: its favorites, folders and sources will show up here."
+ "home.phoneAwayText": "Open Tivicast on the phone, on the same Wi-Fi as this PC: its favorites, folders and sources will show up here.",
+ "welcome.folderTitle": "Share your movies",
+ "welcome.folderText": "Choose the folder where your movies are: watch them here, on your phone and on your TV. They stay on this PC.",
+ "welcome.folderDone": "Shared: {0}",
+ "welcome.notNow": "Not now",
+ "welcome.skipped": "Got it. You’ll find it any time in Sharing, at the top of the window.",
+ "welcome.shared": "{0} is shared",
+ "welcome.sharedPhone": "{0} is shared: your phone already sees it.",
+ "welcome.keepOn": "Your videos stay on this PC: your phone sees them as long as this PC is on. So Tivicast starts with your computer (you can change this in Settings).",
+ "welcome.keepOnOff": "Your videos stay on this PC: your phone sees them as long as this PC is on and Tivicast is open.",
+ "welcome.pairedNoFolder": "Your channels, favorites and where you left off arrive here on their own. You can close this window, Tivicast keeps running.",
+ "welcome.askFolder": "Want to watch this PC’s movies on your phone too?"
 }

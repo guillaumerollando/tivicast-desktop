@@ -398,8 +398,12 @@ func (s *Server) serveState(w http.ResponseWriter, r *http.Request) {
 }
 
 // firstAutostart règle le lancement avec la session au premier dossier partagé. Ensuite, c'est l'utilisateur qui décide.
+// Un programme d'essai (--data ailleurs que le vrai dossier) n'y touche pas : il remplacerait le vrai.
 func (s *Server) firstAutostart() error {
 	if s.Engine.Config.Get().AutostartSet {
+		return nil
+	}
+	if def, err := config.DefaultDir(); err != nil || def != s.Engine.Config.Dir() {
 		return nil
 	}
 	if err := system.SetAutostart(true); err != nil {

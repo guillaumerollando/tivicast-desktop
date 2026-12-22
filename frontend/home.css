@@ -56,6 +56,19 @@ dialog .field { display: grid; gap: 6px; }
 .hello > p { color: rgb(255 255 255 / .8); font-size: 16px; }
 .hello .hello-pc { margin-top: 10px; max-width: 60ch; color: rgb(255 255 255 / .72); }
 .hello .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+/* Les deux étapes à mettre en place (setupSteps) : numérotées, cochées une fois faites. */
+.hello .setup { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; width: 100%; max-width: 820px; }
+.setup-step { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 16px; background: rgb(0 0 0 / .22); }
+.setup-step .grow { min-width: 0; }
+.setup-step .name { font-weight: 600; color: #fff; }
+.setup-step .small { color: rgb(255 255 255 / .75); max-width: 60ch; }
+.setup-step .actions { margin: 0; flex: none; }
+.setup-step .actions button.quiet { color: rgb(255 255 255 / .75); }
+.setup-mark { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font-weight: 700;
+  background: rgb(255 255 255 / .16); color: #fff; }
+.setup-step.is-done { background: rgb(0 0 0 / .12); }
+.setup-step.is-done .setup-mark { background: var(--teal); color: #10201d; }
+@media (max-width: 760px) { .setup-step { flex-wrap: wrap; } .setup-step .actions { width: 100%; padding-inline-start: 48px; } }
 .big-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 .big-action { height: 118px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; border-radius: 18px; color: #fff; text-align: start; transition: filter .12s, box-shadow .12s; }
 .big-action:hover, .big-action:focus-visible { filter: brightness(1.12); box-shadow: inset 0 0 0 3px var(--amber); outline: 0; }

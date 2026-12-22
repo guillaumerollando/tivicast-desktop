@@ -796,5 +796,16 @@
  "home.pairTitle": "Liên kết điện thoại",
  "home.pairText": "Kênh, mục yêu thích, nguồn và chỗ bạn đang xem dở: giống nhau ở đây và trên điện thoại. Chỉ cần quét một mã.",
  "home.phoneAway": "{0} không phản hồi",
- "home.phoneAwayText": "Mở Tivicast trên điện thoại, cùng mạng Wi-Fi với PC này: mục yêu thích, thư mục và nguồn của nó sẽ hiện ở đây."
+ "home.phoneAwayText": "Mở Tivicast trên điện thoại, cùng mạng Wi-Fi với PC này: mục yêu thích, thư mục và nguồn của nó sẽ hiện ở đây.",
+ "welcome.folderTitle": "Chia sẻ phim của bạn",
+ "welcome.folderText": "Chọn thư mục chứa phim của bạn: xem ở đây, trên điện thoại và trên TV. Phim vẫn nằm trên máy tính này.",
+ "welcome.folderDone": "Đã chia sẻ: {0}",
+ "welcome.notNow": "Để sau",
+ "welcome.skipped": "Đã ghi nhận. Bạn có thể tìm lại bất cứ lúc nào trong Chia sẻ, ở đầu cửa sổ.",
+ "welcome.shared": "Đã chia sẻ {0}",
+ "welcome.sharedPhone": "Đã chia sẻ {0}: điện thoại của bạn đã thấy rồi.",
+ "welcome.keepOn": "Video vẫn nằm trên máy tính này: điện thoại thấy chúng khi máy tính còn bật. Vì vậy Tivicast khởi động cùng máy tính (có thể đổi trong Cài đặt).",
+ "welcome.keepOnOff": "Video vẫn nằm trên máy tính này: điện thoại thấy chúng khi máy tính còn bật và Tivicast đang mở.",
+ "welcome.pairedNoFolder": "Kênh, mục yêu thích và chỗ bạn đang xem dở sẽ tự đến đây. Bạn có thể đóng cửa sổ này, Tivicast vẫn chạy.",
+ "welcome.askFolder": "Bạn có muốn xem phim của máy tính này trên điện thoại không?"
 }

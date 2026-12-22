@@ -796,5 +796,16 @@
  "home.pairTitle": "连接你的手机",
  "home.pairText": "你的频道、收藏、来源和上次看到的位置：这里和手机上都一样。只需扫一个码。",
  "home.phoneAway": "{0} 没有响应",
- "home.phoneAwayText": "在手机上打开 Tivicast，并连接与这台电脑相同的 Wi-Fi：它的收藏、文件夹和来源会出现在这里。"
+ "home.phoneAwayText": "在手机上打开 Tivicast，并连接与这台电脑相同的 Wi-Fi：它的收藏、文件夹和来源会出现在这里。",
+ "welcome.folderTitle": "共享你的电影",
+ "welcome.folderText": "选择存放电影的文件夹：在这里、手机上和电视上都能看。电影仍留在这台电脑上。",
+ "welcome.folderDone": "已共享：{0}",
+ "welcome.notNow": "暂不",
+ "welcome.skipped": "好的。随时可以在窗口顶部的“共享”中设置。",
+ "welcome.shared": "已共享 {0}",
+ "welcome.sharedPhone": "已共享 {0}：手机已经能看到。",
+ "welcome.keepOn": "视频仍留在这台电脑上：只要电脑开着，手机就能看到。因此 Tivicast 会随电脑启动（可在设置中更改）。",
+ "welcome.keepOnOff": "视频仍留在这台电脑上：只要电脑开着且 Tivicast 打开，手机就能看到。",
+ "welcome.pairedNoFolder": "你的频道、收藏和看到的位置会自动出现在这里。可以关闭此窗口，Tivicast 会继续运行。",
+ "welcome.askFolder": "也想在手机上看这台电脑里的电影吗？"
 }

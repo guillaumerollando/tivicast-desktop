@@ -825,5 +825,16 @@
  "home.pairTitle": "Połącz telefon",
  "home.pairText": "Twoje kanały, ulubione, źródła i miejsce, w którym skończyłeś: to samo tutaj i na telefonie. Wystarczy zeskanować kod.",
  "home.phoneAway": "{0} nie odpowiada",
- "home.phoneAwayText": "Otwórz Tivicast na telefonie, w tej samej sieci Wi-Fi co ten komputer: jego ulubione, foldery i źródła pojawią się tutaj."
+ "home.phoneAwayText": "Otwórz Tivicast na telefonie, w tej samej sieci Wi-Fi co ten komputer: jego ulubione, foldery i źródła pojawią się tutaj.",
+ "welcome.folderTitle": "Udostępnij swoje filmy",
+ "welcome.folderText": "Wybierz folder z filmami: oglądaj je tutaj, na telefonie i na telewizorze. Zostają na tym komputerze.",
+ "welcome.folderDone": "Udostępniony: {0}",
+ "welcome.notNow": "Nie teraz",
+ "welcome.skipped": "Jasne. Znajdziesz to w każdej chwili w Udostępnianiu, u góry okna.",
+ "welcome.shared": "{0} jest udostępniony",
+ "welcome.sharedPhone": "{0} jest udostępniony: telefon już go widzi.",
+ "welcome.keepOn": "Twoje filmy zostają na tym komputerze: telefon widzi je, dopóki komputer jest włączony. Dlatego Tivicast uruchamia się z komputerem (możesz to zmienić w Ustawieniach).",
+ "welcome.keepOnOff": "Twoje filmy zostają na tym komputerze: telefon widzi je, dopóki komputer jest włączony, a Tivicast otwarty.",
+ "welcome.pairedNoFolder": "Twoje kanały, ulubione i miejsce, w którym skończyłeś, trafią tu same. Możesz zamknąć to okno, Tivicast działa dalej.",
+ "welcome.askFolder": "Chcesz oglądać filmy z tego komputera także na telefonie?"
 }

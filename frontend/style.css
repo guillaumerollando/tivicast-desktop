@@ -125,6 +125,11 @@ main { flex: 1; min-height: 0; overflow-y: scroll; padding: calc(var(--head) + 8
 .qr path { fill: #0f1115; }
 .code { font: 700 26px/1 ui-monospace, "Cascadia Mono", "Ubuntu Mono", monospace; letter-spacing: .06em; color: var(--amber); }
 .done { font-size: 56px; line-height: 1; color: var(--teal); }
+/* « … est partagé » en haut de l'écran « Relier », l'autre sens proposé sous « … est relié ». */
+.pair-shared { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.pair-next { display: grid; justify-items: center; gap: 8px; margin-top: 8px; padding: 18px 22px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.pair-next .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.keep-on { margin-top: 12px; }
 
 .settings { max-width: 620px; margin: 0 auto; display: grid; gap: 20px; }
 .settings label.row { cursor: pointer; }

@@ -23,6 +23,7 @@ let spoken = "";
 let view = "home";     // home, search, channels, folders, photos, browser, sharing, pair, paired, settings
 let known = null;      // appareils connus à l'ouverture de l'écran « Relier »
 let newPhone = "";
+let justShared = "";  // le dossier qu'on vient de partager, rappelé en haut de l'écran « Relier »
 let drawn = "";
 const GEAR = "M19.100 12.900a7 7 0 0 0 0-1.900l2-1.600a.5.5 0 0 0 .1-.6l-1.900-3.300a.5.5 0 0 0-.6-.2l-2.400 1a7 7 0 0 0-1.600-1l-.4-2.500a.5.5 0 0 0-.5-.4h-3.800a.5.5 0 0 0-.5.4l-.4 2.500a7 7 0 0 0-1.600 1l-2.400-1a.5.5 0 0 0-.6.2L2.700 8.800a.5.5 0 0 0 .1.6l2 1.600a7 7 0 0 0 0 1.900l-2 1.600a.5.5 0 0 0-.1.6l1.900 3.300c.1.2.4.3.6.2l2.400-1a7 7 0 0 0 1.600 1l.4 2.500c0 .2.200.4.500.4h3.800c.2 0 .5-.2.500-.4l.4-2.500a7 7 0 0 0 1.600-1l2.400 1c.2.1.5 0 .6-.2l1.900-3.300a.5.5 0 0 0-.1-.6zM12 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z";
 const CLOSE = "M18.300 5.710 12 12l6.300 6.290-1.410 1.410L10.590 13.410 4.300 19.700 2.890 18.290 9.170 12 2.890 5.710 4.300 4.300l6.290 6.300 6.300-6.300z";
@@ -176,14 +177,24 @@ async function pickFolder(ev) {
   try {
     const r = await fetch("/window/pick?title=" + encodeURIComponent(T.pickTitle), { method: "POST" });
     const { path } = await r.json();
-    const first = S.folders.length === 0;
-    if (path && await send("POST", "/api/folders", { path }) && first && S.devices.length === 0) startPairing();
+    const first = S.folders.length === 0, name = path && path.split(/[\\/]/).filter(Boolean).pop() || path;
+    if (!path || !await send("POST", "/api/folders", { path })) return;
+    // Dans les deux sens : dossier puis téléphone (l'écran « Relier » s'ouvre, sauf « Pas maintenant » choisi pour le
+    // téléphone), ou téléphone puis dossier (depuis « … est relié » : retour à l'accueil, le téléphone le voit déjà).
+    if (first && !S.devices.length && !setupSkipped("pair")) {
+      justShared = name;
+      startPairing();
+    } else {
+      if (view === "paired") go("home");
+      toast(S.devices.length ? T.welcome.sharedPhone(name) : T.welcome.shared(name));
+    }
   } finally {
     b.disabled = false;
   }
 }
 
-function startPairing() {
+function startPairing(ev) {
+  if (ev && ev.type) justShared = ""; // ouvert d'un bouton : pas au sortir du choix d'un dossier
   known = new Set(S.devices.map(d => d.id));
   view = "pair";
   send("POST", "/api/pairing");
@@ -192,6 +203,7 @@ function startPairing() {
 
 function go(v) {
   if (view === "pair" && v !== "pair") send("DELETE", "/api/pairing");
+  if (v !== "pair") justShared = "";
   const moved = view !== v;
   if (picker.close) picker.close();
   closeTVMenu();
@@ -234,7 +246,7 @@ function sharing() {
     el("div", { class: "columns" },
       el("section", { class: "card" },
         titled(T.folders, button(folders.length ? T.addFolder : T.choose, pickFolder, folders.length ? "quiet" : "main")),
-        folders.length ? el("div", {}, ...folders) : el("p", { class: "soft" }, T.foldersHint)),
+        folders.length ? el("div", {}, ...folders, el("p", { class: "small soft keep-on" }, keepOn())) : el("p", { class: "soft" }, T.welcome.folderText)),
       el("section", { class: "card" },
         titled(T.phones, button(T.addPhone, startPairing, phones.length ? "quiet" : "main")),
         phones.length ? el("div", {}, ...phones) : el("p", { class: "soft" }, T.phoneHint))));
@@ -254,11 +266,16 @@ function qr(p) {
   return s;
 }
 
+// keepOn : ce que partager veut dire, dit franchement : les vidéos restent sur ce PC, visibles tant qu'il est allumé, d'où le
+// lancement avec l'ordinateur (réglé tout seul au premier dossier, control.firstAutostart).
+const keepOn = () => S.autostart ? T.welcome.keepOn : T.welcome.keepOnOff;
+
 function pairing() {
   if (!S.pairing) return el("section", { class: "hero" });
   return el("section", { class: "pair" },
     qr(S.pairing),
     el("div", {},
+      justShared ? el("div", { class: "pair-shared" }, el("p", { class: "name" }, "✓ " + T.welcome.shared(justShared)), el("p", { class: "small soft" }, keepOn())) : null,
       el("h2", {}, T.pairTitle),
       el("ol", {}, el("li", {}, T.pair1), el("li", {}, T.pair2), el("li", {}, T.pair3)),
       el("p", { class: "soft small" }, T.pairCode),
@@ -266,12 +283,19 @@ function pairing() {
       button(S.devices.length ? T.cancel : T.later, () => go("home"))));
 }
 
+// paired : le téléphone est relié. Avec un dossier partagé : ses vidéos y sont. Sans dossier (téléphone relié d'abord) :
+// ce qui arrive tout seul, puis l'autre sens proposé une fois : partager un dossier, ou « Pas maintenant ».
 function paired() {
+  const offer = !S.folders.length && !setupSkipped("folders"), tray = S.tray ? "" : " " + T.noTray;
   return el("section", { class: "hero" },
     el("div", { class: "done" }, "✓"),
     el("h2", {}, T.paired(newPhone)),
-    el("p", { class: "soft" }, T.pairedText + (S.tray ? "" : " " + T.noTray)),
-    button(T.finish, () => go("home"), "main big"));
+    el("p", { class: "soft" }, (S.folders.length ? T.pairedText : T.welcome.pairedNoFolder) + tray),
+    offer ? el("div", { class: "pair-next" },
+      el("p", { class: "name" }, T.welcome.askFolder),
+      el("p", { class: "small soft" }, T.welcome.folderText),
+      el("div", { class: "actions" }, button(T.choose, pickFolder, "main big"), button(T.welcome.notNow, () => { skipSetup("folders"); go("home"); }, "quiet")))
+      : button(T.finish, () => go("home"), "main big"));
 }
 
 function settings() {
@@ -401,7 +425,7 @@ function drawTitle() {
 }
 
 // links : sur l'accueil, dans l'en-tête, ce que ce PC partage et le téléphone relié, en deux pastilles qui mènent à la page
-// du partage (ou qui invitent à choisir un dossier, à relier un téléphone). Retirées le 22/12 à midi, remises le soir
+// du partage (ou qui invitent à choisir un dossier, à relier un téléphone, sauf après « Pas maintenant »). Retirées le 22/12 à midi, remises le soir
 // même : Guillaume ne retrouvait plus son téléphone ni ses dossiers partagés sur l'accueil.
 function links() {
   const n = S.folders.reduce((a, f) => a + f.items, 0), bad = S.folders.find(f => !f.available), on = S.devices.filter(d => d.online);
@@ -415,14 +439,14 @@ function links() {
   return [
     S.folders.length ? chip(ICONS.folder, names(S.folders), S.playing.length ? T.playing(S.playing[0]) : bad ? T.errors[bad.code] || T.error : S.pausedShare ? T.paused
       : S.folders.some(f => f.scanning) && !n ? T.scanning : T.videos(n), S.playing.length ? "live" : bad ? "warn" : "", () => go("sharing"))
-      : chip(ICONS.folder, T.folders, T.choose, "", pickFolder),
+      : setupSkipped("folders") ? "" : chip(ICONS.folder, T.folders, T.choose, "", pickFolder),
     S.devices.length ? chip(PHONE_ICON, names(on.length ? on : S.devices), on.length ? T.online : T.seen(ago(Math.max(...S.devices.map(d => d.lastSeen)))), on.length ? "live" : "", () => go("sharing"))
-      : chip(PHONE_ICON, T.addPhone, T.link, "", startPairing),
-  ];
+      : setupSkipped("pair") ? "" : chip(PHONE_ICON, T.addPhone, T.link, "", startPairing),
+  ].filter(Boolean);
 }
 function drawLinks() {
   const box = $("links"), home = view === "home" && !kidNow();
-  const key = home && JSON.stringify([S.lang, S.folders, S.devices, S.playing, S.pausedShare, Math.floor(Date.now() / 60000)]);
+  const key = home && JSON.stringify([S.lang, S.folders, S.devices, H.prefs && H.prefs.dismissed, S.playing, S.pausedShare, Math.floor(Date.now() / 60000)]);
   if (box.key === key) return;
   box.key = key;
   box.replaceChildren(...(home ? links() : []));
