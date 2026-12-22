@@ -21,6 +21,14 @@
 .cast-what .art::after { border-radius: 6px; }
 .cast-what:hover .art::after, .cast-what:focus-visible .art::after { box-shadow: inset 0 0 0 2px var(--amber); }
 .cast-what .blank .icon { width: 20px; height: 20px; }
+/* Une chaîne : son logo entier, au format de ses tuiles (16:10), comme la petite vignette du téléphone. */
+.cast-what .art.logo { width: 68px; aspect-ratio: 16 / 10; }
+
+/* Le logo d'une chaîne (barre du bas, grand lecteur) : entier, sur le fond choisi par suit (channels.js), comme ses tuiles. */
+.art.logo img { inset: 12%; width: 76%; height: 76%; object-fit: contain; border-radius: 0; }
+.art.logo.solid img { inset: 5%; width: 90%; height: 90%; }
+.art.logo.has-logo .blank { visibility: hidden; }
+.art.logo.light { background: linear-gradient(#f4f1ec, #dcd7cf); }
 .cast-text { display: grid; gap: 4px; min-width: 0; }
 .cast-text .name { font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cast-status { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -35,10 +43,10 @@
 .playing:focus { outline: 0; }
 @keyframes lift { from { opacity: 0; transform: translateY(28px); } }
 
-/* Le fond : l'affiche floutée et assombrie, comme sur le téléphone. */
+/* Le fond : l'affiche floutée et assombrie, comme sur le téléphone ; pour une chaîne, une lueur à sa couleur. */
 .playing-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-/* L'affiche réduite à quelques pixels (tv.js, haze), agrandie : flou naturel, sans filtre. */
-.playing-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+/* L'affiche réduite et floutée (tv.js, haze), agrandie en douceur : sans filtre et sans pixels visibles. */
+.playing-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: auto; opacity: 0; transition: opacity .6s; }
 .playing-bg canvas.on { opacity: .55; }
 .playing-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(var(--bg-rgb) / .35), rgb(var(--bg-rgb) / .7) 55%, var(--bg)); }
 
@@ -54,8 +62,9 @@
 .playing-art { border-radius: 16px; box-shadow: 0 30px 80px rgb(0 0 0 / .55); }
 .playing-art::after { border-radius: 16px; }
 .playing-art .blank .icon { width: 56px; height: 56px; }
-.playing-art.logo { aspect-ratio: 16 / 10; background: var(--high); }
-.playing-art.logo img { inset: 14%; width: 72%; height: 72%; object-fit: contain; border-radius: 0; }
+.playing-art.logo { aspect-ratio: 16 / 10; }
+.playing-art.logo img { inset: 16% 14%; width: 72%; height: 68%; }
+.playing-art.logo.solid img { inset: 6%; width: 88%; height: 88%; }
 
 .playing-side { display: grid; gap: 14px; min-width: 0; white-space: normal; } /* la bande « .playing » de style.css ne coupe pas les lignes */
 .playing-status { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; color: var(--soft); }

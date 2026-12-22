@@ -140,7 +140,9 @@ func (m *Manager) watchFrom(ctx context.Context, d *dlna, now *Now) {
 			} else if now.State == Playing {
 				pos = guess
 			}
-			if s.Volume < 0 {
+			if s.NoVolume {
+				s.Volume = -1
+			} else if s.Volume < 0 {
 				s.Volume = now.Volume
 			}
 			if s.Dur > 0 && !now.Live {

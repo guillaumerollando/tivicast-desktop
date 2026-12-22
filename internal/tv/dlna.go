@@ -28,6 +28,7 @@ type dlna struct {
 	mu                     sync.Mutex // une commande à la fois : le serveur d'une télé sature vite
 	asked                  int
 	sinks                  []string
+	want, checks, misses   int // vérification du volume (deafMu)
 }
 
 const ssdp = "239.255.255.250:1900"
@@ -440,11 +441,69 @@ func (d *dlna) seek(ctx context.Context, sec float64) error {
 }
 
 func (d *dlna) volume(ctx context.Context, v int) error {
-	if d.rc == "" {
+	if d.rc == "" || d.deaf() {
 		return errors.New("volume non réglable")
 	}
 	_, err := soap(ctx, d.rc, d.rcType, "SetVolume", 5*time.Second, "InstanceID", "0", "Channel", "Master", "DesiredVolume", strconv.Itoa(v))
-	return err
+	if err != nil {
+		if ctx.Err() == nil {
+			d.setDeaf()
+		}
+		return err
+	}
+	deafMu.Lock()
+	d.want, d.checks = v, 2 // les deux relevés suivants vérifient que la télé a bien pris ce volume
+	deafMu.Unlock()
+	return nil
+}
+
+// Le volume d'une télé ne se montre que si elle le règle vraiment. Certaines (Philips Titan OS) ont RenderingControl,
+// acceptent SetVolume ou répondent à GetVolume, mais ne bougent pas : la jauge ne servirait à rien. Retenu par télé
+// (UDN, sinon adresse de sa description) tant que l'appli tourne : la description est relue à chaque revue des télés.
+var (
+	deafMu sync.Mutex
+	deafTV = map[string]bool{}
+)
+
+func (d *dlna) deafKey() string {
+	if d.udn != "" {
+		return d.udn
+	}
+	return d.location
+}
+
+func (d *dlna) deaf() bool {
+	deafMu.Lock()
+	defer deafMu.Unlock()
+	return deafTV[d.deafKey()]
+}
+
+func (d *dlna) setDeaf() {
+	deafMu.Lock()
+	deafTV[d.deafKey()] = true
+	d.checks = 0
+	deafMu.Unlock()
+}
+
+// heard : ce que GetVolume a donné (n < 0 : pas de réponse lisible, refused : la télé a dit non).
+func (d *dlna) heard(n int, refused bool) {
+	deafMu.Lock()
+	defer deafMu.Unlock()
+	key := d.deafKey()
+	switch {
+	case refused:
+		deafTV[key] = true
+	case n < 0:
+		if d.misses++; d.misses >= 3 || d.checks > 0 {
+			deafTV[key] = true
+		}
+	case d.checks > 0 && (n-d.want > 2 || d.want-n > 2):
+		if d.checks--; d.checks == 0 {
+			deafTV[key] = true
+		}
+	default:
+		d.checks, d.misses = 0, 0
+	}
 }
 
 func (d *dlna) status(ctx context.Context) (Status, error) {
@@ -468,13 +527,26 @@ func (d *dlna) status(ctx context.Context) (Status, error) {
 			s.Pos, s.Dur, s.Track = seconds(tag(x, "RelTime")), seconds(tag(x, "TrackDuration")), tag(x, "TrackURI")
 		}
 	}
-	if d.asked++; d.rc != "" && d.asked%4 == 1 { // le volume change rarement : une demande sur quatre
-		if x, err := soap(ctx, d.rc, d.rcType, "GetVolume", 4*time.Second, "InstanceID", "0", "Channel", "Master"); err == nil {
-			if n, err := strconv.Atoi(tag(x, "CurrentVolume")); err == nil {
-				s.Volume = n
+	deafMu.Lock()
+	check := d.checks > 0
+	deafMu.Unlock()
+	// Le volume change rarement : une demande sur quatre, et juste après un réglage pour vérifier que la télé l'a pris.
+	if d.asked++; d.rc != "" && !d.deaf() && (d.asked%4 == 1 || check) {
+		x, err := soap(ctx, d.rc, d.rcType, "GetVolume", 4*time.Second, "InstanceID", "0", "Channel", "Master")
+		n, bad := -1, err == nil
+		if err == nil {
+			if v, e := strconv.Atoi(strings.TrimSpace(tag(x, "CurrentVolume"))); e == nil && v >= 0 {
+				n, bad = v, false
 			}
 		}
+		if ctx.Err() == nil {
+			d.heard(n, bad || err != nil && refused(err))
+		}
+		if n >= 0 && !d.deaf() {
+			s.Volume = n
+		}
 	}
+	s.NoVolume = d.rc == "" || d.deaf()
 	return s, nil
 }
 

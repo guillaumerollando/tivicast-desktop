@@ -252,14 +252,14 @@ function drawBar() {
 function buildBar(box, c, key) {
   const b = { key, ...controls(c, false), status: el("span", { class: "grow" }), beacon: beacon() };
   b.what = el("button", { class: "cast-what", type: "button", title: T.nowPlaying.open, onclick: openPlaying },
-    el("span", { class: "art" }, el("span", { class: "blank" }, icon(ICONS.movie)), picture(poster(c))),
+    castArt(c, ""),
     el("span", { class: "cast-text" },
       el("span", { class: "name", dir: "auto" }, c.title),
       el("span", { class: "small soft cast-status" }, b.beacon, b.status)));
   b.what.setAttribute("aria-label", `${T.nowPlaying.open} : ${c.title}`);
   box.replaceChildren(b.what,
-    el("div", { class: "cast-play" }, el("div", { class: "cast-tools" }, ...b.buttons), b.line),
-    el("div", { class: "cast-end" }, b.sound, b.stop, tool(T.nowPlaying.open, UP, openPlaying)));
+    el("div", { class: "cast-play" }, el("div", { class: "cast-tools" }, ...b.buttons, b.stop), b.line), // l'arrêt à côté, comme le grand lecteur
+    el("div", { class: "cast-end" }, b.sound, tool(T.nowPlaying.open, UP, openPlaying)));
   return b;
 }
 
@@ -329,13 +329,12 @@ function scene(s, c) {
   s.line = el("p", { class: "playing-status" }, s.beacon, s.status, c.live ? el("span", { class: "playing-live" }, T.live) : "");
   s.body = el("div", { class: "playing-body" });
   s.node.replaceChildren(
-    el("div", { class: "playing-bg" }, haze(src)),
+    el("div", { class: "playing-bg" }, haze(src, c.live)),
     el("div", { class: "playing-top" },
       tool(T.nowPlaying.close, DOWN, closePlaying, "playing-close"),
       el("span", { class: "playing-label" }, T.nowPlaying.title)),
     el("div", { class: "playing-main" },
-      el("div", { class: "art playing-art" + (c.live ? " logo" : "") },
-        el("span", { class: "blank" }, icon(c.live ? CAST : ICONS.movie)), picture(src)),
+      castArt(c, "playing-art"),
       el("div", { class: "playing-side" },
         s.line,
         el("h2", { class: "playing-title", dir: "auto" }, c.title),
@@ -343,31 +342,103 @@ function scene(s, c) {
     el("p", { class: "playing-keys small soft" }, T.nowPlaying.keys));
 }
 
-// haze : le fond de l'écran « En cours », l'affiche floutée et plus vive. Pas de filtre CSS (cher sur toute la fenêtre, et
-// que certaines cartes graphiques rendent tout noir) : l'affiche est réduite une fois à quelques pixels, plus colorée,
-// et ce tout petit dessin agrandi à la taille de la fenêtre donne le flou de lui-même.
-function haze(src) {
-  const c = el("canvas");
+// castArt : l'image de ce qui passe. Une chaîne : son logo entier sur un fond assorti, comme ses tuiles (suit, channels.js)
+// et comme le téléphone (ChannelArt) ; une vidéo : son affiche.
+function castArt(c, cls) {
+  const box = el("span", { class: "art " + cls + (c.live ? " logo" : "") }, el("span", { class: "blank" }, icon(c.live ? CAST : ICONS.movie)));
+  const img = picture(poster(c));
+  if (c.live) img.addEventListener("load", () => {
+    box.classList.add("has-logo");
+    if (typeof suit === "function") suit(box, img);
+    if (box.style.background) box.classList.add("solid"); // logo « en carré » : son fond prolongé, moins de marge
+  });
+  box.append(img);
+  return box;
+}
+
+// haze : le fond de l'écran « En cours ». Pas de filtre CSS (cher sur toute la fenêtre, et que certaines cartes graphiques
+// rendent tout noir) : l'image est réduite à 128 × 72, floutée ici (trois passes de flou large, presque un flou gaussien),
+// puis agrandie à la fenêtre ; sans détail fin, l'agrandissement reste lisse, même pour une petite image. Une chaîne
+// n'a pas d'affiche : son logo agrandi ne donnerait que des taches ; comme sur le téléphone, une lueur, ici à sa couleur.
+const HAZE_W = 128, HAZE_H = 72;
+function haze(src, live) {
+  const c = el("canvas", { width: HAZE_W, height: HAZE_H });
   const img = new Image();
   img.decoding = "async";
   img.onload = () => {
-    const w = 24, h = Math.max(4, Math.min(72, Math.round(w * img.naturalHeight / img.naturalWidth))); // les proportions de l'image
-    const mid = el("canvas", { width: w * 4, height: h * 4 }); // en deux étapes : d'un coup, des pixels isolés ressortiraient
-    mid.getContext("2d").drawImage(img, 0, 0, w * 4, h * 4);
-    c.width = w;
-    c.height = h;
-    const g = c.getContext("2d");
-    g.drawImage(mid, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h), p = d.data;
-    for (let i = 0; i < p.length; i += 4) { // couleurs plus vives (×1,3 autour du gris de même clarté)
-      const y = .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2];
-      for (let k = 0; k < 3; k++) p[i + k] = y + (p[i + k] - y) * 1.3;
+    if (!img.naturalWidth) return;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    if (live) glow(g, logoColor(img));
+    else {
+      const k = 4, mid = el("canvas", { width: HAZE_W * k, height: HAZE_H * k }); // en deux étapes : moins de pixels isolés
+      const r = Math.max(mid.width / img.naturalWidth, mid.height / img.naturalHeight), w = img.naturalWidth * r, h = img.naturalHeight * r;
+      const m = mid.getContext("2d");
+      m.imageSmoothingQuality = "high";
+      m.drawImage(img, (mid.width - w) / 2, (mid.height - h) / 2, w, h);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(mid, 0, 0, HAZE_W, HAZE_H);
+      const d = g.getImageData(0, 0, HAZE_W, HAZE_H), p = d.data;
+      for (let i = 0; i < 3; i++) soften(p, HAZE_W, HAZE_H, 7);
+      for (let i = 0; i < p.length; i += 4) { // couleurs plus vives (×1,3 autour du gris de même clarté)
+        const y = .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2];
+        for (let k = 0; k < 3; k++) p[i + k] = y + (p[i + k] - y) * 1.3;
+        p[i + 3] = 255;
+      }
+      g.putImageData(d, 0, 0);
     }
-    g.putImageData(d, 0, 0);
     c.classList.add("on");
   };
   img.src = src;
   return c;
+}
+
+// soften : un flou en boîte de rayon r, horizontal puis vertical, sur une image RGBA (bords prolongés).
+function soften(p, w, h, r) {
+  const line = new Float32Array(Math.max(w, h) * 3), n = 2 * r + 1;
+  const pass = (count, len, at) => {
+    for (let a = 0; a < count; a++) {
+      for (let b = 0; b < len; b++) { const i = at(a, b); line[b * 3] = p[i]; line[b * 3 + 1] = p[i + 1]; line[b * 3 + 2] = p[i + 2]; }
+      for (let k = 0; k < 3; k++) {
+        let sum = 0;
+        for (let b = -r; b <= r; b++) sum += line[Math.min(len - 1, Math.max(0, b)) * 3 + k];
+        for (let b = 0; b < len; b++) {
+          p[at(a, b) + k] = sum / n;
+          sum += line[Math.min(len - 1, b + r + 1) * 3 + k] - line[Math.max(0, b - r) * 3 + k];
+        }
+      }
+    }
+  };
+  pass(h, w, (y, x) => (y * w + x) * 4);
+  pass(w, h, (x, y) => (y * w + x) * 4);
+}
+
+// logoColor : la couleur vive qui domine dans un logo (les gris, le noir et le blanc ne comptent pas) ; null s'il n'en a pas.
+function logoColor(img) {
+  const n = 32, g = el("canvas", { width: n, height: n }).getContext("2d", { willReadFrequently: true });
+  g.drawImage(img, 0, 0, n, n);
+  const p = g.getImageData(0, 0, n, n).data, bins = new Map();
+  for (let i = 0; i < p.length; i += 4) {
+    const [r, v, b, a] = [p[i], p[i + 1], p[i + 2], p[i + 3]], hi = Math.max(r, v, b), lo = Math.min(r, v, b);
+    if (a < 128 || hi < 50 || (hi - lo) / hi < .35) continue;
+    const key = (r >> 5) * 64 + (v >> 5) * 8 + (b >> 5), x = bins.get(key) || [0, 0, 0, 0];
+    x[0]++; x[1] += r; x[2] += v; x[3] += b;
+    bins.set(key, x);
+  }
+  const top = [...bins.values()].sort((a, b) => b[0] - a[0])[0];
+  return top && top[0] >= 12 ? top.slice(1).map(x => Math.round(x / top[0])) : null;
+}
+
+// glow : la lueur d'une chaîne, à la couleur de son logo (à défaut, le vert sombre du téléphone), dessinée en dégradés.
+function glow(g, rgb) {
+  const [r, v, b] = rgb || [38, 92, 84], c = a => `rgb(${r} ${v} ${b} / ${a})`;
+  let x = g.createRadialGradient(HAZE_W * .22, -HAZE_H * .15, 0, HAZE_W * .22, -HAZE_H * .15, HAZE_W * .95);
+  x.addColorStop(0, c(.95)); x.addColorStop(.55, c(.4)); x.addColorStop(1, c(0));
+  g.fillStyle = x;
+  g.fillRect(0, 0, HAZE_W, HAZE_H);
+  x = g.createRadialGradient(HAZE_W * .9, HAZE_H * 1.1, 0, HAZE_W * .9, HAZE_H * 1.1, HAZE_W * .6);
+  x.addColorStop(0, c(.5)); x.addColorStop(1, c(0));
+  g.fillStyle = x;
+  g.fillRect(0, 0, HAZE_W, HAZE_H);
 }
 
 // body : selon la phase, l'attente, l'échec avec ce qu'on peut faire, ou les commandes.

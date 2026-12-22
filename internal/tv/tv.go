@@ -63,8 +63,10 @@ type Status struct {
 	Pos    float64
 	Dur    float64
 	Volume int
-	Ended  bool
-	Track  string // adresse de la vidéo que la télé dit lire (DLNA), vide si elle ne la donne pas
+	// NoVolume : la télé ne règle pas son volume (pas de RenderingControl, réglage refusé ou sans effet) : pas de jauge.
+	NoVolume bool
+	Ended    bool
+	Track    string // adresse de la vidéo que la télé dit lire (DLNA), vide si elle ne la donne pas
 }
 
 type player interface {
@@ -649,7 +651,9 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 		if s.Dur > 0 && x.Dur <= 0 { // d'un flux continu, la télé ne connaît pas la durée : c'est celle de la liste
 			dur = s.Dur
 		}
-		if s.Volume < 0 { // pas demandé cette fois
+		if s.NoVolume {
+			s.Volume = -1
+		} else if s.Volume < 0 { // pas demandé cette fois
 			s.Volume = now.Volume
 		}
 		m.mu.Lock()
@@ -754,6 +758,11 @@ func (m *Manager) Order(ctx context.Context, what string, value float64) error {
 		v := min(100, max(0, int(value)))
 		err = p.volume(ctx, v)
 		set(func() { now.Volume = v })
+		if err != nil { // la télé ne règle pas son volume : la jauge disparaît
+			m.mu.Lock()
+			now.Volume = -1
+			m.mu.Unlock()
+		}
 	}
 	m.OnChange()
 	return err

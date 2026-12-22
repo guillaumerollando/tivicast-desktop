@@ -26,13 +26,20 @@ type fakeTV struct {
 	pos        int
 	volume     string
 	log        []string
+	udn        string // « uuid:1 » par défaut
+	stuck      bool   // SetVolume répond oui sans rien changer (Philips Titan OS)
+	noVolume   bool   // SetVolume et GetVolume refusés
 }
 
 func (f *fakeTV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if r.Method == http.MethodGet {
-		fmt.Fprint(w, `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device><friendlyName>Salon (127.0.0.1)</friendlyName><UDN>uuid:1</UDN><serviceList>
+		udn := f.udn
+		if udn == "" {
+			udn = "uuid:1"
+		}
+		fmt.Fprint(w, `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device><friendlyName>Salon (127.0.0.1)</friendlyName><UDN>`+udn+`</UDN><serviceList>
 <service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/av</controlURL></service>
 <service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType><controlURL>/rc</controlURL></service>
 <service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><controlURL>/cm</controlURL></service></serviceList></device></root>`)
@@ -44,6 +51,11 @@ func (f *fakeTV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, action, _ := strings.Cut(strings.Trim(r.Header.Get("SOAPACTION"), `"`), "#")
+	if f.noVolume && strings.HasSuffix(action, "Volume") {
+		w.WriteHeader(500)
+		fmt.Fprint(w, "<errorCode>401</errorCode><errorDescription>Invalid Action</errorDescription>")
+		return
+	}
 	out := ""
 	switch action {
 	case "SetAVTransportURI":
@@ -57,7 +69,9 @@ func (f *fakeTV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "Seek":
 		f.pos = int(seconds(tag(string(b), "Target")))
 	case "SetVolume":
-		f.volume = tag(string(b), "DesiredVolume")
+		if !f.stuck {
+			f.volume = tag(string(b), "DesiredVolume")
+		}
 	case "GetTransportInfo":
 		out = "<CurrentTransportState>" + f.state + "</CurrentTransportState>"
 	case "GetPositionInfo":
