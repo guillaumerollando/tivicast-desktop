@@ -62,6 +62,9 @@ jobs:
           - { nom: macOS, os: macos-15, ffmpeg: macos }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      # « true » seulement si le certificat Mac est dans les secrets (le secret lui-même n'est donné qu'à son étape).
+      SIGNATURE_MAC: ${{ secrets.MACOS_CERT_P12 != '' }}
     defaults:
       run:
         shell: bash
@@ -113,8 +116,35 @@ jobs:
           }
           makensis "/DVERSION=$env:VERSION" packaging/windows/installer.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Certificat Developer ID (si présent)
+        # Seulement pour une version (étiquette v*) et si les secrets existent : sinon l'image est faite sans signature.
+        if: runner.os == 'macOS' && github.ref_type == 'tag' && env.SIGNATURE_MAC == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          k="$RUNNER_TEMP/signature.keychain-db"; p="$(openssl rand -hex 16)"
+          security create-keychain -p "$p" "$k"
+          security set-keychain-settings -lut 3600 "$k"
+          security unlock-keychain -p "$p" "$k"
+          printf %s "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$k" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$p" "$k" >/dev/null
+          security list-keychains -d user -s "$k" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          id="$(security find-identity -v -p codesigning "$k" | grep -o '"Developer ID Application:[^"]*"' | head -1 | tr -d '"')"
+          test -n "$id"
+          echo "MACOS_SIGN_IDENTITY=$id" >> "$GITHUB_ENV"
+          if [ -n "$APPLE_API_KEY_P8" ]; then
+            printf %s "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/api.p8"
+            echo "APPLE_API_KEY=$RUNNER_TEMP/api.p8" >> "$GITHUB_ENV"
+          fi
       - name: Image macOS
         if: runner.os == 'macOS'
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: packaging/macos/package.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
@@ -138,5 +168,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
+          # Noms sans numéro de version : la page rollandostudio.com/tivicast/pc pointe vers
+          # releases/latest/download/<nom>, qui ne change jamais d'une version à l'autre.
+          for f in *; do
+            case "$f" in
+              *-windows-x64.exe) mv "$f" Tivicast-windows-x64.exe ;;
+              *-macos-arm64.dmg) mv "$f" Tivicast-macos-arm64.dmg ;;
+              *-x86_64.AppImage) mv "$f" Tivicast-x86_64.AppImage ;;
+              *_amd64.deb) mv "$f" tivicast-desktop_amd64.deb ;;
+              *) echo "fichier inattendu : $f" >&2; exit 1 ;;
+            esac
+          done
+          ls -l
           sha256sum * > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Tivicast pour PC ${GITHUB_REF_NAME#v}" --generate-notes *
