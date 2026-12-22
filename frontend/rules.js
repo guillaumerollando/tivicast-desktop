@@ -1,13 +1,15 @@
 "use strict";
-// Règles de rangement de l'onglet Dossiers (seulement les disques de ce PC). Le programme qui partage les applique en
-// fond (internal/rules) ; ce panneau les montre, les règle, montre un aperçu sur les vrais fichiers avant d'activer, et
-// le journal des derniers rangements avec « Annuler ».
+// Règles de rangement d'un dossier de l'onglet Dossiers (seulement les disques de ce PC) : chaque dossier partagé a les
+// siennes. Le programme qui partage les applique en fond (internal/rules) ; ce panneau les montre, les règle, montre pour
+// chaque règle cochée un aperçu sur les vrais fichiers du dossier avant d'activer, et le journal des derniers rangements
+// de ce dossier avec « Annuler ».
 
-const RULES = { dialog: null, folder: "", draft: null, saved: "", view: null, preview: null, turn: 0, version: -1 };
+const RULES = { dialog: null, folder: "", draft: null, view: null, preview: null, turn: 0, version: -1, samples: {} };
 
-// rulesButton : le bouton de l'onglet Dossiers, collé au titre à côté de « Ajouter un dossier ». folder : celui qui est ouvert.
+// rulesButton : le bouton « Règles de rangement » d'un dossier partagé de ce PC, collé à son nom dans l'onglet Dossiers
+// (les règles sont celles de ce dossier).
 function rulesButton(folder) {
-  return S.folders.length ? button(T.rules.button, () => openRules(folder), "quiet") : "";
+  return S.folders.some(f => f.id === folder) ? button(T.rules.button, () => openRules(folder), "quiet") : "";
 }
 
 async function rulesLoad() {
@@ -18,13 +20,16 @@ async function rulesLoad() {
   return null;
 }
 
+// openRules ouvre le panneau des règles d'un dossier.
 async function openRules(folder) {
   const v = await rulesLoad();
   if (!v) return toast(T.error);
+  if (RULES.dialog) RULES.dialog.close();
   RULES.view = v;
-  const local = v.folders.filter(f => f.local);
-  RULES.folder = (v.folders.find(f => f.id === folder) || local[0] || v.folders[0] || {}).id || "";
+  RULES.folder = folder;
   RULES.draft = null;
+  RULES.preview = null;
+  RULES.samples = {};
   RULES.dialog = el("dialog", { class: "rules", onclose: closeRules });
   document.body.append(RULES.dialog);
   // Le panneau suit l'état du programme (nouveaux rangements, lecture terminée) sans l'interroger en boucle.
@@ -47,6 +52,8 @@ async function rulesRefresh() {
     const v = await rulesLoad();
     if (!v || !RULES.dialog) return;
     RULES.view = v;
+    RULES.samples = {}; // une vidéo vue, un fichier arrivé : les exemples changent
+    RULES.preview = null;
     drawRules(true);
   }, 300);
 }
@@ -54,41 +61,39 @@ async function rulesRefresh() {
 const ruleOf = id => (RULES.view.folders.find(f => f.id === id) || {}).rules || {};
 const ruleSame = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
 
-// drawRules dessine le panneau ; keep : garder ce que l'utilisateur est en train de régler.
+// drawRules dessine le panneau du dossier RULES.folder ; keep : garder ce que l'utilisateur est en train de régler.
 function drawRules(keep) {
   const v = RULES.view, d = RULES.dialog, f = v.folders.find(x => x.id === RULES.folder);
   if (!keep || !RULES.draft) RULES.draft = JSON.parse(JSON.stringify(f ? f.rules : {}));
   const scroll = d.scrollTop;
-  const local = v.folders.filter(x => x.local);
-  const head = el("div", { class: "head" }, el("h2", { class: "section" }, T.rules.button), el("span", { class: "grow" }),
+  const head = el("div", { class: "head" }, el("h2", { class: "section" }, f ? T.rules.titleFor(f.name) : T.rules.button), el("span", { class: "grow" }),
     el("button", { class: "quiet close", type: "button", title: T.rules.close, onclick: () => d.close() }, icon(CLOSE)));
-  const parts = [head, el("p", { class: "soft" }, T.rules.intro)];
+  const parts = [head];
   if (!f) {
     parts.push(el("p", {}, T.rules.noFolder));
     return d.replaceChildren(...parts);
   }
-  if (v.folders.length > 1) parts.push(el("div", { class: "rule-folder" }, el("span", { class: "soft" }, T.rules.folder),
-    picker(T.rules.folder, v.folders.map(x => [x.id, x.name]), RULES.folder, id => { RULES.folder = id; RULES.draft = null; RULES.preview = null; drawRules(); })));
+  parts.push(el("p", { class: "soft" }, T.rules.intro), el("p", { class: "rule-scope small" }, T.rules.onlyThis(f.name)));
   if (!f.local) {
     parts.push(el("p", { class: "rule-note" }, T.rules.notLocal));
   } else {
-    parts.push(ruleSeen(local), ruleRename(), ruleSeries(), ruleDoubles());
+    parts.push(ruleSeen(), ruleRename(), ruleSeries(), ruleDoubles());
     if (!ruleSame(RULES.draft, f.rules)) parts.push(rulePreview(f));
   }
   if (v.waiting) parts.push(el("p", { class: "rule-note" }, T.rules.waiting(v.waiting)));
-  if (Object.values(v.folders).some(x => x.rules.doubles)) parts.push(ruleDoublesBox(v.doubles));
-  parts.push(ruleJournal(v.actions));
+  if (f.rules.doubles) parts.push(ruleDoublesBox(v.doubles));
+  parts.push(ruleJournal(v.actions.filter(a => a.folder === f.id)));
   d.replaceChildren(...parts);
   d.scrollTop = scroll;
 }
 
-// ruleCard : une règle, son interrupteur collé à son titre, puis ce qu'elle fait et ses réglages quand elle est choisie.
+// ruleCard : une règle, sa case collée à son titre, puis ce qu'elle fait et ses réglages quand elle est cochée.
 function ruleCard(title, text, on, toggle, ...options) {
   const sw = el("input", { type: "checkbox", checked: on, onchange: () => { toggle(sw.checked); ruleChanged(); } });
   sw.setAttribute("aria-label", title);
   const active = on && ruleIsSaved(title);
   return el("section", { class: "rule" + (on ? " on" : "") },
-    el("label", { class: "rule-title" }, el("h3", {}, title), sw, active ? el("span", { class: "rule-on small" }, T.rules.active) : ""),
+    el("label", { class: "rule-title" }, sw, el("h3", {}, title), active ? el("span", { class: "rule-on small" }, T.rules.active) : ""),
     el("p", { class: "soft small" }, text), ...(on ? options : []));
 }
 
@@ -104,39 +109,57 @@ function ruleChanged() {
   drawRules(true);
 }
 
-function ruleSeen(local) {
-  const d = RULES.draft, s = d.seen || {};
-  const dir = el("input", { type: "text", id: "rule-dir", value: s.dir || "", spellcheck: false, oninput: () => {
-    d.seen.dir = dir.value;
-    clearTimeout(RULES.typing);
-    RULES.typing = setTimeout(() => { RULES.preview = null; drawRules(true); const n = $("rule-dir"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 600);
-  } });
-  dir.setAttribute("aria-label", T.rules.seenDir);
+// ruleSeen : « Ranger les films vus ». Cocher ouvre la fenêtre de choix de dossier du système : la destination est un vrai
+// dossier, choisi par l'utilisateur, jamais un nom inventé ; puis « Changer ».
+function ruleSeen() {
+  const d = RULES.draft, s = d.seen || {}, saved = ruleOf(RULES.folder).seen;
   const season = el("input", { type: "checkbox", checked: !!s.season, onchange: () => { d.seen.season = season.checked; ruleChanged(); } });
-  return ruleCard(T.rules.seenTitle, T.rules.seenText, !!d.seen, on => { d.seen = on ? { dir: T.rules.seenFolder, ...(ruleOf(RULES.folder).seen || {}) } : undefined; },
-    el("div", { class: "rule-row" },
-      ...(local.length > 1 ? [el("span", { class: "soft" }, T.rules.seenIn), picker(T.rules.seenIn, local.map(x => [x.id, x.name]), s.folder || RULES.folder, id => { d.seen.folder = id === RULES.folder ? "" : id; ruleChanged(); })] : []),
-      el("span", { class: "soft" }, T.rules.seenDir), dir),
-    el("label", { class: "rule-row" }, season, el("span", {}, T.rules.season)));
+  const dest = s.path || "";
+  const pick = button(dest ? T.rules.seenChange : T.rules.seenChoose, rulePickDest, dest ? "quiet" : "main");
+  return ruleCard(T.rules.seenTitle, T.rules.seenText, !!d.seen, on => {
+    d.seen = on ? JSON.parse(JSON.stringify(saved || {})) : undefined;
+    if (on && !d.seen.path) setTimeout(() => { const b = RULES.dialog && RULES.dialog.querySelector(".rule-pick"); if (b) b.click(); });
+  },
+  el("div", { class: "rule-row" }, el("span", { class: "soft" }, T.rules.seenDest),
+    dest ? el("span", { class: "mono rule-dest", title: dest }, dest) : el("span", { class: "soft" }, saved && !saved.path ? T.rules.seenMissing : T.rules.seenNoDest),
+    (pick.classList.add("rule-pick"), pick)),
+  dest ? "" : el("p", { class: "small soft" }, T.rules.seenHint),
+  el("label", { class: "rule-row" }, season, el("span", {}, T.rules.season)),
+  ruleSample("seen"));
 }
 
-// Exemples des formats, comme internal/rules/names.go.
-const RULE_SAMPLES = { spaces: ["Babylon (2022).mkv", "Dark - S01E02 - Mensonges.mkv"], dots: ["Babylon.2022.mkv", "Dark.S01E02.Mensonges.mkv"],
-  snake: ["babylon_2022.mkv", "dark_s01e02_mensonges.mkv"], kebab: ["babylon-2022.mkv", "dark-s01e02-mensonges.mkv"] };
+// rulePickDest : la fenêtre de choix de dossier du système, ouverte sur la destination actuelle ou sur ce dossier.
+async function rulePickDest(ev) {
+  const b = ev.currentTarget, d = RULES.draft;
+  b.disabled = true;
+  try {
+    const root = (S.folders.find(f => f.id === RULES.folder) || {}).path || "";
+    const q = `?title=${encodeURIComponent(T.rules.seenPick)}&dir=${encodeURIComponent((d.seen && d.seen.path) || root)}`;
+    const { path } = await (await fetch("/window/pick-folder" + q, { method: "POST" })).json();
+    if (path && d.seen && RULES.draft === d) {
+      d.seen.path = path;
+      ruleChanged();
+      return;
+    }
+  } catch { /* fenêtre de choix refermée */ }
+  b.disabled = false;
+}
+
+// Un exemple par format dans la liste (comme internal/rules/names.go) ; l'aperçu dessous montre les vrais fichiers.
+const RULE_SAMPLES = { spaces: "Babylon (2022).mkv", dots: "Babylon.2022.mkv", snake: "babylon_2022.mkv", kebab: "babylon-2022.mkv" };
 const RULE_FORMATS = { spaces: "formatSpaces", dots: "formatDots", snake: "formatSnake", kebab: "formatKebab" };
 
 function ruleRename() {
   const d = RULES.draft, fmt = (d.rename || {}).format || "spaces";
-  const options = RULES.view.formats.map(f => [f, `${T.rules[RULE_FORMATS[f]]} — ${RULE_SAMPLES[f][0]}`]);
+  const options = RULES.view.formats.map(f => [f, `${T.rules[RULE_FORMATS[f]]} — ${RULE_SAMPLES[f]}`]);
   return ruleCard(T.rules.renameTitle, T.rules.renameText, !!d.rename, on => { d.rename = on ? { format: (ruleOf(RULES.folder).rename || {}).format || "spaces" } : undefined; },
-    el("div", { class: "rule-row" }, el("span", { class: "soft" }, T.rules.format), picker(T.rules.format, options, fmt, f => { d.rename.format = f; ruleChanged(); }),
-      el("span", { class: "soft small mono" }, RULE_SAMPLES[fmt][1])));
+    el("div", { class: "rule-row" }, el("span", { class: "soft" }, T.rules.format), picker(T.rules.format, options, fmt, f => { d.rename.format = f; ruleChanged(); })),
+    ruleSample("rename"));
 }
 
 function ruleSeries() {
   const d = RULES.draft;
-  return ruleCard(T.rules.seriesTitle, T.rules.seriesText, !!d.series, on => { d.series = on || undefined; },
-    el("p", { class: "small mono soft" }, `Dark/${T.rules.seasonFolder(1)}/…`));
+  return ruleCard(T.rules.seriesTitle, T.rules.seriesText, !!d.series, on => { d.series = on || undefined; }, ruleSample("series"));
 }
 
 function ruleDoubles() {
@@ -144,11 +167,48 @@ function ruleDoubles() {
   return ruleCard(T.rules.doublesTitle, T.rules.doublesText, !!d.doubles, on => { d.doubles = on || undefined; });
 }
 
-// rulePreview : ce que les règles choisies feraient tout de suite, sur de vrais fichiers, avant de les activer.
+// ruleAsk : ce que des règles feraient tout de suite dans ce dossier, calculé par le programme sur les vrais fichiers,
+// sans rien toucher.
+// only : seulement les vidéos que cette règle déplace (avec les autres règles cochées).
+async function ruleAsk(rules, only = "") {
+  try {
+    const r = await fetch("/api/rules/preview", { method: "POST", body: JSON.stringify({ folder: RULES.folder, rules, only }) });
+    if (r.ok) return await r.json();
+    const e = await r.json().catch(() => ({}));
+    return { error: (e.error && e.error.code) || "?" };
+  } catch {
+    return { error: "?" };
+  }
+}
+
+const ruleExample = x => el("div", { class: "rule-example" }, el("span", { class: "mono from" }, x.from), icon(ICONS.next), el("span", { class: "mono to" }, x.to));
+
+// ruleSample : l'aperçu d'une règle cochée, sur 5 vrais fichiers de ce dossier au plus, pour que rien ne surprenne : ce
+// qu'elle ferait avec les autres règles cochées (un épisode renommé et rangé dans sa saison).
+function ruleSample(kind) {
+  const box = el("div", { class: "rule-sample" }, el("p", { class: "small soft" }, "…"));
+  const rules = ruleClean(RULES.draft), key = JSON.stringify([RULES.folder, rules, kind]);
+  // Une destination des vus refusée (hors des dossiers partagés) est dite sous sa règle seulement : les autres montrent
+  // leur aperçu sans elle.
+  const others = { ...rules };
+  delete others.seen;
+  RULES.samples[key] = RULES.samples[key] || ruleAsk(rules, kind).then(p => p.error && kind !== "seen" && rules.seen ? ruleAsk(others, kind) : p);
+  RULES.samples[key].then(p => {
+    if (p.error) return box.replaceChildren(el("p", { class: "small rule-skip" }, T.errors[p.error] || T.error));
+    const ex = p.examples.slice(0, 5);
+    box.replaceChildren(el("p", { class: "small soft" }, T.rules.examples),
+      ...(ex.length ? ex.map(ruleExample) : [el("p", { class: "small soft" }, kind === "seen" ? T.rules.seenNone : T.rules.previewNone)]),
+      p.count ? el("p", { class: "small" }, T.rules.count(p.count)) : "",
+      p.unsure ? el("p", { class: "small soft" }, T.rules.unsure(p.unsure)) : "");
+  });
+  return box;
+}
+
+// rulePreview : « Activer » ou « Enregistrer ». Avec plusieurs règles qui déplacent, ce qu'elles feraient ensemble (un
+// épisode renommé et rangé dans sa saison), sur les vrais fichiers.
 function rulePreview(f) {
-  const box = el("section", { class: "rule-preview" }, el("h3", {}, T.rules.preview));
-  const nothing = !RULES.draft.seen && !RULES.draft.rename && !RULES.draft.series;
-  const save = el("button", { class: "main", type: "button", onclick: async () => {
+  const d = RULES.draft, movers = [d.seen, d.rename, d.series].filter(Boolean).length;
+  const save = el("button", { class: "main", type: "button", disabled: !!(d.seen && !d.seen.path), onclick: async () => {
     save.disabled = true;
     const body = { folder: f.id, rules: ruleClean(RULES.draft) };
     if (await send("POST", "/api/rules", body)) {
@@ -160,34 +220,33 @@ function rulePreview(f) {
     } else save.disabled = false;
   } }, Object.values(f.rules).some(Boolean) ? T.rules.save : T.rules.activate);
   const cancel = button(T.cancel, () => { RULES.draft = null; RULES.preview = null; drawRules(); }, "quiet");
-  if (nothing) return el("section", { class: "rule-preview" }, el("div", { class: "head" }, el("span", { class: "grow" }), cancel, save));
+  const bar = el("div", { class: "head" }, d.seen && !d.seen.path ? el("span", { class: "small soft" }, T.rules.seenNoDest) : "", el("span", { class: "grow" }), cancel, save);
+  if (movers < 2 || d.seen && !d.seen.path) return el("section", { class: "rule-preview" }, bar);
   const list = el("div", { class: "rule-examples" });
   if (RULES.preview) ruleFillPreview(list, RULES.preview);
   else {
     list.append(el("p", { class: "soft small" }, "…"));
     const mine = ++RULES.turn;
-    fetch("/api/rules/preview", { method: "POST", body: JSON.stringify({ folder: f.id, rules: ruleClean(RULES.draft) }) }).then(r => r.ok ? r.json() : null).then(p => {
-      if (mine !== RULES.turn || !p) return;
+    ruleAsk(ruleClean(d)).then(p => {
+      if (mine !== RULES.turn || p.error) return;
       RULES.preview = p;
       ruleFillPreview(list, p);
-    }).catch(() => {});
+    });
   }
-  box.append(list, el("div", { class: "head" }, el("span", { class: "grow" }), cancel, save));
-  return box;
+  return el("section", { class: "rule-preview" }, el("h3", {}, T.rules.preview), list, bar);
 }
 
 function ruleFillPreview(list, p) {
   list.replaceChildren(
-    ...(p.examples.length ? p.examples.map(x => el("div", { class: "rule-example" }, el("span", { class: "mono from" }, x.from), icon(ICONS.next), el("span", { class: "mono to" }, x.to)))
-      : [el("p", { class: "soft small" }, T.rules.previewNone)]),
+    ...(p.examples.length ? p.examples.map(ruleExample) : [el("p", { class: "soft small" }, T.rules.previewNone)]),
     p.count ? el("p", { class: "small" }, T.rules.count(p.count)) : "",
     p.unsure ? el("p", { class: "small soft" }, T.rules.unsure(p.unsure)) : "");
 }
 
-// ruleClean : seulement les règles choisies, comme le programme les attend.
+// ruleClean : seulement les règles cochées, comme le programme les attend. La destination des vus : le dossier choisi.
 function ruleClean(d) {
   const out = {};
-  if (d.seen) out.seen = { dir: d.seen.dir || "", folder: d.seen.folder || "", season: !!d.seen.season };
+  if (d.seen) out.seen = { path: d.seen.path || "", season: !!d.seen.season };
   if (d.rename) out.rename = { format: d.rename.format };
   if (d.series) out.series = true;
   if (d.doubles) out.doubles = true;

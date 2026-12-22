@@ -420,11 +420,11 @@ function browse(all) {
     const last = i === steps.length - 1;
     return [i ? icon(ICONS.next) : "", last ? el("span", { class: "name" }, name) : button(name, () => open(p), "quiet")];
   }));
-  // Au premier niveau, de quoi ajouter un dossier de ce PC à ceux que Tivicast partage, et les règles de rangement (rules.js),
-  // à côté du titre.
-  const top = !at || (only && !at.dir);
-  const out = [titled(path, at && !tops.find(f => f.id === at.folder).remote ? button(T.openFolder, () => send("POST", "/api/reveal", at), "quiet") : "",
-    top ? button(T.addAFolder, pickFolder, "quiet") : "", top && typeof rulesButton === "function" ? rulesButton(at && at.folder) : "")];
+  // À côté du nom d'un dossier partagé de ce PC : l'ouvrir, et ses règles de rangement (rules.js : elles ne valent que pour
+  // lui). « Ajouter un dossier », qui ne dépend d'aucun dossier, est en haut avec « Masquer les vus » (drawTools).
+  const mine = at && !tops.find(f => f.id === at.folder).remote;
+  const out = [titled(path, mine ? button(T.openFolder, () => send("POST", "/api/reveal", at), "quiet") : "",
+    mine && !at.dir && typeof rulesButton === "function" ? rulesButton(at.folder) : "")];
   if (subs.size) out.push(el("div", { class: "grid wide" }, ...[...subs.values()].filter(s => s.files.length).sort((a, b) => at ? c.compare(a.name, b.name) : 0).map(s => {
     const covers = [...new Map(s.files.filter(f => f.meta && f.meta.poster).map(f => [f.meta.poster, f])).values()].slice(0, 3);
     const tile = el("button", { class: "tile wide folder" + (s.files.every(f => f.file.off) ? " off" : ""), type: "button", title: s.name, onclick: () => open(s.place) },
@@ -441,7 +441,8 @@ function folderActions(s, open) {
   const local = !s.remote && !allFolders().find(f => f.id === s.place.folder && f.remote);
   const ids = s.files.map(f => f.file.id), done = ids.length && ids.every(id => (L.hist.get(id) || {}).done);
   const shared = !s.place.dir && S.folders.find(f => f.id === s.place.folder);
-  return [[T.home.open, () => open(s.place)], local ? [T.openFolder, () => send("POST", "/api/reveal", s.place)] : null, "-",
+  return [[T.home.open, () => open(s.place)], local ? [T.openFolder, () => send("POST", "/api/reveal", s.place)] : null,
+    local && shared && typeof openRules === "function" ? [T.rules.button, () => openRules(shared.id)] : null, "-",
     ids.length ? [done ? T.menu.allUnseen : T.menu.allSeen, () => markSeen(ids, !done)] : null,
     shared ? "-" : null,
     shared ? [T.stopSharing, () => ask(T.confirmFolder(shared.name), T.stopSharing, () => send("DELETE", "/api/folders/" + encodeURIComponent(shared.id)))] : null];
@@ -886,6 +887,8 @@ function drawTools() {
     listing && kinds.length > 1 ? pickOne(T.genre, L.genre, [["", T.allGenres], ...kinds], v => { L.genre = v; }) : "",
     listing || view === "folders" && L.others ? pickOne(T.sort, L.sort, sorts, v => { L.sort = v; }) : "",
     listing || view === "folders" ? chip(T.hideSeen, L.hideSeen, () => { L.hideSeen = !L.hideSeen; localStorage.setItem("hideSeen", L.hideSeen ? "1" : ""); }) : "",
+    // « Ajouter un dossier » vaut pour tout l'onglet, pas pour le dossier ouvert : en haut, avec « Masquer les vus ».
+    view === "folders" && S.folders.length ? el("button", { class: "chip", type: "button", onclick: pickFolder }, icon("M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"), T.addAFolder) : "",
     listing && L.list.length > 1 ? el("button", { class: "chip dice", type: "button", onclick: surprise }, icon(ICONS.dice), T.random) : "");
 }
 

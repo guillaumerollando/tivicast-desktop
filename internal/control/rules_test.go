@@ -48,7 +48,14 @@ func TestReglesDeRangement(t *testing.T) {
 	if code, b := send(t, c, "POST", "/api/rules", `{"folder":"`+folder+`","rules":{"seen":{"dir":"../dehors"}}}`); code != 400 {
 		t.Fatal("dossier hors du partage accepté", code, b)
 	}
-	if code, b := send(t, c, "POST", "/api/rules", `{"folder":"`+folder+`","rules":{"seen":{"dir":"Vus"}}}`); code != 204 {
+	// La destination est un dossier choisi avec le sélecteur du système : dans un dossier partagé, jamais ailleurs.
+	if code, b := send(t, c, "POST", "/api/rules", `{"folder":"`+folder+`","rules":{"seen":{"path":`+ruleQuote(dir)+`}}}`); code != 400 || !strings.Contains(b, "regle_hors_dossiers") {
+		t.Fatal("destination hors des dossiers partagés acceptée", code, b)
+	}
+	if err := os.MkdirAll(filepath.Join(films, "Vus"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, b := send(t, c, "POST", "/api/rules", `{"folder":"`+folder+`","rules":{"seen":{"path":`+ruleQuote(filepath.Join(films, "Vus"))+`}}}`); code != 204 {
 		t.Fatal(code, b)
 	}
 	if code, b := send(t, c, "POST", "/api/seen", `{"ids":["`+id+`"],"done":true}`); code != 204 {

@@ -31,9 +31,14 @@ import (
 
 // Erreurs montrées par la fenêtre (errors.<code> dans internal/lang).
 var (
-	ErrRemote  = &apierr.Error{Status: http.StatusConflict, Code: "regle_disque_reseau", Message: "Les règles de rangement ne s'appliquent qu'aux disques de ce PC."}
-	ErrBusy    = &apierr.Error{Status: http.StatusConflict, Code: "fichier_en_lecture", Message: "Une vidéo concernée est en cours de lecture."}
-	ErrUndo    = &apierr.Error{Status: http.StatusConflict, Code: "annulation_impossible", Message: "Ce rangement ne peut plus être annulé."}
+	ErrRemote = &apierr.Error{Status: http.StatusConflict, Code: "regle_disque_reseau", Message: "Les règles de rangement ne s'appliquent qu'aux disques de ce PC."}
+	ErrBusy   = &apierr.Error{Status: http.StatusConflict, Code: "fichier_en_lecture", Message: "Une vidéo concernée est en cours de lecture."}
+	ErrUndo   = &apierr.Error{Status: http.StatusConflict, Code: "annulation_impossible", Message: "Ce rangement ne peut plus être annulé."}
+	// ErrOutside : la destination choisie n'est dans aucun dossier partagé de ce PC (la vidéo sortirait de Tivicast et
+	// perdrait sa reprise et sa coche « vu »).
+	ErrOutside = &apierr.Error{Status: http.StatusBadRequest, Code: "regle_hors_dossiers", Message: "Choisis un dossier qui se trouve dans un de tes dossiers partagés."}
+	// ErrSame : la destination choisie est le dossier lui-même.
+	ErrSame    = &apierr.Error{Status: http.StatusBadRequest, Code: "regle_meme_dossier", Message: "Choisis un autre dossier que celui-ci."}
 	ErrBadRule = apierr.BadRequest
 )
 
@@ -57,9 +62,14 @@ type Rules struct {
 }
 
 // Seen : ranger les vidéos vues dans Dir, un sous-dossier du dossier partagé Folder (vide : le même).
+//
+// La fenêtre envoie Path, le dossier choisi avec le sélecteur du système ; il est gardé sous la forme Folder + Dir (le
+// dossier partagé qui le contient, et le chemin dedans), et rendu en Path par View. Folder + Dir seuls restent acceptés
+// (règles enregistrées avant le sélecteur).
 type Seen struct {
+	Path   string `json:"path,omitempty"`
 	Folder string `json:"folder,omitempty"`
-	Dir    string `json:"dir"`
+	Dir    string `json:"dir,omitempty"`
 	Season bool   `json:"season,omitempty"` // séries : seulement quand toute la saison est vue
 }
 
@@ -189,7 +199,8 @@ func New(env Env) *Service {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		s.env.Log.Warn("règles de rangement non lues", "err", err)
 	}
-	s.data.Version = 1
+	// Version 1 : même forme (règles par dossier partagé, destination des vus en Folder + Dir) ; rien à convertir.
+	s.data.Version = 2
 	if s.data.Folders == nil {
 		s.data.Folders = map[string]Rules{}
 	}
@@ -316,10 +327,27 @@ func (s *Service) check(r *Rules, folder string, local map[string]Folder) error 
 		return ErrBadRule
 	}
 	if r.Seen != nil {
+		c := *r.Seen // jamais la règle gardée elle-même
+		r.Seen = &c
+		if c.Path != "" {
+			to, dir, err := resolve(c.Path, folder, local)
+			if err != nil {
+				return err
+			}
+			r.Seen.Path, r.Seen.Folder, r.Seen.Dir = "", to, dir
+			if to == folder {
+				r.Seen.Folder = ""
+			}
+			return nil
+		}
 		if r.Seen.Folder == "" || r.Seen.Folder == folder {
 			r.Seen.Folder = ""
 		} else if _, ok := local[r.Seen.Folder]; !ok {
 			return ErrBadRule
+		}
+		if r.Seen.Folder != "" && strings.Trim(r.Seen.Dir, "/ ") == "" {
+			r.Seen.Dir = "" // la racine d'un autre dossier partagé
+			return nil
 		}
 		d, ok := cleanDir(r.Seen.Dir)
 		if !ok {
@@ -328,6 +356,63 @@ func (s *Service) check(r *Rules, folder string, local map[string]Folder) error 
 		r.Seen.Dir = d
 	}
 	return nil
+}
+
+// resolve : le dossier partagé de ce PC qui contient le dossier choisi p (le plus profond si l'un est dans l'autre), et le
+// chemin de p dedans. Le dossier choisi existe déjà : son nom est gardé tel quel.
+func resolve(p, folder string, local map[string]Folder) (string, string, error) {
+	if !filepath.IsAbs(p) {
+		return "", "", ErrBadRule
+	}
+	p = filepath.Clean(p)
+	if i, err := os.Stat(p); err != nil || !i.IsDir() {
+		return "", "", apierr.FolderNotFound
+	}
+	best, rel := "", ""
+	for id, f := range local {
+		r, err := filepath.Rel(filepath.Clean(f.Root), p)
+		if err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+			continue
+		}
+		if best == "" || len(f.Root) > len(local[best].Root) || len(f.Root) == len(local[best].Root) && id == folder {
+			best, rel = id, r
+		}
+	}
+	if best == "" {
+		return "", "", ErrOutside
+	}
+	rel = filepath.ToSlash(rel)
+	if rel == "." {
+		if best == folder {
+			return "", "", ErrSame
+		}
+		return best, "", nil
+	}
+	for _, part := range strings.Split(rel, "/") {
+		if part == "" || strings.HasPrefix(part, ".") {
+			return "", "", ErrBadRule // dossier caché : le catalogue ne le lit pas, les vidéos y disparaîtraient
+		}
+	}
+	return best, rel, nil
+}
+
+// withPath : les règles d'un dossier pour la fenêtre, avec le chemin complet de la destination des vus (vide si son
+// dossier partagé n'est plus là).
+func withPath(r Rules, folder string, all map[string]Folder) Rules {
+	if r.Seen == nil {
+		return r
+	}
+	c := *r.Seen
+	to := c.Folder
+	if to == "" {
+		to = folder
+	}
+	c.Path = ""
+	if f, ok := all[to]; ok {
+		c.Path = f.Join(c.Dir)
+	}
+	r.Seen = &c
+	return r
 }
 
 // cleanDir : un sous-dossier écrit par l'utilisateur (« Vus », « Déjà vus/Films »), sans rien qui sorte du dossier.
@@ -386,7 +471,7 @@ func (s *Service) View() View {
 	v := View{Formats: Formats, Actions: []Action{}, Waiting: len(s.waiting)}
 	for _, f := range s.env.Folders() {
 		_, ok := local[f.ID]
-		v.Folders = append(v.Folders, FolderView{ID: f.ID, Name: f.Name, Local: ok && !remote[f.ID], Rules: s.data.Folders[f.ID], Videos: count[f.ID]})
+		v.Folders = append(v.Folders, FolderView{ID: f.ID, Name: f.Name, Local: ok && !remote[f.ID], Rules: withPath(s.data.Folders[f.ID], f.ID, local), Videos: count[f.ID]})
 	}
 	for i := len(s.data.Actions) - 1; i >= 0; i-- {
 		v.Actions = append(v.Actions, s.data.Actions[i])
@@ -416,8 +501,19 @@ type Preview struct {
 	Unsure   int       `json:"unsure"` // non reconnues avec certitude : laissées telles quelles
 }
 
-// Preview montre ce que des règles feraient dans un dossier, sans rien toucher.
+// pending : la destination des vus, tant que l'utilisateur ne l'a pas choisie (aperçu seulement : quelles vidéos
+// partiraient). Aucun nom de dossier ne peut le contenir.
+const pending = "\x00"
+
+// Preview montre ce que des règles feraient dans un dossier, sans rien toucher. Une règle « vus » sans destination montre
+// les vidéos qui partiraient, vers « …/ ».
 func (s *Service) Preview(ctx context.Context, folder string, r Rules) (Preview, error) {
+	return s.PreviewOf(ctx, folder, r, "")
+}
+
+// PreviewOf : comme Preview, mais seulement les vidéos que la règle kind (seen, rename, series) déplace, avec les autres
+// règles cochées (l'aperçu d'une règle sous sa case : un épisode déjà rangé dans « Vus » n'en ressort pas).
+func (s *Service) PreviewOf(ctx context.Context, folder string, r Rules, kind string) (Preview, error) {
 	local, remote := s.local()
 	if remote[folder] {
 		return Preview{}, ErrRemote
@@ -426,19 +522,42 @@ func (s *Service) Preview(ctx context.Context, folder string, r Rules) (Preview,
 	if !ok {
 		return Preview{}, apierr.FolderNotFound
 	}
+	waiting := r.Seen != nil && r.Seen.Path == "" && r.Seen.Folder == "" && strings.Trim(r.Seen.Dir, "/ ") == ""
+	var season bool
+	if waiting {
+		season = r.Seen.Season
+		r.Seen = nil
+	}
 	if err := s.check(&r, folder, local); err != nil {
 		return Preview{}, err
 	}
+	if waiting {
+		r.Seen = &Seen{Dir: pending, Season: season}
+	}
 	p := Preview{Examples: []Example{}}
 	plans, unsure := s.plan(ctx, f, r, local, s.env.Items(), true)
+	if kind != "" {
+		mine := plans[:0:0]
+		for _, pl := range plans {
+			if contains(pl.kinds, kind) {
+				mine = append(mine, pl)
+			}
+		}
+		plans = mine
+		if kind != "rename" {
+			unsure = 0
+		}
+	}
 	p.Count, p.Unsure = len(plans), unsure
 	for _, pl := range plans {
 		if len(p.Examples) == 8 {
 			break
 		}
 		to := pl.to
-		if pl.toFolder != f.ID {
-			to = local[pl.toFolder].Name + "/" + to
+		if rest, ok := strings.CutPrefix(to, pending+"/"); ok {
+			to = "…/" + rest
+		} else if pl.toFolder != f.ID {
+			to = path.Join(local[pl.toFolder].Name, to)
 		}
 		p.Examples = append(p.Examples, Example{From: pl.item.Path, To: to, Rule: pl.rule})
 	}

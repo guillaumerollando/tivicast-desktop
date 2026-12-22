@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/titles"
 )
@@ -637,4 +638,163 @@ func TestCompagnons(t *testing.T) {
 		t.Error(got)
 	}
 	_ = path.Base
+}
+
+// La destination des vus est un dossier choisi avec le sélecteur du système : gardée comme dossier partagé + chemin dedans,
+// rendue en chemin complet. Hors des dossiers partagés, ou le dossier lui-même : refusé.
+func TestDestinationChoisie(t *testing.T) {
+	b := newBench(t, "films", "archives")
+	b.file("films", "Film (1999).mkv", 3000)
+	b.share()
+	id := b.id("films", "Film (1999).mkv")
+	vus := filepath.Join(b.dirs["films"], "Déjà vus")
+	must(t, os.MkdirAll(vus, 0o755))
+	dehors := filepath.Join(b.base, "dehors")
+	must(t, os.MkdirAll(dehors, 0o755))
+	must(t, os.MkdirAll(filepath.Join(b.dirs["films"], ".cache"), 0o755))
+	for p, want := range map[string]error{dehors: ErrOutside, b.dirs["films"]: ErrSame, filepath.Join(vus, "absent"): nil, "Vus": ErrBadRule, filepath.Join(b.dirs["films"], ".cache"): ErrBadRule} {
+		err := b.s.Set("films", Rules{Seen: &Seen{Path: p}})
+		if err == nil || want != nil && !errors.Is(err, want) {
+			t.Error(p, err)
+		}
+	}
+	b.set("films", Rules{Seen: &Seen{Path: vus + string(filepath.Separator)}})
+	b.s.mu.Lock()
+	got := *b.s.data.Folders["films"].Seen
+	b.s.mu.Unlock()
+	if got.Folder != "" || got.Dir != "Déjà vus" || got.Path != "" {
+		t.Errorf("gardé : %+v", got)
+	}
+	if s := b.s.View().Folders[1].Rules.Seen; s == nil || s.Path != vus {
+		t.Errorf("rendu : %+v", s)
+	}
+	b.seen[id] = true
+	b.s.Pass(context.Background())
+	b.at(id, "films", "Déjà vus/Film (1999).mkv")
+	// La racine d'un autre dossier partagé.
+	must(t, b.s.Undo(b.actions()[0].ID))
+	b.set("films", Rules{Seen: &Seen{Path: b.dirs["archives"]}})
+	if s := b.s.View().Folders[1].Rules.Seen; s == nil || s.Path != b.dirs["archives"] {
+		t.Errorf("autre dossier : %+v", s)
+	}
+}
+
+// Les règles sont celles d'un dossier : un autre dossier n'est pas touché, et l'aperçu ne montre que ses fichiers.
+func TestReglesParDossier(t *testing.T) {
+	b := newBench(t, "films", "series")
+	b.file("films", "Breaking.Bad.S01E02.720p.mkv", 3000)
+	b.file("series", "Breaking.Bad.S01E03.720p.mkv", 3000)
+	b.file("series", "The.Office.S02E01.mkv", 3000)
+	b.share()
+	b.set("series", Rules{Series: true})
+	p, err := b.s.Preview(context.Background(), "films", Rules{Series: true})
+	must(t, err)
+	if p.Count != 1 || p.Examples[0].From != "Breaking.Bad.S01E02.720p.mkv" || p.Examples[0].To != "Breaking Bad/Saison 1/Breaking.Bad.S01E02.720p.mkv" {
+		t.Fatalf("aperçu de films : %+v", p)
+	}
+	b.s.Pass(context.Background())
+	if !b.exists("films", "Breaking.Bad.S01E02.720p.mkv") {
+		t.Error("le dossier films a été rangé avec les règles de series")
+	}
+	if !b.exists("series", "Breaking Bad/Saison 1/Breaking.Bad.S01E03.720p.mkv") || !b.exists("series", "The Office/Saison 2/The.Office.S02E01.mkv") {
+		t.Error("series pas rangé")
+	}
+	v := b.s.View()
+	if v.Folders[0].Rules.Series || !v.Folders[1].Rules.Series {
+		t.Errorf("%+v", v.Folders)
+	}
+}
+
+// L'aperçu de « Ranger les films vus » avant d'avoir choisi la destination : les vidéos vues, vers « …/ ».
+func TestApercuSansDestination(t *testing.T) {
+	b := newBench(t)
+	b.file("films", "Babylon (2022).mkv", 3000)
+	b.file("films", "Autre.mkv", 1000)
+	b.share()
+	b.seen[b.id("films", "Babylon (2022).mkv")] = true
+	p, err := b.s.Preview(context.Background(), "films", Rules{Seen: &Seen{}})
+	must(t, err)
+	if p.Count != 1 || p.Examples[0].From != "Babylon (2022).mkv" || p.Examples[0].To != "…/Babylon (2022).mkv" {
+		t.Fatalf("%+v", p)
+	}
+	if b.s.Set("films", Rules{Seen: &Seen{}}) == nil {
+		t.Error("règle sans destination enregistrée")
+	}
+	p, err = b.s.Preview(context.Background(), "films", Rules{Seen: &Seen{Path: b.dirs["films"] + "/Vus"}})
+	if !errors.Is(err, apierr.FolderNotFound) {
+		t.Error("destination absente :", err, p)
+	}
+}
+
+// Un fichier de règles d'avant le sélecteur (version 1, sous-dossier écrit en texte) se relit tel quel : même rangement,
+// destination rendue en chemin complet.
+func TestAncienFichierDeRegles(t *testing.T) {
+	b := newBench(t, "films", "archives")
+	b.file("films", "Film (1999).mkv", 3000)
+	b.file("archives", "Autre (2001).mkv", 3000)
+	b.share()
+	id := b.id("films", "Film (1999).mkv")
+	data := filepath.Join(b.base, "data")
+	must(t, os.WriteFile(filepath.Join(data, "rangement.json"), []byte(`{"version":1,"folders":{"films":{"seen":{"dir":"Vus","season":true}},"archives":{"seen":{"folder":"films","dir":"Vus/Archives"}}},"actions":[]}`), 0o600))
+	s := New(b.env(data))
+	b.s = s
+	v := s.View()
+	if f := v.Folders[1].Rules.Seen; f == nil || f.Path != filepath.Join(b.dirs["films"], "Vus") || !f.Season {
+		t.Errorf("films : %+v", f)
+	}
+	if f := v.Folders[0].Rules.Seen; f == nil || f.Path != filepath.Join(b.dirs["films"], "Vus", "Archives") {
+		t.Errorf("archives : %+v", f)
+	}
+	b.seen[id] = true
+	s.Pass(context.Background())
+	b.at(id, "films", "Vus/Film (1999).mkv")
+}
+
+// L'aperçu d'une seule règle tient compte des autres cochées : un épisode déjà rangé dans « Vus » n'en ressort pas, et
+// le renommage se voit dans l'aperçu des séries.
+func TestApercuDUneRegle(t *testing.T) {
+	b := newBench(t)
+	b.file("films", "Vus/Dark/Saison 1/dark.s01e01.mkv", 3000)
+	b.file("films", "dark.s01e02.mkv", 3000)
+	b.file("films", "Film (1999).mkv", 3000)
+	b.share()
+	b.movies[titles.Parse("dark.s01e02.mkv").Key] = titles.Meta{ID: 70523, Title: "Dark", Series: true}
+	b.eps["0102"] = "Mensonges"
+	r := Rules{Seen: &Seen{Dir: "Vus"}, Series: true, Rename: &Rename{Format: Spaces}}
+	p, err := b.s.PreviewOf(context.Background(), "films", r, "series")
+	must(t, err)
+	if p.Count != 1 || p.Unsure != 0 || p.Examples[0].From != "dark.s01e02.mkv" || p.Examples[0].To != "Dark/Saison 1/Dark - S01E02 - Mensonges.mkv" {
+		t.Fatalf("séries : %+v", p)
+	}
+	p, err = b.s.PreviewOf(context.Background(), "films", Rules{Series: true}, "series")
+	must(t, err)
+	if p.Count != 2 {
+		t.Errorf("sans la règle des vus, l'épisode de « Vus » est rangé : %+v", p)
+	}
+	p, err = b.s.PreviewOf(context.Background(), "films", r, "seen")
+	must(t, err)
+	if p.Count != 0 {
+		t.Errorf("rien de vu : %+v", p)
+	}
+}
+
+// Après « Annuler », la règle active ne retouche plus la vidéo, et son aperçu ne la montre pas ; désactivée puis cochée
+// à nouveau, la règle vaudra aussi pour elle (Set) : l'aperçu la montre.
+func TestApercuApresAnnuler(t *testing.T) {
+	b := newBench(t)
+	b.file("films", "Film (1999).mkv", 3000)
+	b.share()
+	id := b.id("films", "Film (1999).mkv")
+	b.seen[id] = true
+	r := Rules{Seen: &Seen{Dir: "Vus"}}
+	b.set("films", r)
+	b.s.Pass(context.Background())
+	must(t, b.s.Undo(b.actions()[0].ID))
+	if p, _ := b.s.Preview(context.Background(), "films", r); p.Count != 0 {
+		t.Errorf("règle active : %+v", p)
+	}
+	b.set("films", Rules{})
+	if p, _ := b.s.Preview(context.Background(), "films", r); p.Count != 1 {
+		t.Errorf("règle cochée à nouveau : %+v", p)
+	}
 }

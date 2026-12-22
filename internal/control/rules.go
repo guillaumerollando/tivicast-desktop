@@ -81,6 +81,7 @@ func (s *Server) ruleRoutes(mux *http.ServeMux, do func(string, func(*http.Reque
 	type ask struct {
 		Folder string
 		Rules  rules.Rules
+		Only   string // aperçu d'une seule règle (seen, rename, series), avec les autres cochées
 	}
 	read := func(r *http.Request) (ask, error) {
 		var q ask
@@ -94,7 +95,7 @@ func (s *Server) ruleRoutes(mux *http.ServeMux, do func(string, func(*http.Reque
 		var p rules.Preview
 		if err == nil {
 			ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
-			p, err = s.rules.Preview(ctx, q.Folder, q.Rules)
+			p, err = s.rules.PreviewOf(ctx, q.Folder, q.Rules, q.Only)
 			cancel()
 		}
 		if err != nil {

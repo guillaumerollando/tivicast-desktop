@@ -44,8 +44,15 @@ func under(dir, top string) (rest string, ok bool) {
 func (s *Service) plan(ctx context.Context, f Folder, r Rules, local map[string]Folder, items []catalog.Item, preview bool) ([]plan, int) {
 	s.mu.Lock()
 	pinned := map[string]bool{}
+	// Aperçu d'une règle pas encore active (ou d'un autre format) : l'activer vaudra aussi pour les vidéos remises en place
+	// à la main avant (voir Set), l'aperçu les montre donc.
+	old := s.data.Folders[f.ID]
+	fresh := map[string]bool{"seen": preview && old.Seen == nil && r.Seen != nil, "series": preview && !old.Series && r.Series,
+		"rename": preview && r.Rename != nil && (old.Rename == nil || old.Rename.Format != r.Rename.Format)}
 	for k := range s.data.Pinned {
-		pinned[k] = true
+		if i := strings.LastIndexByte(k, '|'); i < 0 || !fresh[k[i+1:]] {
+			pinned[k] = true
+		}
 	}
 	s.mu.Unlock()
 	mine := []catalog.Item{}

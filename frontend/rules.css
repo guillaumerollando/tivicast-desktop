@@ -10,7 +10,7 @@ dialog.rules .mono { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mo
 .rule-row input[type=text] { min-width: 180px; }
 .rule { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--card); }
 .rule.on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 35%, transparent); }
-/* L'interrupteur est collé au titre, jamais au bout de la ligne. */
+/* La case est collée au titre, jamais au bout de la ligne. */
 .rule-title { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .rule-on { color: var(--amber); }
 .rule-note { padding: 10px 14px; border-radius: 12px; background: var(--card); color: var(--soft); }
@@ -29,3 +29,9 @@ dialog.rules .mono { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mo
 .rule-double .titled { min-height: 30px; gap: 2px 10px; }
 /* « Activer » reste visible quand l'aperçu est long. */
 .rule-preview > .head { position: sticky; bottom: -1px; margin: 0 -16px -14px; padding: 10px 16px 14px; border-radius: 0 0 14px 14px; background: #2a2116; }
+/* Le dossier auquel s'appliquent ces règles, dit sous le titre. */
+.rule-scope { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--amber) 12%, transparent); color: var(--text); justify-self: start; }
+/* La destination choisie : le chemin complet, coupé n'importe où s'il est long. */
+.rule-dest { color: var(--text); min-width: 0; }
+/* L'aperçu d'une règle cochée : de vrais fichiers de ce dossier. */
+.rule-sample { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: rgb(0 0 0 / .18); }
