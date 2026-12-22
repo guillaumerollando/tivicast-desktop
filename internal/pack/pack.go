@@ -125,3 +125,22 @@ func (s *Store) save() {
 		s.log.Warn("pack soutien non gardé", "err", err)
 	}
 }
+
+// UnlockedIn lit, sans rien écrire, si le pack est ouvert d'après les fichiers du dossier dir (pour la fenêtre, avant
+// qu'elle ne joigne le programme) : au moins un téléphone encore relié l'a dit.
+func UnlockedIn(dir string, devices []config.Device) bool {
+	b, err := os.ReadFile(filepath.Join(dir, File))
+	if err != nil {
+		return false
+	}
+	var f file
+	if json.Unmarshal(b, &f) != nil {
+		return false
+	}
+	for id, on := range f.Phones {
+		if on && slices.ContainsFunc(devices, func(d config.Device) bool { return d.ID == id }) {
+			return true
+		}
+	}
+	return false
+}

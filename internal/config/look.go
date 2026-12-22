@@ -1,7 +1,10 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"time"
 )
@@ -69,4 +72,13 @@ func (s *Store) LookFromPhone(l Look) (bool, error) {
 		err = nil
 	}
 	return changed, err
+}
+
+// Read lit la configuration sans rien créer ni écrire (fenêtre, au démarrage) ; vide si elle manque ou est illisible.
+func Read(dir string) Data {
+	var d Data
+	if b, err := os.ReadFile(filepath.Join(dir, "config.json")); err == nil {
+		_ = json.Unmarshal(b, &d)
+	}
+	return d
 }

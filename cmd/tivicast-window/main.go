@@ -57,7 +57,7 @@ func main() {
 	})
 	win = app.Window.NewWithOptions(framed(application.WebviewWindowOptions{
 		Title: "Tivicast", Width: 1180, Height: 780, MinWidth: 720, MinHeight: 560, URL: nav.app(""),
-		BackgroundColour:           application.NewRGB(0x0f, 0x11, 0x15),
+		BackgroundColour:           background(dir),
 		DefaultContextMenuDisabled: true,
 	}))
 	settle(win, "Tivicast")

@@ -1,6 +1,8 @@
 package pack
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
@@ -59,5 +61,19 @@ func TestLinked(t *testing.T) {
 	linked = false
 	if s.Unlocked() {
 		t.Fatal("ouvert par un téléphone qui n'est plus relié")
+	}
+}
+
+// La fenêtre lit le pack avant de joindre le programme : seulement un téléphone encore relié, sans rien écrire.
+func TestUnlockedIn(t *testing.T) {
+	dir := t.TempDir()
+	if UnlockedIn(dir, nil) {
+		t.Fatal("ouvert sans fichier")
+	}
+	if err := os.WriteFile(filepath.Join(dir, File), []byte(`{"phones":{"a":true,"b":false}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !UnlockedIn(dir, []config.Device{{ID: "a"}}) || UnlockedIn(dir, []config.Device{{ID: "b"}}) || UnlockedIn(dir, nil) {
+		t.Fatal("pack mal lu")
 	}
 }
