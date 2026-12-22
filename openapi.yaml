@@ -186,10 +186,26 @@ paths:
       summary: Mettre en commun où l'on en est de chaque vidéo
       description: |
         Le téléphone envoie ses relevés ; le PC répond par ceux qui sont plus récents chez lui. Par vidéo, le plus récent
-        gagne. À refaire à la liaison, après une lecture, et à l'événement `history_changed`.
+        gagne. À refaire à la liaison, après une lecture, au changement de profil et à l'événement `history_changed`.
+        Chaque profil a son historique : celui du profil `profile` choisi sur le téléphone (vide : celui de départ), sauf
+        si le PC a fixé un profil à ce téléphone (réglage du PC ; voir `/v1/profiles`). Un profil supprimé : rien n'est
+        repris ni rendu. Ce que le PC rend va dans le profil choisi sur le téléphone au moment de l'envoi.
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/History" } } } }
       responses:
         "200": { description: Relevés plus récents sur le PC., content: { application/json: { schema: { $ref: "#/components/schemas/History" } } } }
+        default: { $ref: "#/components/responses/Erreur" }
+  /v1/profiles:
+    post:
+      summary: Mettre en commun la liste des profils de la famille
+      description: |
+        Seulement si `features` contient `profiles`. Le téléphone donne toute sa liste (supprimés compris, comme il la
+        recopie sur sa télé) et le profil qu'il a choisi ; le PC rend les deux listes réunies, que le téléphone reprend.
+        Par profil : supprimé d'un côté, supprimé partout ; sinon le plus grand `at` gagne. À refaire à la liaison, à
+        chaque changement de la liste ou du profil choisi, et à l'événement `profiles_changed`. Le profil choisi reste
+        propre à chaque appareil : `profile` dit seulement dans quel profil le PC range l'historique de ce téléphone.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Profiles" } } } }
+      responses:
+        "200": { description: La liste réunie., content: { application/json: { schema: { $ref: "#/components/schemas/ProfilesReply" } } } }
         default: { $ref: "#/components/responses/Erreur" }
   /v1/cast:
     get:
@@ -267,7 +283,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources, home] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, sources, home, profiles] }
     PairRequest:
       type: object
       required: [name]
@@ -506,6 +522,31 @@ components:
               at: { type: integer, format: int64, description: Quand, en millisecondes. }
               title: { type: string }
               poster: { type: string }
+        profile: { type: string, description: "Envoi du téléphone : le profil qu'il a choisi ; vide : celui de départ." }
+    Profile:
+      type: object
+      required: [id, name, age, color]
+      properties:
+        id: { type: string, description: "Lettres, chiffres, « - » et « _ », 40 au plus." }
+        name: { type: string, description: 30 caractères au plus. }
+        age: { type: integer, description: "Profil enfant : âge conseillé maximal (6, 10, 12, 16) ; -1 : adulte." }
+        color: { type: integer, format: int64, description: Couleur ARGB. }
+        gone: { type: boolean, description: Supprimé. }
+        unknown: { type: boolean, description: "Profil enfant : montrer aussi ce dont l'âge est inconnu." }
+        at: { type: integer, format: int64, description: "Dernier changement, en millisecondes ; 0 : inconnu." }
+    Profiles:
+      type: object
+      required: [profiles]
+      properties:
+        profiles: { type: array, items: { $ref: "#/components/schemas/Profile" } }
+        current: { type: string, description: "Le profil choisi sur le téléphone ; vide : celui de départ." }
+    ProfilesReply:
+      type: object
+      required: [profiles, profile]
+      properties:
+        profiles: { type: array, items: { $ref: "#/components/schemas/Profile" } }
+        profile: { type: string, description: "Le profil dont le PC échange l'historique avec ce téléphone." }
+        pinned: { type: boolean, description: "Ce profil est fixé à ce téléphone dans les réglages du PC." }
     PlayReply:
       type: object
       required: [url, mime, size, expires, subtitles]
@@ -542,6 +583,7 @@ components:
             - cast_changed       # ce que ce PC passe sur une télé a changé : relire /v1/cast
             - sources_changed    # une source ajoutée, changée ou retirée sur le PC : relire /v1/sources
             - home_changed       # un favori de l'accueil changé sur le PC : relire /v1/home
+            - profiles_changed   # la liste des profils a changé sur le PC : refaire POST /v1/profiles
             - pc_sleeping
             - pc_stopping
         time: { type: integer, format: int64 }

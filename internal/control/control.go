@@ -22,6 +22,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 	"github.com/rollandostudio/tivicast-desktop/internal/lang"
 	"github.com/rollandostudio/tivicast-desktop/internal/photos"
+	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/rules"
 	"github.com/rollandostudio/tivicast-desktop/internal/safefs"
@@ -62,6 +63,7 @@ type Server struct {
 	titles   *titles.Store
 	relay    relay.Relay
 	tv       *tv.Manager
+	ageBook  *profiles.AgeBook // âge conseillé des titres, pour les profils enfants
 	rules    *rules.Service
 	mu       sync.Mutex
 	names    map[string][2]string // titre et affiche des vidéos lancées
@@ -286,6 +288,7 @@ func (s *Server) handler() http.Handler {
 	s.homeRoutes(mux, do)
 	s.sourceRoutes(mux, do)
 	s.ambianceRoutes(mux, do)
+	s.profileRoutes(mux, do)
 	s.ruleRoutes(mux, do)
 	mux.HandleFunc("GET /api/lang/{code}", func(w http.ResponseWriter, r *http.Request) {
 		b := lang.Raw(r.PathValue("code"))
@@ -293,6 +296,7 @@ func (s *Server) handler() http.Handler {
 			apierr.Write(w, apierr.NotFound)
 			return
 		}
+		b = profiles.WithTexts(r.PathValue("code"), b)
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(b)

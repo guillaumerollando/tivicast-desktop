@@ -30,7 +30,8 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/thumbs` | Miniatures : affiche à côté du film, sinon `ffmpeg` déjà installé ou le système ; une à la fois, puis gardées |
 | `internal/channels` | Chaînes de télé reçues des téléphones, une liste par téléphone, et leurs logos (réduits à 256 px : certains pèsent des dizaines de Mo une fois ouverts) |
 | `internal/relay` | Adresse locale (127.0.0.1, clé au hasard) qui donne une chaîne au lecteur : en-têtes, HTTPS, une seule qualité |
-| `internal/history` | Où l'on en est de chaque vidéo, en commun avec les téléphones reliés |
+| `internal/history` | Où l'on en est de chaque vidéo, en commun avec les téléphones reliés ; un historique par profil |
+| `internal/profiles` | Les profils de la famille (comme `Profiles.kt` du téléphone), leur synchro, le profil de chaque téléphone relié, l'âge conseillé des titres |
 | `internal/online` | Films et séries d'abonnement, des disques réseau et des sources libres |
 | `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo ; recherche des appareils, connexion, parcours des dossiers |
 | `internal/sources` | Listes de chaînes, abonnements et dossiers réseau ajoutés sur ce PC (écrans « Listes TV » et « Réseau »), en commun avec les téléphones |
@@ -74,7 +75,20 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 - **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
 
 - **Clés communes de l'historique** : `pc:<identifiant>` pour un fichier de ce PC, `smb:<appareil>/<chemin>` pour un partage,
-  sinon l'adresse. Le relevé le plus récent gagne. Seul le profil principal du téléphone y participe.
+  sinon l'adresse. Le relevé le plus récent gagne. Chaque profil a le sien (`historique.json` pour celui de départ, comme
+  avant les profils ; `historique-<id>.json` pour les autres).
+- **Profils** (`internal/profiles`, `POST /v1/profiles`, champ `profile` de `POST /v1/history`) : la liste est celle du
+  téléphone (`id`, `name`, `age` -1 ou 6/10/12/16, `color` ARGB, `unknown`, `gone`), plus `at` (dernier changement) pour
+  que le plus récent gagne quand le PC et le téléphone changent tous deux un profil ; un supprimé l'est partout. Le
+  téléphone l'échange à la liaison, à chaque changement et à `profiles_changed`, puis la recopie sur sa télé. Le profil
+  choisi reste propre à chaque appareil (`profils.json`, `current`, pour ce PC). L'historique d'un téléphone va dans le
+  profil qu'il dit avoir choisi, ou dans celui fixé dans les réglages du PC (« ce téléphone, c'est Léa ») ; un téléphone
+  d'avant les profils : celui de départ. Le téléphone n'échange l'historique d'un autre profil qu'avec un PC qui a
+  répondu à `/v1/profiles` (un ancien PC le mêlerait au sien). Profil enfant : la fenêtre ne montre que les titres de
+  la maison (dossiers, disques réseau) dont l'âge conseillé TMDB (le plus strict du pays et des États-Unis, demandé
+  seulement s'il y a un profil enfant, `affiches/ages.json`) est connu et pas au-dessus, l'inconnu s'il l'a permis ;
+  ni abonnements, ni films libres, ni chaînes, ni favoris. Les chaînes récemment regardées restent communes à tous les
+  profils adultes du PC.
 - **Télé lancée depuis le PC, pilotée par le téléphone** : `GET /v1/cast` (titre, état, place, volume, nom de la télé ; jamais
   l'adresse de la vidéo) et `POST /v1/cast/{toggle|seek|stop|volume}`. L'événement `cast_changed` ne part que si le téléphone ne
   peut pas le deviner (autre vidéo, état, volume, saut) : entre deux, il fait avancer la place lui-même. Marche aussi en pause du partage.

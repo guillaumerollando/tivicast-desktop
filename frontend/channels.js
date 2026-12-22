@@ -77,6 +77,7 @@ function channelCard(c) {
 
 // seenChannels : les chaînes regardées, la dernière d'abord (les favorites sont dans « Mes favoris », home.js).
 function seenChannels() {
+  if (kidNow()) return ""; // profil enfant : sans chaînes
   const seen = C.all.filter(c => c.seen && !c.fav).sort((a, b) => b.seen - a.seen);
   return seen.length ? shelf("seen", T.channels, seen.slice(0, 20).map(channelCard), () => go("channels"), "channels") : "";
 }
@@ -113,6 +114,14 @@ function fillChannels() {
 }
 
 function renderChannels(force) {
+  if (kidNow()) { // profil enfant : sans chaînes, comme la télé
+    if (force || drawn !== "channels-kid" + S.lang) {
+      drawn = "channels-kid" + S.lang;
+      C.root = null;
+      $("main").replaceChildren(el("div", {}, el("h1", { class: "page-title" }, T.channels), el("p", { class: "soft empty" }, T.profiles.kidSub)));
+    }
+    return;
+  }
   if (force || drawn !== "channels" + S.lang) {
     drawn = "channels" + S.lang;
     for (const c of C.all) c.groups = channelGroups(c);

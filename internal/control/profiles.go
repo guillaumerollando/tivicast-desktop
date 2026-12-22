@@ -1,0 +1,132 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"path/filepath"
+	"time"
+
+	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
+	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
+)
+
+// Les profils de la famille dans la fenêtre : le profil choisi sur ce PC, leur liste dans les réglages, le profil de chaque
+// téléphone relié, et l'âge conseillé des titres pour les profils enfants.
+
+// ProfilesState : ce que la fenêtre montre des profils.
+type ProfilesState struct {
+	List    []profiles.Profile        `json:"list"`    // profils ajoutés ; vide : pas de profils, rien ne change
+	Current string                    `json:"current"` // profil choisi sur ce PC ; vide : celui de départ
+	Ages    string                    `json:"ages"`    // change quand des âges conseillés arrivent
+	Phones  map[string]profiles.Phone `json:"phones"`  // réglage de chaque téléphone relié
+}
+
+func (s *Server) profilesState() ProfilesState {
+	p := s.Engine.Profiles
+	return ProfilesState{List: p.List(), Current: p.Current(), Ages: s.ageBook.Rev(), Phones: p.Phones()}
+}
+
+// fillAges demande à TMDB l'âge des titres reconnus qui n'en ont pas, s'il y a un profil enfant (comme le téléphone).
+func (s *Server) fillAges() {
+	if !s.Engine.Profiles.AnyKid() || s.titles == nil || !s.titles.Enabled() {
+		return
+	}
+	lang := s.lang()
+	list := []profiles.Title{}
+	for _, m := range s.titles.Recognized(lang) {
+		list = append(list, profiles.Title{ID: m.ID, Series: m.Series})
+	}
+	s.ageBook.Fill(context.Background(), list, func(ctx context.Context, t profiles.Title) (string, string, error) {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		return s.titles.Certs(ctx, lang, t.ID, t.Series)
+	})
+}
+
+func profileError(err error) error {
+	switch {
+	case errors.Is(err, profiles.ErrUnknown):
+		return apierr.NotFound
+	case errors.Is(err, profiles.ErrInvalid):
+		return apierr.BadRequest
+	}
+	return err
+}
+
+func (s *Server) profileRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
+	p := s.Engine.Profiles
+	// L'âge conseillé de chaque titre, gardé avec les affiches.
+	s.ageBook = profiles.OpenAges(filepath.Join(s.Engine.Config.Dir(), "affiches", "ages.json"))
+	s.ageBook.OnChange = s.Engine.Touch
+	type form struct {
+		Name    string
+		Age     *int // absent : adulte
+		Unknown bool
+	}
+	read := func(r *http.Request) (form, int, error) {
+		var q form
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return q, 0, apierr.BadRequest
+		}
+		age := -1
+		if q.Age != nil {
+			age = *q.Age
+		}
+		return q, age, nil
+	}
+	// Les âges connus ; en demande d'autres en arrière-plan (la fenêtre relit quand « ages » change dans l'état).
+	mux.HandleFunc("GET /api/profiles/ages", func(w http.ResponseWriter, _ *http.Request) {
+		s.fillAges()
+		answer(w, map[string]any{"ages": s.ageBook.All()})
+	})
+	do("POST /api/profiles", func(r *http.Request) error {
+		q, age, err := read(r)
+		if err != nil {
+			return err
+		}
+		if _, err := p.Add(q.Name, age, q.Unknown); err != nil {
+			return profileError(err)
+		}
+		go s.fillAges()
+		return nil
+	})
+	do("POST /api/profiles/{id}", func(r *http.Request) error {
+		q, age, err := read(r)
+		if err != nil {
+			return err
+		}
+		if err := p.Edit(r.PathValue("id"), q.Name, age, q.Unknown); err != nil {
+			return profileError(err)
+		}
+		go s.fillAges()
+		return nil
+	})
+	do("DELETE /api/profiles/{id}", func(r *http.Request) error { return profileError(p.Remove(r.PathValue("id"))) })
+	// Le profil choisi sur ce PC (vide : celui de départ).
+	do("POST /api/profile", func(r *http.Request) error {
+		var q struct{ ID string }
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		return profileError(p.Switch(q.ID))
+	})
+	// « Ce téléphone, c'est le profil X » ; Pinned faux : comme sur le téléphone.
+	do("POST /api/devices/{id}/profile", func(r *http.Request) error {
+		var q struct {
+			Pinned  bool
+			Profile string
+		}
+		if json.NewDecoder(r.Body).Decode(&q) != nil {
+			return apierr.BadRequest
+		}
+		id := r.PathValue("id")
+		for _, d := range s.Engine.Config.Get().Devices {
+			if d.ID == id {
+				return profileError(p.Pin(id, q.Pinned, q.Profile))
+			}
+		}
+		return apierr.NotFound
+	})
+}

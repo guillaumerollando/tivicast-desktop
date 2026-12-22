@@ -219,6 +219,7 @@ function sharing() {
     el("div", {},
       el("p", { class: "name" }, d.name),
       d.online ? el("p", { class: "small live" }, T.online) : el("p", { class: "small soft" }, T.seen(ago(d.lastSeen)))),
+    phoneProfile(d),
     button(T.remove, () => ask(T.confirmPhone(d.name), T.remove, () => send("DELETE", "/api/devices/" + encodeURIComponent(d.id))), "quiet danger")));
   return el("div", { class: "sharing" },
     el("h1", { class: "page-title" }, T.sharing),
@@ -279,6 +280,7 @@ function settings() {
   const share = async () => toast(await copy(T.shareMessage) ? T.shared : T.error);
   return el("div", { class: "settings" },
     el("h1", { class: "page-title" }, T.settings),
+    profilesCard(),
     el("section", { class: "card" },
       line(T.autostart, T.autostartText, auto, "label"),
       line(T.posters, T.postersText, posters, "label"),
@@ -341,6 +343,7 @@ function render(force) {
   $("title").setAttribute("aria-label", T.title);
   drawFrame(frame.last);
   drawRail();
+  drawProfiles();
   drawLinks();
   drawTVButton();
   drawBar();

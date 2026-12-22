@@ -95,6 +95,7 @@ function moveFavorite(list, i, d) {
 // ---------------------------------------------------------------- Mes favoris
 
 function favoritesRow() {
+  if (kidNow()) return ""; // profil enfant : sans favoris (chaînes, sites, réseau), comme le téléphone
   loadHome();
   const list = favorites();
   if (!list.length) return "";
@@ -361,6 +362,7 @@ async function dismissStart(id) {
 
 // startRow : « À découvrir » : les chaînes gratuites, les vidéos libres, des sites gratuits et légaux, tant qu'on en a peu.
 function startRow() {
+  if (kidNow()) return ""; // profil enfant : pas de chaînes ni de services à découvrir
   loadHome();
   if (!H.prefs) return "";
   const t = T.home, off = new Set(H.prefs.dismissed), cards = [];

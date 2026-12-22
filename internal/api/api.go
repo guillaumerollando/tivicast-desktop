@@ -29,6 +29,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/pack"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
+	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
@@ -59,6 +60,7 @@ type Server struct {
 	Sources   *sources.Store
 	Home      *home.Sync
 	Pack      *pack.Store // le pack soutien de chaque téléphone relié
+	Profiles  *profiles.Store
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -92,6 +94,7 @@ var Routes = []Route{
 	{Method: "GET", Path: "/v1/library", handle: (*Server).libraryHash},
 	{Method: "PUT", Path: "/v1/library", list: true, handle: (*Server).putLibrary},
 	{Method: "POST", Path: "/v1/history", list: true, handle: (*Server).history},
+	{Method: "POST", Path: "/v1/profiles", handle: (*Server).profiles},
 	{Method: "GET", Path: "/v1/cast", paused: true, handle: (*Server).cast}, // la pause coupe le partage, pas la télé du PC
 	{Method: "POST", Path: "/v1/cast/{what}", paused: true, handle: (*Server).castOrder},
 	{Method: "GET", Path: "/v1/sources", paused: true, handle: (*Server).sourceOrders},
@@ -185,7 +188,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources", "home"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "sources", "home", "profiles"}})
 }
 
 type pairReply struct {
@@ -333,20 +336,27 @@ func (s *Server) putLibrary(w http.ResponseWriter, r *http.Request, d config.Dev
 
 type historyList struct {
 	Entries []history.Entry `json:"entries"`
+	// Profile : le profil choisi sur le téléphone (vide, ou téléphone d'avant les profils : celui de départ).
+	Profile string `json:"profile,omitempty"`
 }
 
-// history échange les relevés : le téléphone envoie les siens et reçoit ceux qui sont plus récents ici.
-func (s *Server) history(w http.ResponseWriter, r *http.Request, _ config.Device) error {
+// history échange les relevés : le téléphone envoie les siens et reçoit ceux qui sont plus récents ici. Ceux du profil qui
+// lui correspond (internal/profiles) ; rien pour un profil supprimé.
+func (s *Server) history(w http.ResponseWriter, r *http.Request, d config.Device) error {
 	var q historyList
 	if err := read(r, &q); err != nil {
 		return err
 	}
-	newer, changed := s.History.Merge(q.Entries)
+	profile, ok := s.Profiles.ForPhone(d.ID, q.Profile)
+	if !ok {
+		return reply(w, r, historyList{Entries: []history.Entry{}})
+	}
+	newer, changed := s.History.MergeFor(profile, q.Entries)
 	if changed {
 		s.Catalog.Hub.Publish(events.Event{Type: events.HistoryChanged})
 		s.OnDevices()
 	}
-	return reply(w, r, historyList{newer})
+	return reply(w, r, historyList{Entries: newer})
 }
 
 // Connected dit si un appareil est à l'écoute (appli à l'écran).

@@ -34,6 +34,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
 	"github.com/rollandostudio/tivicast-desktop/internal/pack"
 	"github.com/rollandostudio/tivicast-desktop/internal/pairing"
+	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
@@ -71,6 +72,8 @@ type Engine struct {
 	// Online : films d'abonnement, disques réseau et films libres. History : où l'on en est de chaque vidéo.
 	Online  *online.Store
 	History *history.Store
+	// Profiles : les profils de la famille, en commun avec les téléphones ; chacun son historique.
+	Profiles *profiles.Store
 	// Sources : listes de chaînes, abonnements et disques réseau ajoutés sur ce PC, en commun avec les téléphones.
 	Sources *sources.Store
 	// Home : « Mes favoris » de l'accueil, en commun avec les téléphones.
@@ -120,6 +123,8 @@ func Start(o Options) (*Engine, error) {
 	e.Online.OnChange = e.Touch
 	e.Online.Free = func() bool { return e.Config.Get().FreeFilms }
 	e.History = history.Open(o.Dir)
+	e.Profiles = profiles.Open(o.Dir, o.Log, e.History)
+	e.Profiles.OnChange = e.Touch
 	e.Sources = sources.Open(o.Dir, o.Log)
 	e.Sources.OnChange = e.Touch
 	e.Sources.Channels = func(l []channels.Channel) {
@@ -148,10 +153,11 @@ func Start(o Options) (*Engine, error) {
 
 	e.TV = &tv.Manager{Log: o.Log, Base: e.VideoBase, OnChange: e.tvChanged, OnProgress: func(string, float64, float64, bool) {}}
 	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History,
-		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources, Home: e.Home, Pack: e.Pack}
+		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources, Home: e.Home, Pack: e.Pack, Profiles: e.Profiles}
 	e.Sources.OnOrders = e.API.SourcesChanged
 	e.Sources.Start()
 	e.Home.OnOrders = e.API.HomeChanged
+	e.Profiles.OnList = e.API.ProfilesChanged
 	e.opt, e.cert = o, cert
 	folders := cfg.Get().Folders
 	if len(folders) > 0 || len(cfg.Get().Devices) > 0 {
@@ -432,6 +438,7 @@ func (e *Engine) RemoveDevice(id string) error {
 	e.API.Dismiss(id)
 	e.Channels.Remove(e.Config.Get().Devices)
 	e.Online.Remove(e.Config.Get().Devices)
+	e.Profiles.Forget(id)
 	e.Sources.Devices(e.Config.Get().Devices)
 	e.Home.Devices(e.Config.Get().Devices)
 	e.Pack.Devices(e.Config.Get().Devices)

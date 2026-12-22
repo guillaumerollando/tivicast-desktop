@@ -81,6 +81,7 @@ type State struct {
 	Autostart bool          `json:"autostart"`
 	Tray      bool          `json:"tray"`
 	Settings  bool          `json:"settings"` // réglages demandés par le menu de l'icône
+	Profiles  ProfilesState `json:"profiles"`
 }
 
 // qrCache évite de redessiner le QR code à chaque changement.
@@ -128,6 +129,7 @@ func (s *Server) state() State {
 	st.Online, _ = e.Online.Rev()
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, c.TV.ID, s.tv.Now()
 	st.TVs, st.Searching = s.tv.List()
+	st.Profiles = s.profilesState()
 	if st.Cast != nil { // l'adresse d'un abonnement contient un mot de passe : la fenêtre n'en a pas besoin
 		now := *st.Cast
 		now.Key, now.Poster = online.Hash(now.Key), ""

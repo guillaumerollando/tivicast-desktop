@@ -170,11 +170,12 @@ function build() {
     t.off = t.items.every(i => i.off);
     if (t.type === "show") t.items.sort((a, b) => a.guess.season - b.guess.season || a.guess.episode - b.guess.episode || abc().compare(a.name, b.name));
     else t.items.sort((a, b) => a.off - b.off || b.size - a.size); // la meilleure version d'abord
+    if (!allowed(t)) continue; // profil enfant : seulement ce qui est de son âge (profiles.js)
     (t.type === "movie" ? L.movies : t.type === "show" ? L.shows : L.videos).push(t);
     if (t.type === "movie") same.set(name + "|" + t.year, t);
     for (const it of t.items) L.byItem.set(it.id, t);
   }
-  for (const o of L.titles) {
+  for (const o of kidNow() ? [] : L.titles) { // profil enfant : ni abonnements, ni films libres
     const known = o.guess && L.metas.get(o.guess.key), m = known && known.id && !known.series ? known : null;
     const name = m ? fold(m.title) : o.fold, year = m ? m.year : o.year || 0;
     const twin = o.type === "movie" && same.get(name + "|" + year);
