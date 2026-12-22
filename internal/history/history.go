@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -216,6 +217,11 @@ func (s *Store) put(b *book, e Entry) {
 	if e.Title == "" {
 		e.Title, e.Poster = old.Title, old.Poster
 	}
+	// Un relevé sans image (ou l'image vide « …null » de TMDB) n'efface jamais celle qu'on connaît : un téléphone qui
+	// n'a pas pu la charger envoie la vidéo sans poster.
+	if !GoodPoster(e.Poster) {
+		e.Poster = old.Poster
+	}
 	if old.Web { // relevé de position (télé, lecteur, téléphone) : la page reste ce qu'elle était
 		if e.Series == "" && e.Episode == 0 {
 			e.Series, e.Season, e.Episode = old.Series, old.Season, old.Episode
@@ -249,16 +255,32 @@ func (s *Store) SetAt(list []Entry) {
 	}
 }
 
+// GoodPoster : une adresse d'image utilisable (pas vide, pas l'image vide « …/w1280null » que TMDB donnait parfois).
+func GoodPoster(p string) bool {
+	return len(p) > 7 && len(p) <= maxKey && (strings.HasPrefix(p, "http://") || strings.HasPrefix(p, "https://")) &&
+		!strings.HasSuffix(p, "null")
+}
+
 // Merge échange avec un téléphone sans profils : l'historique du profil de départ.
 func (s *Store) Merge(list []Entry) (newer []Entry, changed bool) { return s.MergeFor(Main, list) }
 
 // MergeFor reçoit les relevés d'un téléphone pour un profil. Rend ceux qu'il ne connaît pas, ou plus anciens chez lui, et
 // dit si quelque chose a changé ici.
 func (s *Store) MergeFor(profile string, list []Entry) (newer []Entry, changed bool) {
+	newer, _, changed = s.Exchange(profile, list)
+	return newer, changed
+}
+
+// Exchange fait comme MergeFor, et rend aussi l'image connue ici de chaque vidéo que le téléphone a sans image (par
+// clé) : une vidéo lue en dernier sur le téléphone n'est pas dans newer, sa carte y resterait sans image. Dans l'autre
+// sens, l'image du téléphone va à une vidéo qui n'en a pas ici, même si son relevé est plus ancien ; la date ne change
+// pas.
+func (s *Store) Exchange(profile string, list []Entry) (newer []Entry, posters map[string]string, changed bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	b := s.book(profile)
 	theirs := map[string]int64{}
+	lacking := map[string]bool{}
 	soon := time.Now().Add(time.Minute).UnixMilli()
 	for _, e := range list {
 		if e.Key == "" || len(e.Key) > maxKey || e.Pos < 0 || e.Dur < 0 {
@@ -272,6 +294,9 @@ func (s *Store) MergeFor(profile string, list []Entry) (newer []Entry, changed b
 			e.Series, e.Season, e.Episode = "", 0, 0
 		}
 		theirs[e.Key] = e.At
+		if !GoodPoster(e.Poster) {
+			lacking[e.Key] = true
+		}
 		old, ok := b.all[e.Key]
 		if e.Removed {
 			e.Started = false // retirée de « Reprendre » sur le téléphone
@@ -283,15 +308,38 @@ func (s *Store) MergeFor(profile string, list []Entry) (newer []Entry, changed b
 		if !ok || e.At > old.At {
 			s.put(b, e)
 			changed = true
+		} else if !GoodPoster(old.Poster) && GoodPoster(e.Poster) {
+			old.Poster = e.Poster
+			s.put(b, old)
+			changed = true
 		}
 	}
 	newer = []Entry{}
+	posters = map[string]string{}
 	for _, e := range b.sorted() {
 		if at, ok := theirs[e.Key]; !ok || e.At > at {
 			newer = append(newer, e)
+		} else if lacking[e.Key] && GoodPoster(e.Poster) {
+			posters[e.Key] = e.Poster
 		}
 	}
-	return newer, changed
+	return newer, posters, changed
+}
+
+// HasPoster dit si cette image est celle d'une vidéo de l'historique du profil : le PC ne va chercher pour un téléphone
+// que les images qu'il montre lui-même.
+func (s *Store) HasPoster(profile, poster string) bool {
+	if !GoodPoster(poster) {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, e := range s.book(profile).all {
+		if e.Poster == poster {
+			return true
+		}
+	}
+	return false
 }
 
 // Flush écrit ce qui attend.

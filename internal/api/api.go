@@ -5,11 +5,13 @@ package api
 import (
 	"compress/gzip"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"runtime"
 	"strconv"
 	"strings"
@@ -96,6 +98,7 @@ var Routes = []Route{
 	{Method: "GET", Path: "/v1/library", handle: (*Server).libraryHash},
 	{Method: "PUT", Path: "/v1/library", list: true, handle: (*Server).putLibrary},
 	{Method: "POST", Path: "/v1/history", list: true, handle: (*Server).history},
+	{Method: "POST", Path: "/v1/poster", handle: (*Server).poster},
 	{Method: "POST", Path: "/v1/profiles", handle: (*Server).profiles},
 	{Method: "POST", Path: "/v1/look", handle: (*Server).look},
 	{Method: "GET", Path: "/v1/cast", paused: true, handle: (*Server).cast}, // la pause coupe le partage, pas la télé du PC
@@ -192,7 +195,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "cast_announce", "sources", "home", "profiles", "look", "open"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "cast_announce", "sources", "home", "profiles", "look", "open", "poster"}})
 }
 
 type pairReply struct {
@@ -345,6 +348,9 @@ type historyList struct {
 	Entries []history.Entry `json:"entries"`
 	// Profile : le profil choisi sur le téléphone (vide, ou téléphone d'avant les profils : celui de départ).
 	Profile string `json:"profile,omitempty"`
+	// Posters (réponse) : l'image connue ici de chaque vidéo envoyée sans image, par clé, même quand son relevé n'est
+	// pas rendu (lue en dernier sur le téléphone). Un téléphone d'avant ce champ l'ignore.
+	Posters map[string]string `json:"posters,omitempty"`
 }
 
 // history échange les relevés : le téléphone envoie les siens et reçoit ceux qui sont plus récents ici. Ceux du profil qui
@@ -358,12 +364,40 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, d config.Device
 	if !ok {
 		return reply(w, r, historyList{Entries: []history.Entry{}})
 	}
-	newer, changed := s.History.MergeFor(profile, q.Entries)
+	newer, posters, changed := s.History.Exchange(profile, q.Entries)
 	if changed {
 		s.Catalog.Hub.Publish(events.Event{Type: events.HistoryChanged})
 		s.OnDevices()
 	}
-	return reply(w, r, historyList{Entries: newer})
+	return reply(w, r, historyList{Entries: newer, Posters: posters})
+}
+
+// poster rend l'image d'une vidéo de l'historique telle que ce PC l'a chargée (JPEG réduit) : un téléphone qui n'arrive
+// pas à la charger lui-même (site qui refuse son navigateur) montre la même que le PC. Seulement une image que
+// l'historique du profil de ce téléphone connaît : le PC ne charge pas n'importe quelle adresse pour un téléphone.
+func (s *Server) poster(w http.ResponseWriter, r *http.Request, d config.Device) error {
+	var q struct {
+		URL     string `json:"url"`
+		Profile string `json:"profile,omitempty"`
+	}
+	if err := read(r, &q); err != nil {
+		return err
+	}
+	profile, ok := s.Profiles.ForPhone(d.ID, q.Profile)
+	if !ok || s.Online == nil || !s.History.HasPoster(profile, q.URL) {
+		return apierr.NotFound
+	}
+	file, err := s.Online.Cover(r.Context(), q.URL)
+	if err != nil {
+		return apierr.NotFound
+	}
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return apierr.NotFound
+	}
+	return reply(w, r, struct {
+		Image string `json:"image"`
+	}{base64.StdEncoding.EncodeToString(b)})
 }
 
 // Connected dit si un appareil est à l'écoute (appli à l'écran).
