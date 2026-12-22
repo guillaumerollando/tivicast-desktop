@@ -22,7 +22,7 @@
 
 /* « C'est ici » : une lueur ambrée qui pulse autour de la tuile « Lien ». */
 .home-tile.glow, .big-action.glow { animation: glow 650ms ease-in-out infinite alternate; }
-@keyframes glow { from { box-shadow: 0 0 6px 1px rgb(255 184 107 / .3); } to { box-shadow: 0 0 22px 6px rgb(255 184 107 / .85); } }
+@keyframes glow { from { box-shadow: 0 0 6px 1px color-mix(in srgb, var(--amber) 30%, transparent); } to { box-shadow: 0 0 22px 6px color-mix(in srgb, var(--amber) 85%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .home-tile.glow, .big-action.glow { animation: none; box-shadow: 0 0 0 3px var(--amber); } }
 
 /* « À découvrir » : les cartes de l'accueil du navigateur, en rangée. */
@@ -50,7 +50,7 @@ dialog .field { display: grid; gap: 6px; }
 .newcomer > .hello, .newcomer > .big-actions { max-width: 1100px; }
 .hello { position: relative; display: grid; justify-items: start; gap: 8px; padding: 28px 30px; border-radius: 24px; overflow: hidden;
   background: radial-gradient(circle at 100% 100%, transparent 18%, rgb(255 255 255 / .05) 18.5%, transparent 19%, transparent 30%, rgb(255 255 255 / .05) 30.5%, transparent 31%, transparent 42%, rgb(255 255 255 / .05) 42.5%, transparent 43%),
-    linear-gradient(135deg, #5b3a12, #23443f); }
+    linear-gradient(135deg, var(--amber-deep), #23443f); }
 .hello .logo { width: 40px; height: 40px; fill: var(--amber); margin-bottom: 4px; }
 .hello .display { font-size: 32px; text-shadow: none; max-width: 22ch; }
 .hello > p { color: rgb(255 255 255 / .8); font-size: 16px; }

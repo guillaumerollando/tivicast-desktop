@@ -80,10 +80,18 @@ type State struct {
 	Posters   bool          `json:"posters"`  // affiches et résumés demandés à TMDB
 	Free      bool          `json:"free"`     // films libres demandés
 	Embed     bool          `json:"embed"`    // sous-titres intégrés aux MP4 pour les télés DLNA
+	Look      lookState     `json:"look"`     // personnalisation (pack soutien)
 	Autostart bool          `json:"autostart"`
 	Tray      bool          `json:"tray"`
 	Settings  bool          `json:"settings"` // réglages demandés par le menu de l'icône
 	Profiles  ProfilesState `json:"profiles"`
+}
+
+// lookState : la couleur et le noir intégral choisis, et si le pack soutien est là pour les appliquer.
+type lookState struct {
+	Pack   bool   `json:"pack"`
+	Accent string `json:"accent"`
+	Oled   bool   `json:"oled"`
 }
 
 // qrCache évite de redessiner le QR code à chaque changement.
@@ -126,7 +134,7 @@ func (s *Server) state() State {
 	v, _ := e.Changed()
 	c := e.Config.Get()
 	st := State{Version: v, App: engine.Version, OS: runtime.GOOS, Name: c.Name, Lang: s.lang(), Chosen: c.Lang, Detected: Lang(""), Folders: []Folder{}, Devices: []Device{},
-		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Titles: s.titles.Seq(), Posters: !c.NoTitles, Free: c.FreeFilms, Embed: !c.NoEmbedSubs, Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
+		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Titles: s.titles.Seq(), Posters: !c.NoTitles, Free: c.FreeFilms, Embed: !c.NoEmbedSubs, Look: lookState{Pack: e.Pack.Unlocked(), Accent: c.Accent, Oled: c.Oled}, Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
 	st.Channels, st.ChanKey = e.Channels.State()
 	st.Online, _ = e.Online.Rev()
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, c.TV.ID, s.tv.Now()
@@ -172,3 +180,6 @@ func (s *Server) state() State {
 	}
 	return st
 }
+
+// accents : les couleurs proposées, celles du téléphone (Look.Accent) ; « amber », l'ambre d'origine.
+var accents = []string{"amber", "coral", "mint", "azure", "lavender", "rose", "flame", "turquoise", "gold"}

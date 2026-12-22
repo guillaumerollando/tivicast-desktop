@@ -6,7 +6,7 @@
   color-scheme: dark;
   --rail: 76px; --head: 76px; --edge: 40px;
   --bg: #0f1115; --card: #1a1d23; --high: #22262d; --line: #3a3e46;
-  --text: #ece7e1; --soft: #bdb6ad; --amber: #ffb86b; --on-amber: #3a2000; --teal: #7dd3c8; --error: #ffb4ab; --star: #ffc94d;
+  --text: #ece7e1; --soft: #bdb6ad; --amber: #ffb86b; --on-amber: #3a2000; --amber-hover: #ffc588; --amber-deep: #5b3a12; --amber-pale: #ffddba; --amber-deep-hover: #6e4717; --amber-ink: #8a4b00; --teal: #7dd3c8; --error: #ffb4ab; --star: #ffc94d;
   font: 15px/1.5 Inter, "Segoe UI", Cantarell, "Ubuntu Sans", Ubuntu, system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -31,7 +31,7 @@ h2 { font: 800 20px/1.3 "Inter Display"; letter-spacing: -.01em; }
 .rail-item { position: relative; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 14px; background: none; color: var(--soft); transition: background .15s, color .15s; }
 .rail-item .icon { width: 24px; height: 24px; }
 .rail-item:hover { background: var(--high); color: var(--text); }
-.rail-item[aria-current=page] { background: rgb(255 184 107 / .16); color: var(--amber); }
+.rail-item[aria-current=page] { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
 .rail-item.end { margin-top: auto; }
 .rail-label { position: absolute; inset-inline-start: calc(100% + 10px); top: 50%; translate: -4px -50%; padding: 6px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s, translate .12s; }
 .rail-item:hover .rail-label, .rail-item:focus-visible .rail-label { opacity: 1; translate: 0 -50%; }
@@ -82,7 +82,7 @@ button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radi
 button:hover { background: #2b2f37; }
 button:disabled { opacity: .5; cursor: default; }
 button.main { background: var(--amber); color: var(--on-amber); }
-button.main:hover { background: #ffc588; }
+button.main:hover { background: var(--amber-hover); }
 button.quiet { background: none; color: var(--soft); padding: 8px 12px; }
 button.quiet:hover { background: var(--card); color: var(--text); }
 button.danger:hover { color: var(--error); }
@@ -166,7 +166,7 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .titled .quiet { padding: 6px 12px; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .chip { padding: 7px 16px; background: rgb(34 38 45 / .9); color: var(--soft); }
-.chip[aria-pressed=true] { background: #5b3a12; color: #ffddba; }
+.chip[aria-pressed=true] { background: var(--amber-deep); color: var(--amber-pale); }
 .empty { text-align: center; padding: 80px 24px; }
 .channels-empty p { max-width: 620px; margin: 0 auto 18px; }
 .library { display: flex; flex-direction: column; gap: 22px; }
@@ -278,7 +278,7 @@ dialog.fix[open] { display: grid; gap: 16px; }
 .options { position: fixed; z-index: 20; display: flex; flex-direction: column; gap: 2px; max-width: 340px; padding: 6px; overflow-y: auto; border-radius: 16px; background: var(--high); border: 1px solid var(--line); box-shadow: 0 16px 40px rgb(0 0 0 / .5); animation: drop .14s ease-out; }
 .options button { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 9px 12px; border-radius: 10px; background: none; font-weight: 400; text-align: start; }
 .options button:hover, .options button:focus { background: var(--line); outline: 0; }
-.options [aria-selected=true] { color: #ffddba; font-weight: 600; }
+.options [aria-selected=true] { color: var(--amber-pale); font-weight: 600; }
 .options .tick { width: 18px; height: 18px; color: var(--amber); visibility: hidden; }
 .options [aria-selected=true] .tick { visibility: visible; }
 /* Le clic droit (menu.js). */
@@ -341,8 +341,8 @@ dialog.surprise { width: 760px; max-width: calc(100vw - 48px); padding: 28px; }
 .tv { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .tv .icon { width: 20px; height: 20px; }
 .tv span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
-button.tv.on { background: #5b3a12; color: #ffddba; }
-button.tv.on:hover { background: #6e4717; }
+button.tv.on { background: var(--amber-deep); color: var(--amber-pale); }
+button.tv.on:hover { background: var(--amber-deep-hover); }
 .share input { width: 38px; height: 22px; border-radius: 11px; }
 .share input::after { inset: 3px auto 3px 3px; width: 16px; }
 .share input:checked { background: var(--teal); }
@@ -350,7 +350,7 @@ button.tv.on:hover { background: #6e4717; }
 .tvs { min-width: 280px; overflow-x: hidden; }
 .tvs button { justify-content: flex-start; gap: 12px; }
 .tvs .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tvs [aria-pressed=true] { color: #ffddba; font-weight: 600; }
+.tvs [aria-pressed=true] { color: var(--amber-pale); font-weight: 600; }
 .tvs [aria-pressed=true] .tick { visibility: visible; }
 .tvs .again { color: var(--amber); font-weight: 600; justify-content: center; }
 .tv-none { padding: 10px 12px; display: grid; gap: 4px; max-width: 300px; }
@@ -413,7 +413,7 @@ input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::
    « Zapper » sous l'écran « En cours ». */
 #snack { position: fixed; left: 50%; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 600; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s; }
 #snack.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-#snack button { color: #8a4b00; }
+#snack button { color: var(--amber-ink); }
 #snack button:hover { background: rgb(0 0 0 / .08); color: #6a3800; }
 .casting #snack { bottom: 104px; }
 .chip .icon { width: 1.1em; height: 1.1em; margin-inline-end: 6px; vertical-align: -.18em; }
@@ -478,7 +478,16 @@ dialog.hidden-dialog { width: min(520px, 92vw); max-width: none; }
 .tv-ip label { padding: 0 12px; }
 .tv-ip > p { padding: 0 12px; margin: 0; max-width: 300px; }
 .tv-ip > button.main, .tv-ip > button.main:focus { margin: 0 12px 6px; justify-content: center; background: var(--amber); color: var(--on-amber); font-weight: 600; }
-.tv-ip > button.main:hover { background: #ffc588; }
+.tv-ip > button.main:hover { background: var(--amber-hover); }
 .tv-ip > button.main:disabled { opacity: .5; }
 .tv-ip input { background: var(--bg); }
 .tv-ip .warn:empty { display: none; }
+
+/* Personnalisation (pack soutien) dans les réglages : les couleurs du téléphone. */
+.look-card { position: relative; display: grid; gap: 12px; }
+.look-card .amb-card-head { display: flex; align-items: center; gap: 12px; }
+.look-card .amb-card-head h3 { margin: 0; flex: 1; }
+.look-card .name { margin: 0; }
+.look-swatches { display: flex; flex-wrap: wrap; gap: 14px; }
+.look-swatch { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; cursor: pointer; }
+.look-swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--text); }

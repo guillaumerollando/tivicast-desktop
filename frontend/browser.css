@@ -31,7 +31,7 @@
 .web-notes:empty { display: none; }
 .web-chip { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 4px 0 16px; border-radius: 99px; background: var(--text); color: var(--bg); font-weight: 600; }
 .web-chip .icon { width: 20px; height: 20px; }
-.web-chip button.quiet { color: #8a4b00; }
+.web-chip button.quiet { color: var(--amber-ink); }
 .web-chip button.quiet:hover { background: rgb(0 0 0 / .08); color: #5c3200; }
 .web-chip.main-chip { padding-inline-end: 16px; background: var(--amber); color: var(--on-amber); }
 .web-note { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 14px; background: #3d3520; color: #ffe6a8; }
@@ -48,7 +48,7 @@
 .web-video { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--high); font-weight: 400; text-align: start; }
 .web-video:hover { background: #2b2f37; box-shadow: inset 0 0 0 2px var(--amber); }
 .web-video > .icon { width: 22px; height: 22px; color: var(--soft); }
-.web-badge { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: rgb(255 184 107 / .16); color: var(--amber); }
+.web-badge { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
 .web-badge .icon { width: 22px; height: 22px; }
 .web-video-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .web-video-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -58,7 +58,7 @@
 /* En bas : « Épisode 13 » à gauche, « 3 vidéos » à droite, comme les boutons du téléphone. */
 .web-foot { flex: none; height: 68px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-top: 1px solid var(--line); }
 .web-fab { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px 0 16px; border-radius: 16px; background: var(--amber); color: var(--on-amber); box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
-.web-fab:hover { background: #ffc588; }
+.web-fab:hover { background: var(--amber-hover); }
 .web-fab.soft-fab { background: var(--high); color: var(--text); }
 .web-fab.soft-fab:hover { background: #2b2f37; }
 .web-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

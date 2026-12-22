@@ -748,5 +748,9 @@
  "help.open": "Ajuda",
  "embed": "Legendas embutidas (TVs DLNA)",
  "embedText": "Adiciona as legendas dentro dos vídeos MP4, para TVs que ignoram legendas separadas.",
- "help.subsBody": "O Tivicast encontra as legendas sozinho pelo nome do vídeo e escolhe seu idioma. Nas TVs com Google Cast, elas aparecem direto. Nas outras, o app as embute nos vídeos MP4 (configuração “Legendas embutidas”). Para outros formatos nessas TVs, use uma versão do vídeo com legendas embutidas."
+ "help.subsBody": "O Tivicast encontra as legendas sozinho pelo nome do vídeo e escolhe seu idioma. Nas TVs com Google Cast, elas aparecem direto. Nas outras, o app as embute nos vídeos MP4 (configuração “Legendas embutidas”). Para outros formatos nessas TVs, use uma versão do vídeo com legendas embutidas.",
+ "style.title": "Personalização",
+ "style.color": "Cor",
+ "style.oled": "Preto absoluto (telas OLED)",
+ "style.oledText": "Fundo todo preto: mais profundo e gasta um pouco menos de bateria."
 }

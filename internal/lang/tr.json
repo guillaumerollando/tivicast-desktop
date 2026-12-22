@@ -745,5 +745,9 @@
  "help.open": "Yardım",
  "embed": "Gömülü altyazılar (DLNA TV'ler)",
  "embedText": "Ayrı altyazıları yok sayan TV'ler için altyazıları MP4 videoların içine ekler.",
- "help.subsBody": "Tivicast, videonun adına göre altyazıları otomatik bulur ve dilinizi seçer. Google Cast TV'lerde doğrudan görünürler. Diğer TV'lerde altyazılar MP4 videoların içine eklenir (“Gömülü altyazılar” ayarı). Bu TV'lerde diğer formatlar için videonun altyazısı gömülü bir sürümünü seçin."
+ "help.subsBody": "Tivicast, videonun adına göre altyazıları otomatik bulur ve dilinizi seçer. Google Cast TV'lerde doğrudan görünürler. Diğer TV'lerde altyazılar MP4 videoların içine eklenir (“Gömülü altyazılar” ayarı). Bu TV'lerde diğer formatlar için videonun altyazısı gömülü bir sürümünü seçin.",
+ "style.title": "Kişiselleştirme",
+ "style.color": "Renk",
+ "style.oled": "Gerçek siyah (OLED ekranlar)",
+ "style.oledText": "Tamamen siyah arka plan: daha derin ve pile biraz daha az yük bindirir."
 }

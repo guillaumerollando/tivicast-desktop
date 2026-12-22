@@ -752,5 +752,9 @@
  "help.open": "Ajutor",
  "embed": "Subtitrări integrate (TV-uri DLNA)",
  "embedText": "Adaugă subtitrările în videoclipurile MP4, pentru televizoarele care ignoră subtitrările separate.",
- "help.subsBody": "Tivicast găsește automat subtitrările după numele videoclipului și alege limba ta. Pe televizoarele Google Cast apar direct. Pe alte televizoare, le integrează în videoclipurile MP4 (setarea „Subtitrări integrate”). Pentru alte formate pe aceste televizoare, alege o versiune a videoclipului cu subtitrări integrate."
+ "help.subsBody": "Tivicast găsește automat subtitrările după numele videoclipului și alege limba ta. Pe televizoarele Google Cast apar direct. Pe alte televizoare, le integrează în videoclipurile MP4 (setarea „Subtitrări integrate”). Pentru alte formate pe aceste televizoare, alege o versiune a videoclipului cu subtitrări integrate.",
+ "style.title": "Personalizare",
+ "style.color": "Culoare",
+ "style.oled": "Negru real (ecrane OLED)",
+ "style.oledText": "Fundal complet negru: mai profund și puțin mai blând cu bateria."
 }

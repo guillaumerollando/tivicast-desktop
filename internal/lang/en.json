@@ -745,5 +745,9 @@
  "help.open": "Help",
  "embed": "Built-in subtitles (DLNA TVs)",
  "embedText": "Adds the subtitles inside MP4 videos, for TVs that ignore separate subtitles.",
- "help.subsBody": "Tivicast finds subtitles automatically from the video name and picks your language. On Google Cast TVs they appear directly. On other TVs, it builds them into MP4 videos (setting “Built-in subtitles”). For other formats on those TVs, choose a version of the video with built-in subtitles."
+ "help.subsBody": "Tivicast finds subtitles automatically from the video name and picks your language. On Google Cast TVs they appear directly. On other TVs, it builds them into MP4 videos (setting “Built-in subtitles”). For other formats on those TVs, choose a version of the video with built-in subtitles.",
+ "style.title": "Personalization",
+ "style.color": "Color",
+ "style.oled": "True black (OLED screens)",
+ "style.oledText": "An all-black background: deeper, and a little easier on the battery."
 }

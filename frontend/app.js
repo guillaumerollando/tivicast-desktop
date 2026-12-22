@@ -287,6 +287,7 @@ function settings() {
   return el("div", { class: "settings" },
     el("h1", { class: "page-title" }, T.settings),
     profilesCard(),
+    lookCard(),
     el("section", { class: "card" },
       line(T.autostart, T.autostartText, auto, "label"),
       line(T.posters, T.postersText, posters, "label"),
@@ -347,6 +348,51 @@ function drawLinks() {
 }
 const toTop = () => $("main").scrollTo({ top: 0, behavior: "smooth" });
 
+// Personnalisation (pack soutien), comme le téléphone (Theme.kt, Look.kt) : la couleur d'accent et le noir intégral.
+// Sans le pack, l'ambre et le fond d'origine, sans rien effacer du choix.
+const LOOK_COLORS = { amber: "#ffb86b", coral: "#ff8f7a", mint: "#7fe0b8", azure: "#7eb8ff", lavender: "#c4a8ff", rose: "#ff8ac6", flame: "#ff6e4a", turquoise: "#3fd6e0", gold: "#ffd23f" };
+function applyLook() {
+  const l = S.look || {}, on = !!l.pack, accent = on && LOOK_COLORS[l.accent] && l.accent !== "amber" ? LOOK_COLORS[l.accent] : "";
+  const key = accent + (on && l.oled ? "+oled" : "");
+  const root = document.documentElement;
+  if (root.dataset.look === key) return;
+  root.dataset.look = key;
+  const set = (k, v) => v ? root.style.setProperty(k, v) : root.style.removeProperty(k);
+  set("--amber", accent);
+  // Le texte posé sur l'accent : l'accent mêlé de noir, comme onPrimary sur le téléphone.
+  set("--on-amber", accent && `color-mix(in srgb, ${accent} 22%, #000)`);
+  // Les teintes tirées de l'ambre (survol, fond d'un bouton choisi, texte clair) suivent la couleur choisie.
+  set("--amber-hover", accent && `color-mix(in srgb, ${accent} 78%, #fff)`);
+  set("--amber-deep", accent && `color-mix(in srgb, ${accent} 32%, #0f1115)`);
+  set("--amber-deep-hover", accent && `color-mix(in srgb, ${accent} 40%, #0f1115)`);
+  set("--amber-pale", accent && `color-mix(in srgb, ${accent} 50%, #fff)`);
+  set("--amber-ink", accent && `color-mix(in srgb, ${accent} 50%, #000)`);
+  const oled = on && l.oled;
+  set("--bg", oled && "#000");
+  set("--card", oled && "#111113");
+  set("--high", oled && "#18181b");
+}
+
+// lookCard : la personnalisation dans les réglages ; sans le pack, grisée avec « Pack soutien » et où le prendre.
+function lookCard() {
+  const l = S.look || {}, st = T.style, chosen = LOOK_COLORS[l.accent] ? l.accent : "amber";
+  const swatch = name => {
+    const b = el("button", { type: "button", class: "look-swatch" + (name === chosen ? " on" : ""), style: `background:${LOOK_COLORS[name]}`,
+      onclick: () => send("POST", "/api/settings", { accent: name }) });
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", name === chosen);
+    b.setAttribute("aria-label", name);
+    return b;
+  };
+  const oled = el("input", { type: "checkbox", checked: !!l.oled, onchange: () => send("POST", "/api/settings", { oled: oled.checked }) });
+  const card = el("section", { class: "card look-card" },
+    el("div", { class: "amb-card-head" }, el("h3", {}, st.title)),
+    el("p", { class: "name" }, st.color),
+    el("div", { class: "look-swatches", role: "radiogroup" }, ...Object.keys(LOOK_COLORS).map(swatch)),
+    el("label", { class: "row" }, el("div", {}, el("p", { class: "name" }, st.oled), el("p", { class: "small soft" }, st.oledText)), oled));
+  return l.pack ? card : ambLock(card);
+}
+
 function render(force) {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
@@ -359,6 +405,7 @@ function render(force) {
   drawTVButton();
   drawHelpButton();
   fillHelp();
+  applyLook();
   drawBar();
   // Partage : son nom ouvre la page du partage, l'interrupteur le coupe ou le remet.
   const share = $("sharing"), name = share.firstElementChild, box = share.lastElementChild;

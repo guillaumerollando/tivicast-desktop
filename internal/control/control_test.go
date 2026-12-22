@@ -182,3 +182,22 @@ func TestMailSansDonneePersonnelle(t *testing.T) {
 		t.Error(m)
 	}
 }
+
+// La couleur et le noir intégral sont réservés au pack soutien, comme sur le téléphone ; sans lui, rien ne change.
+func TestPersonnalisationDuPack(t *testing.T) {
+	s, c, _ := start(t)
+	if code, _ := send(t, c, "POST", "/api/settings", `{"accent":"mint"}`); code != http.StatusForbidden {
+		t.Fatal("accepté sans le pack", code)
+	}
+	s.Engine.Pack.Linked = func(string) bool { return true }
+	s.Engine.Pack.FromPhone("telephone", true)
+	if code, b := send(t, c, "POST", "/api/settings", `{"accent":"mint","oled":true}`); code >= 300 {
+		t.Fatal(code, b)
+	}
+	if code, _ := send(t, c, "POST", "/api/settings", `{"accent":"vert-pomme"}`); code != http.StatusBadRequest {
+		t.Fatal("couleur inconnue acceptée", code)
+	}
+	if l := get(t, c, "").Look; !l.Pack || l.Accent != "mint" || !l.Oled {
+		t.Fatalf("%+v", l)
+	}
+}

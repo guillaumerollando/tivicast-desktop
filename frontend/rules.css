@@ -9,7 +9,7 @@ dialog.rules .mono { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mo
 .rule-folder, .rule-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .rule-row input[type=text] { min-width: 180px; }
 .rule { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--card); }
-.rule.on { box-shadow: inset 0 0 0 1px rgb(255 184 107 / .35); }
+.rule.on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 35%, transparent); }
 /* L'interrupteur est collé au titre, jamais au bout de la ligne. */
 .rule-title { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .rule-on { color: var(--amber); }

@@ -60,6 +60,10 @@ type Data struct {
 	// NoEmbedSubs : ne pas intégrer les sous-titres aux vidéos MP4 envoyées à une télé DLNA (intégrés par défaut, comme le
 	// réglage « Sous-titres intégrés » du téléphone).
 	NoEmbedSubs bool `json:"noEmbedSubs,omitempty"`
+	// Accent et Oled : la couleur de la fenêtre et le noir intégral, réservés au pack soutien comme sur le téléphone
+	// (Look.kt) ; sans le pack, ils restent gardés mais la fenêtre reprend l'ambre d'origine.
+	Accent string `json:"accent,omitempty"`
+	Oled   bool   `json:"oled,omitempty"`
 	// Player : le lecteur vidéo choisi. Vide : Tivicast en trouve un.
 	Player string `json:"player,omitempty"`
 	// TV : la télé choisie dans la fenêtre. Vide : les vidéos se lisent sur ce PC.

@@ -745,5 +745,9 @@
  "help.open": "Hjälp",
  "embed": "Inbäddade undertexter (DLNA-tv)",
  "embedText": "Lägger in undertexterna i MP4-videor, för tv-apparater som ignorerar separata undertexter.",
- "help.subsBody": "Tivicast hittar undertexter automatiskt utifrån videons namn och väljer ditt språk. På Google Cast-tv visas de direkt. På andra tv-apparater bäddas de in i MP4-videor (inställningen ”Inbäddade undertexter”). För andra format på de tv-apparaterna, välj en version av videon med inbäddade undertexter."
+ "help.subsBody": "Tivicast hittar undertexter automatiskt utifrån videons namn och väljer ditt språk. På Google Cast-tv visas de direkt. På andra tv-apparater bäddas de in i MP4-videor (inställningen ”Inbäddade undertexter”). För andra format på de tv-apparaterna, välj en version av videon med inbäddade undertexter.",
+ "style.title": "Anpassning",
+ "style.color": "Färg",
+ "style.oled": "Äkta svart (OLED-skärmar)",
+ "style.oledText": "Helsvart bakgrund: djupare och lite snällare mot batteriet."
 }

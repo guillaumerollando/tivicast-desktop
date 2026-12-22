@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -191,6 +192,8 @@ func (s *Server) handler() http.Handler {
 			Free      *bool
 			Embed     *bool
 			Player    *string
+			Accent    *string
+			Oled      *bool
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
@@ -210,6 +213,25 @@ func (s *Server) handler() http.Handler {
 		}
 		if q.Posters != nil {
 			if err := e.Config.Update(func(c *config.Data) error { c.NoTitles = !*q.Posters; return nil }); err != nil {
+				return err
+			}
+		}
+		if q.Accent != nil || q.Oled != nil {
+			if !e.Pack.Unlocked() { // comme le téléphone : réservé au pack soutien
+				return apierr.PackLocked
+			}
+			if q.Accent != nil && !slices.Contains(accents, *q.Accent) {
+				return apierr.BadRequest
+			}
+			if err := e.Config.Update(func(c *config.Data) error {
+				if q.Accent != nil {
+					c.Accent = *q.Accent
+				}
+				if q.Oled != nil {
+					c.Oled = *q.Oled
+				}
+				return nil
+			}); err != nil {
 				return err
 			}
 		}
