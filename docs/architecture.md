@@ -36,6 +36,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo ; recherche des appareils, connexion, parcours des dossiers |
 | `internal/sources` | Listes de chaînes, abonnements et dossiers réseau ajoutés sur ce PC (écrans « Listes TV » et « Réseau »), en commun avec les téléphones |
 | `internal/home` | « Mes favoris » de l'accueil (ordre, nom, icône, couleur), favoris du navigateur, et leur synchro avec les téléphones |
+| `internal/mp4sub` | Ajoute une piste de sous-titres (tx3g) à un MP4 sans le recopier, comme `Mp4Subtitler.kt` du téléphone |
 | `internal/tv` | Télés DLNA et Google Cast : recherche, lecture, pause, avance, volume ; un seul `Manager`, tenu par `engine`, partagé par la fenêtre et l'API |
 | `internal/titles` | Titre deviné d'après le nom du fichier, puis fiche, affiche et épisodes de TMDB ; gardés sur le disque |
 | `internal/safefs` | Ouvre un fichier du dossier partagé et rien d'autre (`os.Root`) |
@@ -44,7 +45,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/engine` | Assemble tout |
 | `internal/control` | Fenêtre et icône ↔ partage |
 | `internal/client` | Imite l'appli : exemple à suivre pour Android et iPhone |
-| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil ; `library.js` : la collection ; `channels.js` : les chaînes ; `tv.js` : choix de la télé et barre de lecture |
+| `frontend` | Page de la fenêtre, HTML/CSS/JS sans outil ; `library.js` : la collection ; `channels.js` : les chaînes ; `tv.js` : choix de la télé et barre de lecture ; `sources.js` : écran « Réseau » ; `help.js` : l'aide « ? » |
 
 ## Choix à connaître
 - **Rien n'est ouvert sur le réseau avant le premier dossier ou le premier téléphone relié** : c'est à ce moment que Windows pose sa question de pare-feu,
@@ -127,6 +128,38 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   `toPhone` / `toPC`. Ordre, nom, icône, couleur, ajout et retrait de site, retrait de chaîne, de dossier ou
   d'ambiance. Les dossiers favoris viennent du téléphone ; seuls les dossiers partagés s'ouvrent sur le PC (pas les
   serveurs DLNA). Une ambiance ne passe que par son identifiant : son contenu reste sur l'appareil qui l'a créée.
+- **Réseau (NAS)** (`sources.js`, `internal/control/sources.go`) : un clic sur une vidéo d'un dossier la lit sur la télé
+  choisie ou sur ce PC (clic droit : choisir, reprendre, recommencer, marquer vu), avec la clé commune `smb:` de
+  l'historique. L'étoile à côté du titre d'un dossier le met dans « Mes favoris » : gardé dans `Mine` de `internal/home`
+  et envoyé au téléphone en ordre `folder` de `/v1/home` (un téléphone qui ne le connaît pas encore l'ignore) ; il quitte
+  `Mine` dès que la liste du téléphone le contient.
+- **Sous-titres intégrés** (`internal/mp4sub`, réglage `noEmbedSubs`, actif par défaut comme sur le téléphone) : pour une
+  télé DLNA et une vidéo MP4 (fichier de ce PC, d'un partage ou d'Internet), l'index est lu une fois et réécrit avec une
+  piste de texte ; la télé reçoit `/s/<clé>/<nom>.mp4` (`Streams.OpenEmbedded`), fait de morceaux de l'original (lus par
+  blocs de 2 Mo) et de morceaux en mémoire, sans réencodage. Refait à chaque choix ou décalage de sous-titres. Les
+  sous-titres séparés restent annoncés (description, `CaptionInfo.sec`, `<nom>.srt` à côté). MP4 fragmenté, autre
+  format, direct ou Google Cast : la vidéo part telle quelle.
+- **Personnalisation** (réglages `accent`, `oled`) : la couleur et le noir intégral du téléphone (`Look.kt`), réservés au
+  pack soutien ; sans lui, `POST /api/settings` les refuse (`pack_soutien`) et la fenêtre reste en ambre d'origine,
+  sans effacer le choix. Non échangés avec le téléphone : chacun garde le sien.
+- **Fenêtre ↔ partage, routes ajoutées** (`internal/control`, socket local, jamais sur le réseau) :
+  | Route | Rôle |
+  |---|---|
+  | `POST /api/cast/subtitle` `{value}` | Sous-titres de la vidéo sur la télé (-1 : aucun) ; la vidéo repart là où elle en était |
+  | `POST /api/cast/subtitle/file` `{path}` | Ajoute un fichier de sous-titres (chemin absolu), choisi aussitôt |
+  | `POST /api/cast/subtitle/delay` `{value}` ou `{reset}` | Décale de ± secondes (pas de 0,1 s, ± 60 s) ; appuis rapprochés regroupés |
+  | `POST /api/cast/subtitle/done` | Réglage refermé : la lecture reprend s'il l'avait mise en pause |
+  | `GET /api/sources/hosts/{id}/list?path=` | Contenu d'un dossier ; vidéos avec `pos`, `dur`, `done`, `resume` ; `fav`, `favKey` du dossier |
+  | `POST /api/sources/hosts/{id}/watch` `{path, restart, here}` | Lit une vidéo du partage sur la télé choisie ou sur ce PC |
+  | `POST /api/sources/hosts/{id}/seen` `{paths, done}` | Marque vu / pas vu |
+  | `POST /api/sources/hosts/{id}/favorite` `{path, title, on}` | Met un dossier dans « Mes favoris » ou l'en retire |
+  | `POST /api/tv/add` `{address}` | Ajoute une télé par son adresse IP (ports et chemins habituels d'une description DLNA) et la choisit ; `tele_introuvable` sinon |
+  | `POST /api/tv/disconnect` | Arrête ce que ce PC y lisait et ne choisit plus de télé |
+  | `GET /api/help` | Pour l'aide : adresses IPv4 privées de ce PC (`ips`) |
+  | `POST /api/settings` | En plus : `embed` (sous-titres intégrés), `accent` et `oled` (pack soutien) |
+
+  `GET /api/state` donne aussi `embed`, `look` (`pack`, `accent`, `oled`), et dans `cast` le format (`mime`) et la
+  façon d'envoyer (`via` : « DLNA » ou « Google Cast »).
 - **Longues listes** : `content-visibility` sur les vignettes, sans fondu d'image. À remesurer avant d'y toucher.
 
 ## Pas encore fait

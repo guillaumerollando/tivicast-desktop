@@ -473,12 +473,14 @@ components:
               at: { type: integer, format: int64 }
               kind:
                 type: string
-                enum: [order, style, remove, site, channel, hide, unhide, forget, rename]
+                enum: [order, style, remove, site, channel, hide, unhide, forget, rename, folder]
                 description: |
                   order : `keys` ; style : `key`, `style` (vide : celui d'origine) ; remove : `key` (et `url` d'un site) ;
                   site : ajouté ou renommé (`key`, `url`, `name`). Chaînes, par leur adresse `url` : channel (mise en
                   favori : `key`, `name`, `logo`, `headers`, `page`), hide et unhide (masquée, réaffichée), forget
                   (retirée des récentes), rename (chaîne regardée renommée : `name`, vide pour celui d'origine).
+                  folder : dossier d'un partage réseau mis en favori sur le PC (`key` « f:… », `name`, `folder`) ; à
+                  ajouter aux dossiers favoris du téléphone. Un téléphone qui ne connaît pas encore cet ordre l'ignore.
               key: { type: string }
               keys: { type: array, items: { type: string } }
               style: { $ref: "#/components/schemas/FavStyle" }
@@ -487,6 +489,17 @@ components:
               logo: { type: string }
               headers: { type: object, additionalProperties: { type: string } }
               page: { type: string }
+              folder:
+                type: object
+                description: "Ordre `folder` : le dossier, sous la même forme que `home.folders` de `PUT /v1/library`."
+                properties:
+                  key: { type: string, description: "LanStore.Folder.key, sans « f: »." }
+                  kind: { type: string, enum: [SHARE] }
+                  host: { type: string }
+                  port: { type: integer, description: "-1 : port habituel." }
+                  device: { type: string }
+                  ref: { type: string }
+                  title: { type: string }
     SourceOrders:
       type: object
       required: [items]
