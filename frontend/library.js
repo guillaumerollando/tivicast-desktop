@@ -1275,7 +1275,9 @@ function library() {
   L.root = el("div", { class: "library" });
   L.tools = "";
   const status = el("span", { id: "searching", class: "soft small", role: "status" });
-  if (view === "home") return el("div", {}, status, L.root);
+  // Accueil : pas de ligne « Recherche des affiches… » qui apparaît puis disparaît au lancement en décalant la page ;
+  // les rangées se remplissent d'elles-mêmes. La ligne reste dans Rechercher.
+  if (view === "home") return el("div", {}, L.root);
   const filters = el("div", { id: "filters", class: "chips" });
   const find = q => {
     clearTimeout(L.timer);

@@ -213,7 +213,7 @@ function go(v) {
   L.place = null;
   view = v;
   document.body.classList.remove("scrolled");
-  if (moved) $("main").scrollTop = 0; // un autre écran s'ouvre en haut, pas au défilement du précédent
+  if (moved) { $("main").scrollTop = 0; document.body.style.setProperty("--head-fade", "0"); } // un autre écran s'ouvre en haut, pas au défilement du précédent
   render(true);
   if (moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
     $("main").animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
@@ -565,7 +565,11 @@ $("sharing").lastElementChild.addEventListener("change", async e => {
 $("tv").addEventListener("click", tvMenu);
 $("help").addEventListener("click", openHelp);
 // L'en-tête prend un fond dès que la page défile sous lui.
-$("main").addEventListener("scroll", () => document.body.classList.toggle("scrolled", $("main").scrollTop > 8), { passive: true });
+$("main").addEventListener("scroll", () => {
+  const top = $("main").scrollTop;
+  document.body.classList.toggle("scrolled", top > 8);
+  document.body.style.setProperty("--head-fade", Math.min(1, top / 240).toFixed(3)); // fond de l'en-tête sur le film du jour
+}, { passive: true });
 for (const f of [fill, fillChannels]) {
   $("main").addEventListener("scroll", f, { passive: true });
   addEventListener("resize", f);

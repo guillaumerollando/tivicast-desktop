@@ -54,12 +54,14 @@ body[data-view=browser] .rail-label { display: none; }
 
 /* En-tête : le nom, les dossiers partagés et le téléphone relié, puis la télé et le partage. Il flotte sur le film mis en
    avant, et prend un fond quand la page défile dessous. */
-header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 24px; padding: 14px var(--edge); height: var(--head); background: var(--glow) no-repeat, rgb(var(--bg-rgb) / .96); }
+header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 24px; padding: 14px var(--edge); height: var(--head); }
+/* Le fond de l'en-tête est une couche à part, pour pouvoir le faire apparaître peu à peu sur l'accueil. */
+header::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--glow) no-repeat, rgb(var(--bg-rgb) / .96); }
 /* Les en-têtes opaques redessinent le halo à leur place (même origine que #page) : il continue sans couture. */
 /* Un seul en-tête partout, le même dès l'ouverture de la page et pendant le défilement (rien ne bouge au premier cran).
-   Seule exception : posé sur la grande image du film du jour, il reste transparent tant qu'on n'a pas défilé. */
-body[data-view=home]:has(#page .star) header { transition: background .2s; }
-body[data-view=home]:has(#page .star):not(.scrolled) header { background: none; }
+   Seule exception : posé sur la grande image du film du jour, son fond apparaît peu à peu, au rythme du défilement
+   (--head-fade, de 0 en haut à 1 après 240 px), sans saut ni éclair dans un sens comme dans l'autre. */
+body[data-view=home]:has(#page .star) header::before { opacity: var(--head-fade, 0); }
 .buttons { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .link { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 300px; padding: 6px 16px 6px 12px; border-radius: 14px; background: rgb(var(--glass-rgb) / .8); text-align: start; font-weight: 400; }
 .link:hover { background: var(--hover); }
