@@ -2,7 +2,7 @@
    « Lancer sur la télé » toujours visible en bas, et pendant l'ambiance l'aperçu de ce qui passe sur la télé. */
 
 .amb-page { position: relative; }
-.amb-scroll { display: flex; flex-direction: column; gap: 16px; max-width: 1100px; padding-bottom: 24px; }
+.amb-scroll { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 1100px; margin-inline: auto; padding-bottom: 24px; }
 .amb-head { display: grid; gap: 6px; padding: 22px 24px; border-radius: 20px; color: #fff; }
 .amb-head-title { display: flex; align-items: center; gap: 12px; }
 .amb-head-title h1 { font: 800 28px/1.2 "Inter Display"; letter-spacing: -.02em; }
