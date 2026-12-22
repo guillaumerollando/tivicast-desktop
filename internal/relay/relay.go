@@ -26,7 +26,12 @@ const (
 	first       = "/chaine.m3u8"
 	maxPlaylist = 8 << 20
 	kept        = 8 // chaînes ouvertes gardées ; au-delà, la plus ancienne est oubliée
+	tries       = 2 // essais pour un morceau dont le serveur ne répond plus
 )
+
+// stall : au-delà, sans rien recevoir du serveur, la connexion est tenue pour morte. Sans cette limite, un morceau qui
+// n'arrive plus figeait VLC pour de bon (image arrêtée, VLC qui ne se ferme même plus) : il attend sans fin.
+var stall = 8 * time.Second
 
 // Relay écoute seulement sur ce PC, à partir de la première chaîne. Sans la clé tirée au hasard, il ne répond rien.
 type Relay struct {
@@ -97,6 +102,8 @@ func (r *Relay) add(base string, u *url.URL, headers map[string]string, best boo
 	jar, _ := cookiejar.New(nil)
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.ResponseHeaderTimeout = 20 * time.Second
+	// Une connexion HTTP/2 coupée sans prévenir (box, Wi-Fi) resterait utilisée pour toutes les requêtes suivantes.
+	t.HTTP2 = &http.HTTP2Config{SendPingTimeout: 5 * time.Second, PingTimeout: 5 * time.Second}
 	r.open[key] = session{base, u, best, &http.Client{Transport: t, Jar: jar}, headers}
 	if r.order = append(r.order, key); len(r.order) > kept {
 		delete(r.open, r.order[0])
@@ -175,32 +182,21 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-	req, err := http.NewRequestWithContext(q.Context(), q.Method, target, nil)
+	rq := q.Header.Get("Range")
+	res, cancel, body, err := s.fetch(q, target, rq, 0)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-	for _, h := range []string{"User-Agent", "Range", "Accept"} {
-		if v := q.Header.Get(h); v != "" {
-			req.Header.Set(h, v)
+		if q.Context().Err() == nil {
+			w.WriteHeader(http.StatusBadGateway)
 		}
-	}
-	for k, v := range s.headers {
-		req.Header.Set(k, v)
-	}
-	res, err := s.client.Do(req)
-	if err != nil {
-		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
-	defer res.Body.Close()
+	defer cancel()
 	h := w.Header()
 	h.Set("Cache-Control", "no-store")
 	h.Set("Access-Control-Allow-Origin", "*") // le lecteur Google Cast est une page web
 	if t := res.Header.Get("Content-Type"); t != "" {
 		h.Set("Content-Type", t)
 	}
-	body := bufio.NewReader(res.Body)
 	if head, _ := body.Peek(10); res.StatusCode == http.StatusOK && bytes.HasPrefix(bytes.TrimPrefix(head, []byte("\ufeff")), []byte("#EXTM3U")) {
 		b, err := io.ReadAll(io.LimitReader(body, maxPlaylist+1))
 		if err != nil || len(b) > maxPlaylist {
@@ -219,7 +215,112 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		}
 	}
 	w.WriteHeader(res.StatusCode)
-	_, _ = io.Copy(w, body)
+	out := &toPlayer{w: w}
+	sent, err := io.Copy(out, body)
+	from, to, ok := span(rq)
+	partial := res.StatusCode == http.StatusPartialContent || res.StatusCode == http.StatusOK && rq == ""
+	for try := 1; err != nil && !out.gone && q.Context().Err() == nil && try < tries; try++ {
+		if !ok || !partial || q.Method != http.MethodGet || res.ContentLength < 0 || sent >= res.ContentLength {
+			break
+		}
+		// Le serveur s'est tu au milieu d'un morceau : la suite est redemandée sur une nouvelle connexion.
+		next, stop, more, e := s.fetch(q, target, "bytes="+strconv.FormatInt(from+sent, 10)+"-"+to, try)
+		if e != nil {
+			continue
+		}
+		if next.StatusCode != http.StatusPartialContent || !strings.HasPrefix(next.Header.Get("Content-Range"), "bytes "+strconv.FormatInt(from+sent, 10)+"-") {
+			stop()
+			break
+		}
+		var n int64
+		n, err = io.Copy(out, more)
+		sent += n
+		stop()
+	}
+	if err != nil && !out.gone && q.Context().Err() == nil {
+		// Le morceau est incomplet : la connexion avec le lecteur est coupée, pour qu'il passe à la suite au lieu d'attendre.
+		panic(http.ErrAbortHandler)
+	}
+}
+
+// fetch demande une adresse au serveur de la chaîne. Si rien n'arrive pendant « stall » (ni réponse, ni données), la
+// requête est abandonnée : body rend alors une erreur. try > 0 : sur une nouvelle connexion, l'ancienne a pu mourir.
+func (s session) fetch(q *http.Request, target, rq string, try int) (*http.Response, context.CancelFunc, *bufio.Reader, error) {
+	for {
+		ctx, cancel := context.WithCancel(q.Context())
+		watch := time.AfterFunc(stall, cancel)
+		req, err := http.NewRequestWithContext(ctx, q.Method, target, nil)
+		if err != nil {
+			cancel()
+			return nil, nil, nil, err
+		}
+		for _, h := range []string{"User-Agent", "Accept"} {
+			if v := q.Header.Get(h); v != "" {
+				req.Header.Set(h, v)
+			}
+		}
+		if rq != "" {
+			req.Header.Set("Range", rq)
+		}
+		for k, v := range s.headers {
+			req.Header.Set(k, v)
+		}
+		c, done := s.client, func() {}
+		if try > 0 {
+			t := s.client.Transport.(*http.Transport).Clone()
+			c, done = &http.Client{Transport: t, Jar: s.client.Jar}, t.CloseIdleConnections
+		}
+		res, err := c.Do(req)
+		if err == nil {
+			stop := func() { watch.Stop(); cancel(); res.Body.Close(); done() }
+			return res, stop, bufio.NewReader(watched{res.Body, watch}), nil
+		}
+		watch.Stop()
+		cancel()
+		done()
+		if try++; try >= tries || q.Context().Err() != nil || ctx.Err() == nil {
+			return nil, nil, nil, err // pas une attente sans réponse : inutile d'insister
+		}
+	}
+}
+
+// watched ne compte que l'attente du serveur : un lecteur qui lit lentement (une télé dont la mémoire est pleine) ne doit
+// pas faire tenir la connexion pour morte.
+type watched struct {
+	io.Reader
+	watch *time.Timer
+}
+
+func (r watched) Read(p []byte) (int, error) {
+	r.watch.Reset(stall)
+	n, err := r.Reader.Read(p)
+	r.watch.Stop()
+	return n, err
+}
+
+// toPlayer retient que le lecteur est parti (il a sauté ailleurs) : rien à redemander pour lui.
+type toPlayer struct {
+	w    io.Writer
+	gone bool
+}
+
+func (t *toPlayer) Write(p []byte) (int, error) {
+	n, err := t.w.Write(p)
+	t.gone = t.gone || err != nil
+	return n, err
+}
+
+// span lit une demande « Range » d'un seul morceau : son début, et sa fin telle qu'écrite (vide : jusqu'au bout).
+func span(rq string) (int64, string, bool) {
+	if rq == "" {
+		return 0, "", true
+	}
+	a, b, ok := strings.Cut(strings.TrimPrefix(rq, "bytes="), "-")
+	n, err := strconv.ParseInt(a, 10, 64)
+	if !ok || err != nil || !strings.HasPrefix(rq, "bytes=") || strings.Contains(b, ",") {
+		return 0, "", false
+	}
+	return n, b, true
 }
 
 var bandwidth = regexp.MustCompile(`[:,]BANDWIDTH=(\d+)`)
