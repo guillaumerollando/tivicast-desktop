@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Bu bilgisayarın bu klasörü okuma izni yok.",
  "errors.dossier_deja_partage": "Bu klasör zaten paylaşılıyor.",
  "errors.dossier_trop_large": "Tüm sistem diskini değil, belirli bir klasör seç.",
+ "errors.pack_soutien": "Telefonunuzdaki Tivicast uygulamasından satın alın: telefon bağlanır bağlanmaz burada da açılır.",
  "error": "Olmadı. Yeniden dene.",
  "sharing": "Paylaşım",
  "library": "Koleksiyonum",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Fotoğraflar, müzik, saat ve fotoğraf süresi ayarlandığı gibi, tek tıkla yeniden başlat.",
  "ambiance.presetName": "Ad",
  "ambiance.presetsHint": "Aşağıda bir ortam ayarla, sonra tek tıkla başlatmak için kaydet.",
+ "ambiance.packTitle": "Destek paketi",
+ "ambiance.freeHint": "Bir fikir seçin, ardından TV'de başlatın.",
+ "ambiance.packBody": "Destek paketiyle kendi ortamınızı oluşturun: fotoğraflarınız, radyonuz veya müziğiniz, görselleştiricileriniz, süre ve saat — ve favori ortamlarınızı kaydedin. Tek seferlik satın alma.",
+ "ambiance.packPhone": "Telefonunuzdaki Tivicast uygulamasından satın alın: telefon bağlanır bağlanmaz burada da açılır.",
  "ambiance.preview": "Dinle",
  "ambiance.previewStop": "Durdur",
  "ambiance.previewStyle": "{0} dinle",
@@ -565,5 +570,6 @@
  "addAFolder": "Klasör ekle",
  "ageAll": "Genel izleyici",
  "ageMin": "{0} yaş altına önerilmez",
- "ageRating": "Yaş sınırı: {0}"
+ "ageRating": "Yaş sınırı: {0}",
+ "hideSeen": "İzlenenleri gizle"
 }

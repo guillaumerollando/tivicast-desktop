@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Questo PC non può leggere questa cartella.",
  "errors.dossier_deja_partage": "Questa cartella è già condivisa.",
  "errors.dossier_trop_large": "Scegli una cartella precisa, non tutto il disco di sistema.",
+ "errors.pack_soutien": "Si acquista nell’app Tivicast del telefono e si sblocca qui appena il telefono è collegato.",
  "error": "Non ha funzionato. Riprova.",
  "sharing": "Condivisione",
  "library": "La mia collezione",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Foto, musica, ora e durata delle foto come impostate, da riavviare con un clic.",
  "ambiance.presetName": "Nome",
  "ambiance.presetsHint": "Imposta un’atmosfera qui sotto, poi salvala per riavviarla con un clic.",
+ "ambiance.packTitle": "Pacchetto sostenitore",
+ "ambiance.freeHint": "Scegli un’idea, poi avviala sulla TV.",
+ "ambiance.packBody": "Con il pacchetto sostenitore, componi la tua atmosfera: le tue foto, la tua radio o musica, i tuoi visualizzatori, la durata e l’ora, e salva le tue atmosfere preferite. Acquisto unico.",
+ "ambiance.packPhone": "Si acquista nell’app Tivicast del telefono e si sblocca qui appena il telefono è collegato.",
  "ambiance.preview": "Ascolta",
  "ambiance.previewStop": "Ferma",
  "ambiance.previewStyle": "Ascolta {0}",
@@ -567,5 +572,6 @@
  "addAFolder": "Aggiungi una cartella",
  "ageAll": "Per tutti",
  "ageMin": "Vietato ai minori di {0} anni",
- "ageRating": "Classificazione per età: {0}"
+ "ageRating": "Classificazione per età: {0}",
+ "hideSeen": "Nascondi visti"
 }

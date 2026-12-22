@@ -52,6 +52,7 @@
  "errors.acces_refuse": "PC ini tidak punya izin membaca folder ini.",
  "errors.dossier_deja_partage": "Folder ini sudah dibagikan.",
  "errors.dossier_trop_large": "Pilih folder tertentu, bukan seluruh drive sistem.",
+ "errors.pack_soutien": "Beli di aplikasi Tivicast di ponsel Anda: paket langsung terbuka di sini setelah ponsel terhubung.",
  "error": "Tidak berhasil. Coba lagi.",
  "sharing": "Berbagi",
  "library": "Koleksiku",
@@ -450,6 +451,10 @@
  "ambiance.savePresetSub": "Foto, musik, jam, dan durasi foto seperti yang diatur, untuk dimulai lagi dengan satu klik.",
  "ambiance.presetName": "Nama",
  "ambiance.presetsHint": "Atur suasana di bawah, lalu simpan untuk memulainya dengan satu klik.",
+ "ambiance.packTitle": "Paket dukungan",
+ "ambiance.freeHint": "Pilih satu ide, lalu putar di TV.",
+ "ambiance.packBody": "Dengan paket dukungan, susun suasana Anda sendiri: foto, radio atau musik, visualizer, durasi dan jam — dan simpan suasana favorit Anda. Sekali beli.",
+ "ambiance.packPhone": "Beli di aplikasi Tivicast di ponsel Anda: paket langsung terbuka di sini setelah ponsel terhubung.",
  "ambiance.preview": "Dengarkan",
  "ambiance.previewStop": "Hentikan",
  "ambiance.previewStyle": "Dengarkan {0}",
@@ -559,5 +564,6 @@
  "addAFolder": "Tambah folder",
  "ageAll": "Semua umur",
  "ageMin": "Tidak disarankan di bawah {0} tahun",
- "ageRating": "Klasifikasi usia: {0}"
+ "ageRating": "Klasifikasi usia: {0}",
+ "hideSeen": "Sembunyikan yang ditonton"
 }

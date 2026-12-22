@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Este PC não tem permissão para ler esta pasta.",
  "errors.dossier_deja_partage": "Esta pasta já está compartilhada.",
  "errors.dossier_trop_large": "Escolha uma pasta específica, não o disco inteiro do sistema.",
+ "errors.pack_soutien": "Compre no app Tivicast do seu celular: ele é liberado aqui assim que o celular estiver conectado.",
  "error": "Não funcionou. Tente de novo.",
  "sharing": "Compartilhar",
  "library": "Minha coleção",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Fotos, música, hora e duração das fotos como estão, para recomeçar com um clique.",
  "ambiance.presetName": "Nome",
  "ambiance.presetsHint": "Ajusta um ambiente abaixo e guarda-o para o recomeçar com um clique.",
+ "ambiance.packTitle": "Pacote de apoio",
+ "ambiance.freeHint": "Escolha uma ideia e inicie na TV.",
+ "ambiance.packBody": "Com o pacote de apoio, monte seu próprio ambiente: suas fotos, sua rádio ou música, seus visualizadores, a duração e a hora, e guarde seus ambientes favoritos. Compra única.",
+ "ambiance.packPhone": "Compre no app Tivicast do seu celular: ele é liberado aqui assim que o celular estiver conectado.",
  "ambiance.preview": "Ouvir",
  "ambiance.previewStop": "Parar",
  "ambiance.previewStyle": "Ouvir {0}",
@@ -567,5 +572,6 @@
  "addAFolder": "Adicionar uma pasta",
  "ageAll": "Para todos",
  "ageMin": "Não recomendado a menores de {0} anos",
- "ageRating": "Classificação etária: {0}"
+ "ageRating": "Classificação etária: {0}",
+ "hideSeen": "Ocultar assistidos"
 }

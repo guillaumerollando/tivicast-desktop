@@ -55,6 +55,7 @@
  "errors.acces_refuse": "Ten komputer nie ma prawa odczytać tego folderu.",
  "errors.dossier_deja_partage": "Ten folder jest już udostępniony.",
  "errors.dossier_trop_large": "Wybierz konkretny folder, a nie cały dysk systemowy.",
+ "errors.pack_soutien": "Kupisz go w aplikacji Tivicast na telefonie – odblokuje się tutaj, gdy tylko telefon zostanie połączony.",
  "error": "Nie udało się. Spróbuj ponownie.",
  "sharing": "Udostępnianie",
  "library": "Moja kolekcja",
@@ -462,6 +463,10 @@
  "ambiance.savePresetSub": "Zdjęcia, muzyka, zegar i czas zdjęć tak jak ustawione, do ponownego włączenia jednym kliknięciem.",
  "ambiance.presetName": "Nazwa",
  "ambiance.presetsHint": "Ustaw nastrój poniżej i zachowaj go, aby włączać go jednym kliknięciem.",
+ "ambiance.packTitle": "Pakiet wsparcia",
+ "ambiance.freeHint": "Wybierz pomysł i uruchom go na telewizorze.",
+ "ambiance.packBody": "Z pakietem wsparcia skomponujesz własny nastrój: swoje zdjęcia, radio lub muzykę, wizualizacje, czas i zegar – i zapiszesz ulubione nastroje. Jednorazowy zakup.",
+ "ambiance.packPhone": "Kupisz go w aplikacji Tivicast na telefonie – odblokuje się tutaj, gdy tylko telefon zostanie połączony.",
  "ambiance.preview": "Posłuchaj",
  "ambiance.previewStop": "Zatrzymaj",
  "ambiance.previewStyle": "Posłuchaj: {0}",
@@ -577,5 +582,6 @@
  "addAFolder": "Dodaj folder",
  "ageAll": "Bez ograniczeń wiekowych",
  "ageMin": "Od {0} lat",
- "ageRating": "Kategoria wiekowa: {0}"
+ "ageRating": "Kategoria wiekowa: {0}",
+ "hideSeen": "Ukryj obejrzane"
 }

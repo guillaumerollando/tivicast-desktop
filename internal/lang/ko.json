@@ -52,6 +52,7 @@
  "errors.acces_refuse": "이 PC에는 이 폴더를 읽을 권한이 없습니다.",
  "errors.dossier_deja_partage": "이미 공유 중인 폴더입니다.",
  "errors.dossier_trop_large": "시스템 드라이브 전체가 아닌 특정 폴더를 선택하세요.",
+ "errors.pack_soutien": "휴대전화의 Tivicast 앱에서 구매하세요. 휴대전화를 연결하면 여기서도 바로 열려요.",
  "error": "실패했습니다. 다시 시도하세요.",
  "sharing": "공유",
  "library": "내 컬렉션",
@@ -450,6 +451,10 @@
  "ambiance.savePresetSub": "지금 설정한 사진, 음악, 시계, 사진 시간을 한 번의 클릭으로 다시 시작해요.",
  "ambiance.presetName": "이름",
  "ambiance.presetsHint": "아래에서 분위기를 설정하고 저장하면 한 번의 클릭으로 시작할 수 있어요.",
+ "ambiance.packTitle": "후원자 팩",
+ "ambiance.freeHint": "아이디어를 하나 고른 뒤 TV에서 시작하세요.",
+ "ambiance.packBody": "서포터 팩으로 나만의 분위기를 만드세요: 사진, 라디오나 음악, 비주얼라이저, 시간과 시계를 고르고 좋아하는 분위기를 저장할 수 있어요. 한 번만 구매.",
+ "ambiance.packPhone": "휴대전화의 Tivicast 앱에서 구매하세요. 휴대전화를 연결하면 여기서도 바로 열려요.",
  "ambiance.preview": "듣기",
  "ambiance.previewStop": "정지",
  "ambiance.previewStyle": "{0} 듣기",
@@ -559,5 +564,6 @@
  "addAFolder": "폴더 추가",
  "ageAll": "전체 관람가",
  "ageMin": "{0}세 미만 관람 비권장",
- "ageRating": "연령 등급: {0}"
+ "ageRating": "연령 등급: {0}",
+ "hideSeen": "시청한 항목 숨기기"
 }

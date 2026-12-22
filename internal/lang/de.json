@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Dieser PC darf diesen Ordner nicht lesen.",
  "errors.dossier_deja_partage": "Dieser Ordner ist schon freigegeben.",
  "errors.dossier_trop_large": "Wähle einen bestimmten Ordner, nicht das ganze Systemlaufwerk.",
+ "errors.pack_soutien": "Du kaufst es in der Tivicast-App auf deinem Handy – hier wird es freigeschaltet, sobald das Handy verbunden ist.",
  "error": "Das hat nicht geklappt. Versuch es noch mal.",
  "sharing": "Freigabe",
  "library": "Meine Sammlung",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Fotos, Musik, Uhrzeit und Fotodauer wie eingestellt, mit einem Klick wieder starten.",
  "ambiance.presetName": "Name",
  "ambiance.presetsHint": "Stell unten ein Ambiente ein und behalte es, um es mit einem Klick zu starten.",
+ "ambiance.packTitle": "Unterstützer-Paket",
+ "ambiance.freeHint": "Wähle eine Idee und starte sie auf dem Fernseher.",
+ "ambiance.packBody": "Mit dem Unterstützer-Paket stellst du dein eigenes Ambiente zusammen: deine Fotos, dein Radio oder deine Musik, deine Visualizer, Dauer und Uhrzeit – und speicherst deine Lieblingsambientes. Einmaliger Kauf.",
+ "ambiance.packPhone": "Du kaufst es in der Tivicast-App auf deinem Handy – hier wird es freigeschaltet, sobald das Handy verbunden ist.",
  "ambiance.preview": "Anhören",
  "ambiance.previewStop": "Stopp",
  "ambiance.previewStyle": "{0} anhören",
@@ -565,5 +570,6 @@
  "addAFolder": "Ordner hinzufügen",
  "ageAll": "Ohne Altersbeschränkung",
  "ageMin": "Freigegeben ab {0} Jahren",
- "ageRating": "Altersfreigabe: {0}"
+ "ageRating": "Altersfreigabe: {0}",
+ "hideSeen": "Gesehene ausblenden"
 }

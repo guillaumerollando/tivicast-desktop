@@ -54,6 +54,7 @@
  "errors.acces_refuse": "Acest PC nu are dreptul să citească dosarul.",
  "errors.dossier_deja_partage": "Acest dosar este deja partajat.",
  "errors.dossier_trop_large": "Alege un dosar anume, nu tot discul de sistem.",
+ "errors.pack_soutien": "Îl cumperi din aplicația Tivicast de pe telefon și se deblochează aici imediat ce telefonul e conectat.",
  "error": "Nu a mers. Încearcă din nou.",
  "sharing": "Partajare",
  "library": "Colecția mea",
@@ -458,6 +459,10 @@
  "ambiance.savePresetSub": "Fotografii, muzică, oră și durata fotografiilor așa cum sunt setate, de repornit cu un clic.",
  "ambiance.presetName": "Nume",
  "ambiance.presetsHint": "Setează o ambianță mai jos, apoi păstreaz-o ca s-o pornești cu un clic.",
+ "ambiance.packTitle": "Pachet de susținere",
+ "ambiance.freeHint": "Alege o idee, apoi pornește-o pe televizor.",
+ "ambiance.packBody": "Cu pachetul de susținere îți compui propria atmosferă: pozele tale, radioul sau muzica ta, vizualizatoarele, durata și ora – și îți păstrezi atmosferele preferate. Achiziție unică.",
+ "ambiance.packPhone": "Îl cumperi din aplicația Tivicast de pe telefon și se deblochează aici imediat ce telefonul e conectat.",
  "ambiance.preview": "Ascultă",
  "ambiance.previewStop": "Oprește",
  "ambiance.previewStyle": "Ascultă {0}",
@@ -571,5 +576,6 @@
  "addAFolder": "Adaugă un dosar",
  "ageAll": "Pentru toate vârstele",
  "ageMin": "Interzis sub {0} ani",
- "ageRating": "Clasificare de vârstă: {0}"
+ "ageRating": "Clasificare de vârstă: {0}",
+ "hideSeen": "Ascunde vizionatele"
 }

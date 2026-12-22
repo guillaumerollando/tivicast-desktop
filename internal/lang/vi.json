@@ -52,6 +52,7 @@
  "errors.acces_refuse": "Máy tính này không có quyền đọc thư mục này.",
  "errors.dossier_deja_partage": "Thư mục này đã được chia sẻ.",
  "errors.dossier_trop_large": "Hãy chọn một thư mục cụ thể, không phải cả ổ đĩa hệ thống.",
+ "errors.pack_soutien": "Hãy mua trong ứng dụng Tivicast trên điện thoại: gói sẽ mở khóa ở đây ngay khi điện thoại được kết nối.",
  "error": "Chưa được. Hãy thử lại.",
  "sharing": "Chia sẻ",
  "library": "Bộ sưu tập",
@@ -450,6 +451,10 @@
  "ambiance.savePresetSub": "Ảnh, nhạc, đồng hồ và thời lượng ảnh như đã chỉnh, bật lại chỉ với một cú nhấp.",
  "ambiance.presetName": "Tên",
  "ambiance.presetsHint": "Chỉnh một không gian bên dưới rồi lưu lại để bật chỉ với một cú nhấp.",
+ "ambiance.packTitle": "Gói ủng hộ",
+ "ambiance.freeHint": "Chọn một ý tưởng rồi phát trên TV.",
+ "ambiance.packBody": "Với gói ủng hộ, bạn tự tạo không gian của mình: ảnh, radio hoặc nhạc, hiệu ứng hình ảnh, thời lượng và đồng hồ — và lưu những không gian yêu thích. Mua một lần.",
+ "ambiance.packPhone": "Hãy mua trong ứng dụng Tivicast trên điện thoại: gói sẽ mở khóa ở đây ngay khi điện thoại được kết nối.",
  "ambiance.preview": "Nghe thử",
  "ambiance.previewStop": "Dừng",
  "ambiance.previewStyle": "Nghe thử {0}",
@@ -559,5 +564,6 @@
  "addAFolder": "Thêm thư mục",
  "ageAll": "Mọi lứa tuổi",
  "ageMin": "Không khuyến khích dưới {0} tuổi",
- "ageRating": "Phân loại độ tuổi: {0}"
+ "ageRating": "Phân loại độ tuổi: {0}",
+ "hideSeen": "Ẩn phim đã xem"
 }

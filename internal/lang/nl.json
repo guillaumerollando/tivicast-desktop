@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Deze pc mag deze map niet lezen.",
  "errors.dossier_deja_partage": "Deze map wordt al gedeeld.",
  "errors.dossier_trop_large": "Kies een specifieke map, niet de hele systeemschijf.",
+ "errors.pack_soutien": "Je koopt het in de Tivicast-app op je telefoon; hier wordt het ontgrendeld zodra de telefoon gekoppeld is.",
  "error": "Dat lukte niet. Probeer het opnieuw.",
  "sharing": "Delen",
  "library": "Mijn collectie",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Foto’s, muziek, klok en fotoduur zoals ingesteld, met één klik opnieuw starten.",
  "ambiance.presetName": "Naam",
  "ambiance.presetsHint": "Stel hieronder een sfeer in en bewaar hem om hem met één klik te starten.",
+ "ambiance.packTitle": "Steunpakket",
+ "ambiance.freeHint": "Kies een idee en start het op de tv.",
+ "ambiance.packBody": "Met het steunpakket stel je je eigen sfeer samen: je foto’s, je radio of muziek, je visualizers, de duur en de klok, en bewaar je favoriete sferen. Eenmalige aankoop.",
+ "ambiance.packPhone": "Je koopt het in de Tivicast-app op je telefoon; hier wordt het ontgrendeld zodra de telefoon gekoppeld is.",
  "ambiance.preview": "Luisteren",
  "ambiance.previewStop": "Stoppen",
  "ambiance.previewStyle": "{0} beluisteren",
@@ -565,5 +570,6 @@
  "addAFolder": "Map toevoegen",
  "ageAll": "Alle leeftijden",
  "ageMin": "Niet geschikt onder {0} jaar",
- "ageRating": "Leeftijdsclassificatie: {0}"
+ "ageRating": "Leeftijdsclassificatie: {0}",
+ "hideSeen": "Bekeken verbergen"
 }

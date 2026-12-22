@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Ce PC n’a pas le droit de lire ce dossier.",
  "errors.dossier_deja_partage": "Ce dossier est déjà partagé.",
  "errors.dossier_trop_large": "Choisis un dossier précis, pas tout le disque du système.",
+ "errors.pack_soutien": "Il s’achète dans l’appli Tivicast de ton téléphone et se débloque ici dès que le téléphone est relié.",
  "error": "Ça n’a pas marché. Réessaie.",
  "sharing": "Partage",
  "library": "Ma collection",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Photos, musique, heure et durée des photos telles que réglées, à relancer d’un clic.",
  "ambiance.presetName": "Nom",
  "ambiance.presetsHint": "Règle une ambiance ci-dessous, puis garde-la pour la relancer d’un clic.",
+ "ambiance.packTitle": "Pack soutien",
+ "ambiance.freeHint": "Choisis une idée, puis lance-la sur la télé.",
+ "ambiance.packBody": "Avec le pack soutien, compose ta propre ambiance : tes photos, ta radio ou ta musique, tes visualiseurs, la durée et l’heure, et garde tes ambiances préférées. Achat unique.",
+ "ambiance.packPhone": "Il s’achète dans l’appli Tivicast de ton téléphone et se débloque ici dès que le téléphone est relié.",
  "ambiance.preview": "Écouter",
  "ambiance.previewStop": "Arrêter",
  "ambiance.previewStyle": "Écouter {0}",
@@ -567,5 +572,6 @@
  "addAFolder": "Ajouter un dossier",
  "ageAll": "Tous publics",
  "ageMin": "Déconseillé aux moins de {0} ans",
- "ageRating": "Classification d’âge : {0}"
+ "ageRating": "Classification d’âge : {0}",
+ "hideSeen": "Masquer les vus"
 }

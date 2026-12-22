@@ -52,6 +52,7 @@
  "errors.acces_refuse": "このパソコンにはこのフォルダーを読む権限がありません。",
  "errors.dossier_deja_partage": "このフォルダーはすでに共有されています。",
  "errors.dossier_trop_large": "システムドライブ全体ではなく、特定のフォルダーを選んでください。",
+ "errors.pack_soutien": "スマホの Tivicast アプリで購入できます。スマホをつなぐと、ここでも使えるようになります。",
  "error": "うまくいきませんでした。もう一度お試しください。",
  "sharing": "共有",
  "library": "マイコレクション",
@@ -450,6 +451,10 @@
  "ambiance.savePresetSub": "いまの写真・音楽・時計・写真の長さを、クリックひとつで再開できます。",
  "ambiance.presetName": "名前",
  "ambiance.presetsHint": "下でアンビエンスを設定し、保存するとクリックひとつで開始できます。",
+ "ambiance.packTitle": "サポーターパック",
+ "ambiance.freeHint": "アイデアを選んで、テレビで開始しましょう。",
+ "ambiance.packBody": "サポーターパックで自分だけのアンビエンスを：写真、ラジオや音楽、ビジュアライザー、表示時間と時計を選び、お気に入りを保存できます。買い切りです。",
+ "ambiance.packPhone": "スマホの Tivicast アプリで購入できます。スマホをつなぐと、ここでも使えるようになります。",
  "ambiance.preview": "試聴",
  "ambiance.previewStop": "停止",
  "ambiance.previewStyle": "{0}を試聴",
@@ -559,5 +564,6 @@
  "addAFolder": "フォルダを追加",
  "ageAll": "全年齢",
  "ageMin": "{0}歳未満には推奨されません",
- "ageRating": "年齢区分：{0}"
+ "ageRating": "年齢区分：{0}",
+ "hideSeen": "視聴済みを隠す"
 }

@@ -52,6 +52,7 @@
  "errors.acces_refuse": "這台電腦沒有讀取這個資料夾的權限。",
  "errors.dossier_deja_partage": "這個資料夾已在分享。",
  "errors.dossier_trop_large": "請選擇特定資料夾，而不是整個系統磁碟。",
+ "errors.pack_soutien": "請在手機上的 Tivicast 應用程式中購買：手機連結後，這裡也會解鎖。",
  "error": "沒有成功，請再試一次。",
  "sharing": "分享",
  "library": "我的收藏",
@@ -450,6 +451,10 @@
  "ambiance.savePresetSub": "照片、音樂、時鐘和照片時長維持目前設定，一鍵即可再次開始。",
  "ambiance.presetName": "名稱",
  "ambiance.presetsHint": "在下方設定氛圍，儲存後一鍵即可開始。",
+ "ambiance.packTitle": "支持者禮包",
+ "ambiance.freeHint": "選一個點子，然後在電視上開始。",
+ "ambiance.packBody": "有了支持包，就能打造你自己的氛圍：你的照片、電台或音樂、視覺化效果、時長和時鐘，並保存喜歡的氛圍。一次性購買。",
+ "ambiance.packPhone": "請在手機上的 Tivicast 應用程式中購買：手機連結後，這裡也會解鎖。",
  "ambiance.preview": "試聽",
  "ambiance.previewStop": "停止",
  "ambiance.previewStyle": "試聽{0}",
@@ -559,5 +564,6 @@
  "addAFolder": "新增資料夾",
  "ageAll": "普遍級",
  "ageMin": "不建議 {0} 歲以下觀看",
- "ageRating": "年齡分級：{0}"
+ "ageRating": "年齡分級：{0}",
+ "hideSeen": "隱藏已看"
 }

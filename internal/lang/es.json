@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Este PC no tiene permiso para leer esta carpeta.",
  "errors.dossier_deja_partage": "Esta carpeta ya está compartida.",
  "errors.dossier_trop_large": "Elige una carpeta concreta, no todo el disco del sistema.",
+ "errors.pack_soutien": "Cómpralo en la app Tivicast de tu móvil: se desbloquea aquí en cuanto el móvil esté vinculado.",
  "error": "No ha funcionado. Inténtalo de nuevo.",
  "sharing": "Compartir",
  "library": "Mi colección",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Fotos, música, hora y duración de las fotos tal como están, para volver a empezar con un clic.",
  "ambiance.presetName": "Nombre",
  "ambiance.presetsHint": "Ajusta un ambiente abajo y guárdalo para volver a ponerlo con un clic.",
+ "ambiance.packTitle": "Pack de apoyo",
+ "ambiance.freeHint": "Elige una idea y lánzala en la TV.",
+ "ambiance.packBody": "Con el pack de apoyo, crea tu propio ambiente: tus fotos, tu radio o tu música, tus visualizadores, la duración y la hora, y guarda tus ambientes favoritos. Compra única.",
+ "ambiance.packPhone": "Cómpralo en la app Tivicast de tu móvil: se desbloquea aquí en cuanto el móvil esté vinculado.",
  "ambiance.preview": "Escuchar",
  "ambiance.previewStop": "Detener",
  "ambiance.previewStyle": "Escuchar {0}",
@@ -567,5 +572,6 @@
  "addAFolder": "Añadir una carpeta",
  "ageAll": "Todos los públicos",
  "ageMin": "No recomendada para menores de {0} años",
- "ageRating": "Calificación por edades: {0}"
+ "ageRating": "Calificación por edades: {0}",
+ "hideSeen": "Ocultar vistos"
 }

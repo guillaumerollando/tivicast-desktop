@@ -53,6 +53,7 @@
  "errors.acces_refuse": "This PC isn’t allowed to read this folder.",
  "errors.dossier_deja_partage": "This folder is already shared.",
  "errors.dossier_trop_large": "Choose a specific folder, not the whole system drive.",
+ "errors.pack_soutien": "Get it in the Tivicast app on your phone: it unlocks here as soon as the phone is connected.",
  "error": "That didn’t work. Try again.",
  "sharing": "Sharing",
  "library": "My collection",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Photos, music, clock and photo duration as set now, to start again in one click.",
  "ambiance.presetName": "Name",
  "ambiance.presetsHint": "Set an ambiance below, then keep it to start it in one click.",
+ "ambiance.packTitle": "Supporter pack",
+ "ambiance.freeHint": "Pick an idea, then start it on the TV.",
+ "ambiance.packBody": "With the supporter pack, compose your own ambiance: your photos, your radio or music, your visualizers, the duration and the clock — and keep your favorite ambiances. One-time purchase.",
+ "ambiance.packPhone": "Get it in the Tivicast app on your phone: it unlocks here as soon as the phone is connected.",
  "ambiance.preview": "Listen",
  "ambiance.previewStop": "Stop",
  "ambiance.previewStyle": "Listen to {0}",
@@ -565,5 +570,6 @@
  "addAFolder": "Add a folder",
  "ageAll": "All audiences",
  "ageMin": "Not recommended under {0}",
- "ageRating": "Age rating: {0}"
+ "ageRating": "Age rating: {0}",
+ "hideSeen": "Hide watched"
 }

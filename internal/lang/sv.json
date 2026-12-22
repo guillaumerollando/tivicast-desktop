@@ -53,6 +53,7 @@
  "errors.acces_refuse": "Datorn får inte läsa den här mappen.",
  "errors.dossier_deja_partage": "Mappen delas redan.",
  "errors.dossier_trop_large": "Välj en viss mapp, inte hela systemdisken.",
+ "errors.pack_soutien": "Du köper det i Tivicast-appen på telefonen – här låses det upp så fort telefonen är ansluten.",
  "error": "Det gick inte. Försök igen.",
  "sharing": "Delning",
  "library": "Min samling",
@@ -454,6 +455,10 @@
  "ambiance.savePresetSub": "Foton, musik, klocka och fototid som inställt, att starta igen med ett klick.",
  "ambiance.presetName": "Namn",
  "ambiance.presetsHint": "Ställ in en stämning nedan och spara den för att starta den med ett klick.",
+ "ambiance.packTitle": "Stödpaket",
+ "ambiance.freeHint": "Välj en idé och starta den på tv:n.",
+ "ambiance.packBody": "Med supporterpaketet skapar du din egen stämning: dina foton, din radio eller musik, dina visualiseringar, tiden och klockan – och sparar dina favoriter. Engångsköp.",
+ "ambiance.packPhone": "Du köper det i Tivicast-appen på telefonen – här låses det upp så fort telefonen är ansluten.",
  "ambiance.preview": "Lyssna",
  "ambiance.previewStop": "Stoppa",
  "ambiance.previewStyle": "Lyssna på {0}",
@@ -565,5 +570,6 @@
  "addAFolder": "Lägg till en mapp",
  "ageAll": "Barntillåten",
  "ageMin": "Från {0} år",
- "ageRating": "Åldersgräns: {0}"
+ "ageRating": "Åldersgräns: {0}",
+ "hideSeen": "Dölj sedda"
 }

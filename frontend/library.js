@@ -4,6 +4,8 @@
 
 const L = {
   epoch: "", seq: 0, items: new Map(), metas: new Map(), titlesSeq: 0, titlesKey: "", pending: false, offline: false, lang: "",
+  // hideSeen : « Masquer les vus », comme le téléphone (Rechercher et dossiers), retenu d'une fois sur l'autre.
+  hideSeen: localStorage.getItem("hideSeen") === "1",
   query: "", kind: "movies", sort: "added", genre: "", source: null, others: false, movies: [], shows: [], videos: [], byItem: new Map(), dirty: true,
   online: "", titles: [], files: [], remoteFolders: [], loading: false, histKey: "", hist: new Map(), histList: [],
   list: [], place: null, shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
@@ -248,12 +250,12 @@ function arrange(keep) {
     if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
   } else if (view === "home") nodes.push(...homeRows());
   else if (view === "folders") {
-    if (L.others) L.list = [...L.videos].sort(SORTS[L.sort] || SORTS.added);
+    if (L.others) L.list = [...L.videos].filter(unseen).sort(SORTS[L.sort] || SORTS.added);
     else nodes.push(...browse([...L.movies, ...L.shows, ...L.videos].filter(t => t.source === "mine")));
     if (!L.list.length && !nodes.length) nodes.push(el("p", { class: "soft empty" }, T.empty));
   } else {
     const src = sources().now, [kind, name] = [L.genre.slice(0, 2), L.genre.slice(2)];
-    L.list = (L.kind === "shows" ? L.shows : L.movies).filter(t => shown(t) && from(t, src) && (!kind || (kind === "g:" ? t.genres : t.cats).includes(name))).sort(SORTS[L.sort] || SORTS.added);
+    L.list = (L.kind === "shows" ? L.shows : L.movies).filter(t => shown(t) && unseen(t) && from(t, src) && (!kind || (kind === "g:" ? t.genres : t.cats).includes(name))).sort(SORTS[L.sort] || SORTS.added);
   }
   if ($("filters")) drawTools();
   L.root.replaceChildren(...nodes);
@@ -350,7 +352,7 @@ const DISK = "M4 3h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 
 // browse montre un dossier comme il est sur le disque : le chemin, ses sous-dossiers, puis ses vidéos.
 function browse(all) {
   const c = abc();
-  const files = all.flatMap(t => t.items.filter(it => it.path).map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
+  const files = all.flatMap(t => t.items.filter(it => it.path && !(L.hideSeen && (L.hist.get(it.id) || {}).done)).map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
   const inside = (f, p) => f.file.folder === p.folder && (!p.dir || f.file.dir === p.dir || f.file.dir.startsWith(p.dir + "/"));
   // Le dossier ouvert a pu disparaître : on remonte jusqu'à un dossier qui existe.
   while (L.place && !files.some(f => inside(f, L.place))) L.place = L.place.dir ? { ...L.place, dir: L.place.dir.split("/").slice(0, -1).join("/") } : null;
@@ -798,6 +800,9 @@ surprise.seen = new Set();
 
 // ---------------------------------------------------------------- écran
 
+// unseen : pas encore vu (« Masquer les vus » coché), comme le téléphone.
+const unseen = t => !L.hideSeen || !t.seen;
+
 // drawTools : sous la barre de recherche, de quoi choisir ce qu'on voit (films ou séries, provenance, genre, ordre) et
 // « Au hasard ». Dans les dossiers : les dossiers, ou les vidéos rangées nulle part.
 function drawTools() {
@@ -808,7 +813,7 @@ function drawTools() {
   const kinds = [...genres, ...cats];
   if (listing && L.genre && !kinds.some(k => k[0] === L.genre)) L.genre = "";
   if (view === "folders" && !L.videos.length) L.others = false;
-  const key = JSON.stringify([S.lang, view, L.kind, L.genre, L.sort, L.others, L.query !== "", kinds, src, L.videos.length > 0, L.list.length > 1]);
+  const key = JSON.stringify([S.lang, view, L.kind, L.genre, L.sort, L.others, L.hideSeen, L.query !== "", kinds, src, L.videos.length > 0, L.list.length > 1]);
   if (key === L.tools) return;
   L.tools = key;
   const pickOne = (label, value, options, change) => picker(label, options, value, v => { change(v); arrange(); }, "chip");
@@ -820,6 +825,7 @@ function drawTools() {
     listing && src.list.length > 1 ? pickOne(T.allSources, src.now, src.list, v => { L.source = v; L.genre = ""; }) : "",
     listing && kinds.length > 1 ? pickOne(T.genre, L.genre, [["", T.allGenres], ...kinds], v => { L.genre = v; }) : "",
     listing || view === "folders" && L.others ? pickOne(T.sort, L.sort, sorts, v => { L.sort = v; }) : "",
+    listing || view === "folders" ? chip(T.hideSeen, L.hideSeen, () => { L.hideSeen = !L.hideSeen; localStorage.setItem("hideSeen", L.hideSeen ? "1" : ""); }) : "",
     listing && L.list.length > 1 ? el("button", { class: "chip dice", type: "button", onclick: surprise }, icon(ICONS.dice), T.random) : "");
 }
 

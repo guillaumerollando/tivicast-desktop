@@ -52,6 +52,7 @@
  "errors.acces_refuse": "这台电脑无权读取此文件夹。",
  "errors.dossier_deja_partage": "此文件夹已共享。",
  "errors.dossier_trop_large": "请选择具体的文件夹，而不是整个系统盘。",
+ "errors.pack_soutien": "请在手机上的 Tivicast 应用中购买：手机连接后，这里也会解锁。",
  "error": "操作未成功，请重试。",
  "sharing": "共享",
  "library": "我的收藏",
@@ -450,6 +451,10 @@
  "ambiance.savePresetSub": "照片、音乐、时钟和照片时长保持当前设置，一键即可再次开始。",
  "ambiance.presetName": "名称",
  "ambiance.presetsHint": "在下方设置氛围，保存后一键即可开始。",
+ "ambiance.packTitle": "支持者礼包",
+ "ambiance.freeHint": "选一个创意，然后在电视上开始。",
+ "ambiance.packBody": "有了支持包，就能打造你自己的氛围：你的照片、电台或音乐、可视化效果、时长和时钟，并保存喜欢的氛围。一次性购买。",
+ "ambiance.packPhone": "请在手机上的 Tivicast 应用中购买：手机连接后，这里也会解锁。",
  "ambiance.preview": "试听",
  "ambiance.previewStop": "停止",
  "ambiance.previewStyle": "试听{0}",
@@ -559,5 +564,6 @@
  "addAFolder": "添加文件夹",
  "ageAll": "适合所有年龄",
  "ageMin": "不建议 {0} 岁以下观看",
- "ageRating": "年龄分级：{0}"
+ "ageRating": "年龄分级：{0}",
+ "hideSeen": "隐藏已看"
 }

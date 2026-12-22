@@ -55,6 +55,7 @@
  "errors.acces_refuse": "Tento počítač nemá právo číst tuto složku.",
  "errors.dossier_deja_partage": "Tato složka se už sdílí.",
  "errors.dossier_trop_large": "Vyber konkrétní složku, ne celý systémový disk.",
+ "errors.pack_soutien": "Koupíš ho v aplikaci Tivicast v telefonu a tady se odemkne, jakmile bude telefon připojený.",
  "error": "Nepovedlo se. Zkus to znovu.",
  "sharing": "Sdílení",
  "library": "Moje sbírka",
@@ -462,6 +463,10 @@
  "ambiance.savePresetSub": "Fotky, hudba, hodiny a délka fotek tak, jak jsou nastavené, znovu jedním kliknutím.",
  "ambiance.presetName": "Název",
  "ambiance.presetsHint": "Nastav níže atmosféru a ulož si ji, ať ji spustíš jedním kliknutím.",
+ "ambiance.packTitle": "Podpůrný balíček",
+ "ambiance.freeHint": "Vyber si nápad a spusť ho na televizi.",
+ "ambiance.packBody": "S balíčkem podpory si složíš vlastní atmosféru: své fotky, rádio nebo hudbu, vizualizace, délku a hodiny – a uložíš si oblíbené atmosféry. Jednorázový nákup.",
+ "ambiance.packPhone": "Koupíš ho v aplikaci Tivicast v telefonu a tady se odemkne, jakmile bude telefon připojený.",
  "ambiance.preview": "Poslechnout",
  "ambiance.previewStop": "Zastavit",
  "ambiance.previewStyle": "Poslechnout {0}",
@@ -577,5 +582,6 @@
  "addAFolder": "Přidat složku",
  "ageAll": "Přístupné všem",
  "ageMin": "Nevhodné do {0} let",
- "ageRating": "Věková klasifikace: {0}"
+ "ageRating": "Věková klasifikace: {0}",
+ "hideSeen": "Skrýt zhlédnuté"
 }
