@@ -4,7 +4,7 @@
 #webbar { display: none; }
 [data-view=browser] #webbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
 [data-view=browser] #title { display: none; }
-[data-view=browser] header { gap: 16px; background: var(--glow) no-repeat, var(--bg); box-shadow: 0 1px 0 var(--line); }
+[data-view=browser] header { gap: 16px; background: var(--glow) no-repeat, var(--bg); }
 #webbar button, #webbar input { --wails-draggable: no-drag; }
 /* Fenêtre étroite : la barre garde l'adresse, le favori et « ⋮ » ; c'est le nom de la télé qui se raccourcit. */
 [data-view=browser] #webbar { min-width: max-content; }
