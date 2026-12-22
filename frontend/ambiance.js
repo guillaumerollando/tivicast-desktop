@@ -2,7 +2,8 @@
 // L'Ambiance, comme sur le téléphone (AmbianceSheet, AmbianceCards, AmbianceDialogs, AmbiancePlayer) : la télé devient un
 // cadre vivant (photos qui défilent ou visualiseur de la musique, l'heure, une radio). Les ambiances gardées et les idées,
 // puis « Personnaliser » : photos, musique, affichage ; « Garder cette ambiance » ; la barre « Lancer sur la télé » reste
-// en bas. Pendant l'ambiance : l'aperçu de ce qui passe sur la télé, le morceau, « Choisir une radio », passer, arrêter.
+// en bas. Pendant l'ambiance : la photo qui passe sur la télé (le visualiseur : sa couleur et l'icône, comme le téléphone),
+// le morceau, « Choisir une radio », passer, arrêter.
 // Pack soutien : les mêmes verrous que le téléphone (sans lui, les idées toutes faites seulement ; « Personnaliser »
 // grisé avec un cadenas, pas d'ambiances gardées). Le PC ne le vend pas : il s'ouvre quand un téléphone relié l'a
 // acheté (d.pack, appris par la liaison et vérifié aussi par le programme). FFmpeg, qui fabrique la vidéo, n'est téléchargé qu'après « Télécharger ».
@@ -201,9 +202,9 @@ function ambNotices(d) {
   if (text) toast(text);
 }
 
-// Pendant l'ambiance : l'aperçu toutes les secondes ; pendant le téléchargement de FFmpeg : sa progression.
+// Pendant le défilement de photos : l'aperçu toutes les secondes ; pendant le téléchargement de FFmpeg : sa progression.
 function ambWatch() {
-  const d = A.data, live = d && d.state.phase === "playing", busy = d && (d.tool.download.state === "downloading" || d.state.phase === "preparing");
+  const d = A.data, live = d && d.state.phase === "playing" && d.state.theme !== "VISUALIZER", busy = d && (d.tool.download.state === "downloading" || d.state.phase === "preparing");
   if (live && !A.previewTimer) A.previewTimer = setInterval(ambRefreshPreview, 1000);
   if (!live && A.previewTimer) { clearInterval(A.previewTimer); A.previewTimer = 0; }
   if (busy && !A.pollTimer) A.pollTimer = setInterval(async () => {
@@ -503,16 +504,19 @@ function ambPlayer(d) {
   const radioLine = preparing ? t.preparing
     : (s.station ? t.radio(s.station) : s.mood === "NONE" ? ambMoodLabel("NONE") : s.mood === "MY_MUSIC" ? ambMoodLabel("MY_MUSIC") : t.noRadio)
       + (s.tv ? " · " + s.tv : "");
-  const shot = el("img", { class: "next", alt: "" });
+  // La photo qui passe sur la télé ; sans elle (visualiseur, photo pas encore prête), comme le téléphone : la couleur de
+  // l'ambiance et son icône, entourée d'un anneau qui tourne pendant la préparation.
+  const photo = !preparing && s.theme !== "VISUALIZER";
+  const shot = photo ? el("img", { class: "next", alt: "" }) : "";
   const box = el("div", { class: "amb-preview", style: `background:${ambBrush(color)}` },
-    preparing ? el("span", { class: "amb-wait" }, el("span", { class: "amb-ring" }), ambIcon(AMB.sparkle)) : "",
+    el("span", { class: "amb-wait" }, preparing ? el("span", { class: "amb-ring" }) : "", ambIcon(AMB.sparkle)),
     shot,
     el("div", { class: "amb-preview-shade" }),
     el("div", { class: "amb-preview-text" },
       el("strong", {}, t.title + " · " + ambThemeLabel(s.theme)),
       el("span", { class: "amb-preview-line" }, el("span", { class: "amb-eq" + (preparing ? "" : " on") }, el("i"), el("i"), el("i")), el("span", { dir: "auto" }, radioLine))),
     preparing ? el("progress", { class: "amb-progress" }) : "");
-  if (!preparing) { shot.src = "/api/ambiance/preview.jpg?t=" + Date.now(); shot.onload = () => shot.classList.add("on"); }
+  if (photo) { shot.src = "/api/ambiance/preview.jpg?t=" + Date.now(); shot.onload = () => shot.classList.add("on"); }
   A.track = "";
   const controls = el("div", { class: "amb-controls" },
     el("div", { class: "amb-track" }),

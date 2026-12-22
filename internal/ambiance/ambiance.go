@@ -162,7 +162,7 @@ func (s *Service) Now() State {
 	return st
 }
 
-// Preview : la dernière image de l'ambiance, en petit (JPEG), ou nil.
+// Preview : la dernière image du défilement de photos, en petit (JPEG), ou nil (visualiseur, album).
 func (s *Service) Preview() []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -868,8 +868,9 @@ func (r *runner) frames() {
 				r.mu.Unlock()
 				drawPhotos(img, prev, cur, now, time.Duration(r.slide.Load())*time.Millisecond)
 			}
-			// L'aperçu de la fenêtre : l'image seule, sans l'heure ni le morceau (la fenêtre les écrit à côté).
-			if !r.album && time.Since(lastPreview) > time.Second {
+			// L'aperçu de la fenêtre : la photo seule, sans l'heure ni le morceau (la fenêtre les écrit à côté). Pas
+			// d'aperçu du visualiseur, comme sur le téléphone : la fenêtre montre sa couleur et l'icône de l'Ambiance.
+			if !r.album && r.viz == nil && time.Since(lastPreview) > time.Second {
 				lastPreview = time.Now()
 				small := image.NewRGBA(image.Rect(0, 0, 480, 270))
 				xdraw.ApproxBiLinear.Scale(small, small.Rect, img, img.Rect, xdraw.Src, nil)
