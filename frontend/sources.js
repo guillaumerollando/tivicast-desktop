@@ -77,6 +77,7 @@ function srcClose() {
   SRC.gen++;
   SRC.node.remove();
   SRC.node = null;
+  if ($("srctop")) $("srctop").remove();
   document.body.classList.remove("src-open");
   removeEventListener("keydown", srcKeys, true);
   $("rail").removeEventListener("click", srcClose, true);
@@ -155,6 +156,7 @@ function srcTop(title, ...actions) {
 function srcIconButton(path, text, onclick, cls = "quiet") {
   const b = button("", onclick, cls + " src-ib");
   b.append(icon(path), el("span", {}, text));
+  b.title = text; // fenêtre étroite : l'icône seule dans l'en-tête, le nom au survol
   return b;
 }
 
@@ -163,6 +165,10 @@ function srcDraw() {
   SRC.stale = false;
   const keep = SRC.node.scrollTop;
   SRC.node.replaceChildren(SRC.kind === "lists" ? srcLists() : SRC.place ? srcFolder() : srcNetwork());
+  // La flèche, le titre et ses boutons montent dans l'en-tête, ferrés à gauche comme sur les autres écrans.
+  const top = SRC.node.querySelector(".src-top"), old = $("srctop");
+  if (old) old.remove();
+  if (top) { top.id = "srctop"; $("title").after(top); }
   SRC.node.scrollTop = keep;
 }
 

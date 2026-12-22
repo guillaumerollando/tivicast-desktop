@@ -230,7 +230,6 @@ function sharing() {
     phoneProfile(d),
     button(T.remove, () => ask(T.confirmPhone(d.name), T.remove, () => send("DELETE", "/api/devices/" + encodeURIComponent(d.id))), "quiet danger")));
   return el("div", { class: "sharing" },
-    el("h1", { class: "page-title" }, ...logoTitle(T.head.sharing)),
     ...S.playing.slice(0, 1).map(n => el("p", { class: "playing" }, T.playing(n))),
     el("div", { class: "columns" },
       el("section", { class: "card" },
@@ -289,7 +288,6 @@ function settings() {
   players().then(p => player.set([["", T.playerAuto], ...p.players.map(x => [x.id, x.name || T.playerSystem])], p.current));
   const share = async () => toast(await copy(T.shareMessage) ? T.shared : T.error);
   return el("div", { class: "settings" },
-    el("h1", { class: "page-title" }, ...logoTitle(T.head.settings)),
     profilesCard(),
     lookCard(),
     el("section", { class: "card" },
@@ -392,11 +390,22 @@ function lookCard() {
   return l.pack ? card : ambLock(card);
 }
 
+// drawTitle : l'en-tête dit où l'on est. « Tivicast » seulement sur l'accueil ; ailleurs le nom de l'écran, à la façon du
+// logo (Rechercher, Chaînes, Dossiers et Navigateur ont leur propre barre, headerSearch et browser.js).
+const HEADS = { settings: "settings", sharing: "sharing", pair: "sharing", paired: "sharing", ambiance: "ambiance" };
+function drawTitle() {
+  const h = $("title"), key = S.lang + (HEADS[view] || "home");
+  if (h.key === key) return;
+  h.key = key;
+  if (HEADS[view]) { h.replaceChildren(...logoTitle(T.head[HEADS[view]])); h.removeAttribute("aria-label"); }
+  else { h.replaceChildren("Tivi", el("span", {}, "cast")); h.setAttribute("aria-label", T.title); }
+}
+
 function render(force) {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
   document.body.dataset.view = view;
-  $("title").setAttribute("aria-label", T.title);
+  drawTitle();
   drawFrame(frame.last);
   drawRail();
   drawProfiles();

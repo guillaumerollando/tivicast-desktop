@@ -151,7 +151,7 @@ function customizeAmbiancePreset(p) {
 async function renderAmbiance(force) {
   if (force) A.key = "";
   if (!A.root || !A.root.isConnected) A.key = "";
-  if (!A.data) $("main").replaceChildren(el("div", { class: "amb-page" }, el("h1", { class: "page-title" }, T.home.ambiance || "Ambiance")));
+  if (!A.data) $("main").replaceChildren(el("div", { class: "amb-page" })); // le titre est dans l'en-tête (drawTitle, app.js)
   await loadAmbiance();
   if (view !== "ambiance") return;
   drawAmbiance();
@@ -231,8 +231,7 @@ function ambRefreshPreview() {
 function ambPage(d) {
   const t = tA(), set = d.settings, s = d.state;
   const head = el("div", { class: "amb-head", style: `background:${ambBrush(AMB_COLOR)}` },
-    el("div", { class: "amb-head-title" }, ambIcon(AMB.sparkle), el("h1", {}, t.title)),
-    el("p", {}, t.sub));
+    el("div", { class: "amb-head-title" }, ambIcon(AMB.sparkle), el("p", {}, t.sub))); // le titre est dans l'en-tête
   const parts = [head];
   if (s.phase) parts.push(ambPlayer(d));
   const cards = [ambPhotosCard(d), ambMusicCard(d), ambDisplayCard(d)];

@@ -11,6 +11,19 @@ body.src-open:has(#cast:not([hidden])) .src-page { bottom: 88px; }
 .src-top > * { --wails-draggable: no-drag; }
 .src-top .page-title { margin: 0 8px 0 0; }
 .src-top .round { margin: 0; }
+/* Dans l'en-tête (srcDraw) : la flèche, le titre de la sous-page et ses boutons, ferrés à gauche à la place du titre de
+   l'écran ; en fenêtre étroite, les boutons perdent leur texte et c'est le nom de la télé qui se raccourcit, comme ailleurs. */
+#srctop { flex: 1 0 auto; min-width: max-content; min-height: 0; flex-wrap: nowrap; padding: 0; gap: 10px; }
+body:not(.src-open) #srctop, body.src-open header :is(#title, #findbar, #webbar) { display: none; }
+body.src-open header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+#srctop .page-title { margin: 0 4px 0 0; font: 800 24px/1.2 "Inter Display"; white-space: nowrap; }
+#srctop > :not(.page-title) { flex: none; }
+body.src-open header .buttons { min-width: 0; flex-shrink: 1; }
+body.src-open header .buttons > :not(#tv) { flex-shrink: 0; }
+body.src-open #tv { min-width: 0; overflow: hidden; }
+body.src-open #tv > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body.src-open #tv > span:first-of-type { flex-shrink: 0; }
+@media (max-width: 1280px) { #srctop .src-ib span { display: none; } }
 .src-ib { display: inline-flex; align-items: center; gap: 8px; }
 .src-ib .icon { width: 20px; height: 20px; }
 button.src-ib:not(.quiet):not(.main) { background: var(--high); }
