@@ -32,7 +32,7 @@ type ambianceLink struct {
 }
 
 func (l ambianceLink) Target() (string, bool, bool, bool) {
-	t := l.s.Engine.Config.Get().TV
+	t := l.s.chosenTV()
 	if t.ID == "" {
 		return "", false, false, false
 	}
@@ -44,7 +44,7 @@ func (l ambianceLink) Target() (string, bool, bool, bool) {
 }
 
 func (l ambianceLink) Send(ctx context.Context, ts, hls, title string) error {
-	t := l.s.Engine.Config.Get().TV
+	t := l.s.chosenTV()
 	if t.ID == "" {
 		return errors.New("aucune télé")
 	}

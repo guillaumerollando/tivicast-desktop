@@ -219,7 +219,7 @@ func (s *Server) watchPath(ctx context.Context, file string, here bool) (watched
 	s.mu.Lock()
 	s.names[key] = [2]string{title, ""}
 	s.mu.Unlock()
-	if t := e.Config.Get().TV; t.ID != "" && !here {
+	if t := s.chosenTV(); t.ID != "" && !here {
 		g := e.Media.Grant(&media.Grant{Root: filepath.Dir(file), Path: filepath.Base(file), Mime: mime, Device: engine.OwnDevice, Video: true, TV: true})
 		m := tv.Media{Key: key, Title: title, Mime: mime, Start: start, Path: g.URLPath(), Retype: g.Retype}
 		return watched{TV: t.Name}, s.cast(ctx, t.ID, m)

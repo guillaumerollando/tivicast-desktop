@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"github.com/libp2p/zeroconf/v2"
-
-	"github.com/rollandostudio/tivicast-desktop/internal/netx"
 )
 
 // gcast est un appareil Google Cast (Chromecast, Google TV, télé avec Cast) : une liaison chiffrée, des messages JSON.
@@ -48,7 +46,7 @@ type castMessage struct {
 }
 
 func findCast(ctx context.Context, found func(*gcast)) {
-	ifs, _ := netx.Interfaces()
+	ifs, _ := interfaces()
 	if len(ifs) == 0 {
 		return
 	}

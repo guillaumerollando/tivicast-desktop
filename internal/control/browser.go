@@ -49,7 +49,7 @@ func (s *Server) browserRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 				texts[k] = t
 			}
 		}
-		answer(w, map[string]any{"lang": code, "tv": e.Config.Get().TV.ID != "", "texts": texts})
+		answer(w, map[string]any{"lang": code, "tv": s.chosenTV().ID != "", "texts": texts})
 	})
 	mux.HandleFunc("POST /api/browser/play", func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
@@ -142,7 +142,7 @@ func (s *Server) watchWeb(ctx context.Context, q WebVideo) (watched, error) {
 	s.names[key] = [2]string{title, poster}
 	s.mu.Unlock()
 	dash := strings.HasSuffix(strings.ToLower(u.Path), ".mpd")
-	if t := e.Config.Get().TV; t.ID != "" && !q.Here {
+	if t := s.chosenTV(); t.ID != "" && !q.Here {
 		if dash { // ni les télés ni notre serveur ne lisent le DASH
 			return watched{}, tvRefused
 		}

@@ -73,6 +73,7 @@ func run(dir string, background bool) error {
 		return err
 	}
 	defer e.Close()
+	e.TV.Watch = true // pendant que la fenêtre est ouverte, l'état des télés est revu (allumée, éteinte), comme le téléphone
 	if def, err := config.DefaultDir(); err == nil && def == dir {
 		// Seulement pour le vrai dossier : un moteur d'essai (--data ailleurs) ne remplace pas le lancement automatique.
 		if system.Autostart() {

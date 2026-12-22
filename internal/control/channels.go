@@ -211,7 +211,7 @@ func (s *Server) watchChannel(ctx context.Context, id string, here bool) (watche
 		return watched{}, apierr.NotFound
 	}
 	e := s.Engine
-	t := e.Config.Get().TV
+	t := s.chosenTV()
 	if here {
 		t = config.TV{}
 	}

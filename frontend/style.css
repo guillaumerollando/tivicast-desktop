@@ -362,6 +362,10 @@ button.tv.on:hover { background: var(--amber-deep-hover); }
 .tvs [aria-pressed=true] .tick { visibility: visible; }
 .tvs .again { color: var(--amber); font-weight: 600; justify-content: center; }
 .tv-none { padding: 10px 12px; display: grid; gap: 4px; max-width: 300px; }
+/* La télé choisie, éteinte : grisée dans l'en-tête et dans la liste. */
+.tv .tv-away { color: var(--soft); font-size: 13px; max-width: 260px; }
+.tvs .away { color: var(--soft); }
+.tvs .away .grow { display: grid; gap: 2px; text-align: start; }
 .searching { display: flex; align-items: center; gap: 10px; }
 .searching::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--amber); animation: turn .8s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }

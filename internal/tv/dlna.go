@@ -41,8 +41,9 @@ var (
 	quick        = &http.Client{Timeout: 4 * time.Second}
 )
 
-// findDLNA cherche les télés. deep : interroge aussi chaque adresse du réseau de la maison.
-func findDLNA(ctx context.Context, known []string, deep bool, found func(*dlna)) {
+// findDLNA cherche les télés. deep : interroge aussi chaque adresse du réseau de la maison. answered : cette adresse a
+// répondu à la recherche en tant que récepteur (elle est allumée, voir awake.go).
+func findDLNA(ctx context.Context, known []string, deep bool, answered func(host string), found func(*dlna)) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	seen := map[string]bool{}
@@ -69,7 +70,7 @@ func findDLNA(ctx context.Context, known []string, deep bool, found func(*dlna))
 	for _, loc := range known {
 		wg.Go(func() { try(loc) })
 	}
-	_, ips := netx.Interfaces()
+	_, ips := interfaces()
 	for _, ip := range ips {
 		wg.Go(func() {
 			c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: ip.AsSlice()})
@@ -86,9 +87,12 @@ func findDLNA(ctx context.Context, known []string, deep bool, found func(*dlna))
 				end := time.Now().Add(1300 * time.Millisecond)
 				for ctx.Err() == nil {
 					_ = c.SetReadDeadline(end)
-					n, _, err := c.ReadFrom(buf)
+					n, from, err := c.ReadFrom(buf)
 					if err != nil {
 						break
+					}
+					if a, ok := from.(*net.UDPAddr); ok && rendererMessage(buf[:n]) {
+						answered(a.IP.String())
 					}
 					if m := locationLine.FindSubmatch(buf[:n]); m != nil && lan(string(m[1])) {
 						wg.Go(func() { try(string(m[1])) })

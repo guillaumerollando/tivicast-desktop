@@ -122,7 +122,7 @@ type albumSlides struct {
 // showAlbum envoie un élément de l'album à la télé choisie ; pour une vidéo (ou le flux du diaporama fluide), rend la
 // clé que montre l'état.
 func (s *Server) showAlbum(ctx context.Context, sl *albumSlides, id string) (string, error) {
-	t := s.Engine.Config.Get().TV
+	t := s.chosenTV()
 	if t.ID == "" {
 		return "", nil
 	}

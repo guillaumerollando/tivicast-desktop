@@ -9,15 +9,19 @@ const TICK = "M9.500 16.200 5.300 12l-1.400 1.400 5.600 5.600 12-12-1.400-1.400z
 const UNLINK = "M17 7h-4v1.900h4c1.710 0 3.100 1.390 3.100 3.100 0 1.430-.980 2.630-2.310 2.980l1.460 1.460C20.880 15.610 22 13.950 22 12a5 5 0 0 0-5-5zm-1 4h-2.190l2 2H16zM2 4.270l3.110 3.110A4.991 4.991 0 0 0 2 12a5 5 0 0 0 5 5h4v-1.900H7c-1.710 0-3.100-1.390-3.100-3.100 0-1.590 1.210-2.900 2.760-3.070L8.730 11H8v2h2.730L13 15.270V17h1.730l4.010 4L20 19.740 3.270 3 2 4.270z";
 
 const chosenTV = () => S.tvs.find(t => t.id === S.tv);
+// awayTV : la télé choisie, éteinte (elle ne répond pas) : la liste ne garde qu'elle d'éteinte. Les vidéos se lisent sur ce
+// PC en attendant ; elle redevient la télé choisie dès qu'elle se rallume (comme le téléphone).
+const awayTV = () => !S.tv && S.tvs.find(t => !t.online);
 
 function drawTVButton() {
-  const b = $("tv"), t = chosenTV(), name = t ? t.name : T.thisPc, key = name + S.lang + !!t;
+  const b = $("tv"), t = chosenTV(), away = awayTV(), name = t ? t.name : T.thisPc, key = name + S.lang + !!t + (away ? away.name : "");
   if (b.sig !== key) {
     b.sig = key;
     b.className = "pill tv" + (t ? " on" : "");
-    b.replaceChildren(icon(t ? CAST : PC), el("span", {}, name), icon(CARET, "icon caret"));
-    b.title = T.tvChoose;
-    b.setAttribute("aria-label", `${T.tvChoose} : ${name}`);
+    b.replaceChildren(icon(t ? CAST : PC), el("span", {}, name), away ? el("span", { class: "tv-away", dir: "auto" }, T.tvAway(away.name)) : "",
+      icon(CARET, "icon caret"));
+    b.title = away ? T.tvAwayHint(away.name) : T.tvChoose;
+    b.setAttribute("aria-label", `${T.tvChoose} : ${name}` + (away ? ` (${T.tvAway(away.name)})` : ""));
   }
   if (TV.menu) fillTVMenu();
 }
@@ -66,12 +70,18 @@ function fillTVMenu() {
     b.setAttribute("aria-pressed", id === S.tv);
     return b;
   };
-  const items = S.tvs.map(t => line(t.id, t.name, CAST)), tv = chosenTV();
+  // La télé choisie éteinte reste dans la liste, grisée, « Ne répond pas : éteinte ? » ; la toucher la cherche à nouveau.
+  const asleep = t => {
+    const b = el("button", { type: "button", class: "away", title: T.tvAwayHint(t.name), onclick: () => send("POST", "/api/tv/search") }, icon(CAST),
+      el("span", { class: "grow" }, el("span", { class: "name", dir: "auto" }, t.name), el("span", { class: "small soft" }, T.tvAsleep)));
+    return b;
+  };
+  const items = S.tvs.map(t => t.online ? line(t.id, t.name, CAST) : asleep(t)), tv = chosenTV();
   // « Se déconnecter de … » (comme le téléphone) : la télé n'est plus choisie, ce que ce PC y lisait s'arrête.
   const off = tv ? el("button", { type: "button", class: "tv-off", onclick: async () => { closeTVMenu(); await send("POST", "/api/tv/disconnect"); } },
     icon(UNLINK), el("span", { class: "grow", dir: "auto" }, T.tvDisconnect(tv.name))) : "";
   TV.list.replaceChildren(line("", T.thisPc, PC), ...items,
-    !items.length && !S.tvSearching ? el("div", { class: "tv-none" }, el("p", { class: "name" }, T.tvNone), el("p", { class: "small soft" }, T.tvNoneText)) : "",
+    !S.tvs.some(t => t.online) && !S.tvSearching ? el("div", { class: "tv-none" }, el("p", { class: "name" }, T.tvNone), el("p", { class: "small soft" }, T.tvNoneText)) : "",
     off,
     S.tvSearching ? el("p", { class: "small soft tv-none searching" }, T.tvSearching)
       : button(T.tvAgain, () => send("POST", "/api/tv/search"), "again"));

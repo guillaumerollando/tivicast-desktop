@@ -84,7 +84,7 @@ type Device struct {
 	Name     string `json:"name"`
 	Location string `json:"location,omitempty"` // description DLNA
 	Cast     string `json:"cast,omitempty"`     // adresse Google Cast
-	Online   bool   `json:"online"`
+	Online   bool   `json:"online"`             // allumée (voir awake.go) ; une télé qui répond en veille ne l'est pas
 }
 
 type device struct {
@@ -130,10 +130,17 @@ type Manager struct {
 	// OnChange : quelque chose de visible a changé. OnProgress : où en est la vidéo (pour « Reprendre »).
 	OnChange   func()
 	OnProgress func(key string, pos, dur float64, done bool)
+	// Watch : pendant que la fenêtre regarde les télés (List), leur état est revu toutes les 15 s, comme le téléphone.
+	Watch bool
 
 	mu        sync.Mutex
 	devices   map[string]*device
 	searching bool
+	scanMu    sync.Mutex      // une recherche à la fois
+	checked   bool            // une revue a eu lieu depuis le démarrage
+	castHosts map[string]bool // télés reconnues à leur service Google Cast (fermé en veille)
+	lookedAt  time.Time
+	watching  bool
 	now       *Now
 	playing   player
 	cancel    context.CancelFunc
@@ -152,13 +159,19 @@ func (m *Manager) Known(d Device) {
 	}
 }
 
-// List rend les télés, par nom.
-func (m *Manager) List() ([]Device, bool) {
+// List rend les télés allumées, par nom (comme le téléphone, seules celles-là sont proposées), et chosen, la télé
+// choisie, même éteinte : elle est alors montrée « éteinte ? » (Online faux). Searching : une recherche est en cours.
+func (m *Manager) List(chosen string) ([]Device, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.looked()
 	out := make([]Device, 0, len(m.devices))
 	for _, d := range m.devices {
-		out = append(out, d.Device)
+		x := d.Device
+		x.Online = m.up(d)
+		if x.Online || x.ID == chosen {
+			out = append(out, x)
+		}
 	}
 	sort.Slice(out, func(i, j int) bool {
 		return strings.ToLower(out[i].Name)+out[i].ID < strings.ToLower(out[j].Name)+out[j].ID
@@ -166,12 +179,14 @@ func (m *Manager) List() ([]Device, bool) {
 	return out, m.searching
 }
 
-// Find rend une télé.
+// Find rend une télé, allumée ou non.
 func (m *Manager) Find(id string) (Device, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if d := m.devices[id]; d != nil {
-		return d.Device, true
+		x := d.Device
+		x.Online = m.up(d)
+		return x, true
 	}
 	return Device{}, false
 }
@@ -184,38 +199,9 @@ func (m *Manager) Search(deep bool) {
 		return
 	}
 	m.searching = true
-	known := []string{}
-	for _, d := range m.devices {
-		if d.Location != "" {
-			known = append(known, d.Location)
-		}
-	}
 	m.mu.Unlock()
 	m.OnChange()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 9*time.Second)
-		defer cancel()
-		seen := map[string]bool{}
-		var wg sync.WaitGroup
-		wg.Go(func() {
-			findDLNA(ctx, known, deep, func(d *dlna) { m.add(seen, d.host(), d.name, d, nil) })
-		})
-		wg.Go(func() {
-			cctx, done := context.WithTimeout(ctx, 4500*time.Millisecond)
-			defer done()
-			findCast(cctx, func(g *gcast) { m.add(seen, g.host(), g.name, nil, g) })
-		})
-		wg.Wait()
-		m.mu.Lock()
-		m.searching = false
-		for id, d := range m.devices {
-			if !seen[id] {
-				d.Online = false
-			}
-		}
-		m.mu.Unlock()
-		m.OnChange()
-	}()
+	go m.scan(deep, true)
 }
 
 // ErrNotFound : aucune télé compatible à l'adresse donnée.
@@ -248,20 +234,22 @@ func (m *Manager) AddByIP(ctx context.Context, address string) (Device, error) {
 			if err != nil {
 				continue
 			}
-			seen := map[string]bool{}
-			m.add(seen, d.host(), d.name, d, nil)
-			for id := range seen {
-				if x, ok := m.Find(id); ok {
-					return x, nil
-				}
+			// Gardée, avec le même état que les autres : allumée si elle lit ou si son service Google Cast répond ; sinon
+			// la prochaine revue (tout de suite) la voit si elle répond à la recherche du réseau.
+			id := m.add(map[string]bool{}, d.host(), d.name, d, nil)
+			m.setOnline(id, m.probe(ctx, d))
+			go m.scan(false, false)
+			if x, ok := m.Find(id); ok {
+				return x, nil
 			}
 		}
 	}
 	return Device{}, ErrNotFound
 }
 
-// add : une télé qui parle les deux langages n'est montrée qu'une fois. Son adresse la désigne.
-func (m *Manager) add(seen map[string]bool, host, name string, d *dlna, g *gcast) {
+// add : une télé qui parle les deux langages n'est montrée qu'une fois. Son adresse la désigne. Rend son identifiant ;
+// qu'elle soit allumée se décide à part (awake.go).
+func (m *Manager) add(seen map[string]bool, host, name string, d *dlna, g *gcast) string {
 	m.mu.Lock()
 	id := ""
 	for k, x := range m.devices {
@@ -281,7 +269,6 @@ func (m *Manager) add(seen map[string]bool, host, name string, d *dlna, g *gcast
 	}
 	x := m.devices[id]
 	seen[id] = true
-	x.Online = true
 	if d != nil {
 		x.dlna, x.Location = d, d.location
 		if x.cast == nil {
@@ -297,6 +284,7 @@ func (m *Manager) add(seen map[string]bool, host, name string, d *dlna, g *gcast
 	}
 	m.mu.Unlock()
 	m.OnChange()
+	return id
 }
 
 // players rend les façons de parler à cette télé, la meilleure pour cette vidéo d'abord.
@@ -343,8 +331,12 @@ func localFor(host string) string {
 
 // Play envoie une vidéo à la télé et rend quand elle l'a acceptée.
 func (m *Manager) Play(ctx context.Context, id string, x Media) error {
+	if m.asleep(ctx, id) {
+		return ErrGone
+	}
 	list := m.players(ctx, id, x)
 	if len(list) == 0 {
+		m.setOnline(id, false)
 		return ErrGone
 	}
 	d, _ := m.Find(id)
@@ -404,7 +396,7 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 	} else {
 		m.end(now)
 	}
-	return gone(first)
+	return m.lost(id, gone(first))
 }
 
 // reason : ce que l'écran « En cours » dit d'un envoi refusé. Rien pour une télé injoignable (le message habituel suffit).
@@ -476,8 +468,12 @@ func gone(err error) error {
 // ShowImage montre une photo (Mime image/…) sur la télé et rend quand elle l'a acceptée. Une photo ne se suit pas : la
 // vidéo qui passait n'est plus suivie, et la barre de lecture s'en va.
 func (m *Manager) ShowImage(ctx context.Context, id string, x Media) error {
+	if m.asleep(ctx, id) {
+		return ErrGone
+	}
 	list := m.players(ctx, id, x)
 	if len(list) == 0 {
+		m.setOnline(id, false)
 		return ErrGone
 	}
 	d, _ := m.Find(id)
@@ -505,7 +501,7 @@ func (m *Manager) ShowImage(ctx context.Context, id string, x Media) error {
 			first = err
 		}
 	}
-	return gone(first)
+	return m.lost(id, gone(first))
 }
 
 func (m *Manager) end(now *Now) {

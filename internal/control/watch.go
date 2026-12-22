@@ -116,7 +116,7 @@ func (s *Server) watchVideo(ctx context.Context, v video, restart, here bool) (w
 	s.mu.Lock()
 	s.names[v.key] = [2]string{v.title, v.poster}
 	s.mu.Unlock()
-	if t := s.Engine.Config.Get().TV; t.ID != "" && !here {
+	if t := s.chosenTV(); t.ID != "" && !here {
 		m, g := s.media(v, start)
 		return watched{TV: t.Name}, s.castVideo(ctx, v, m, t.ID, g)
 	}
@@ -207,6 +207,16 @@ func (s *Server) cast(ctx context.Context, id string, m tv.Media) error {
 		s.keepTV(d)
 	}
 	return nil
+}
+
+// chosenTV : la télé choisie, si elle est allumée. Éteinte, elle reste retenue (montrée « éteinte ? ») mais la vidéo se
+// lit sur ce PC, comme le téléphone lit sur lui-même ; rallumée, elle redevient la télé choisie d'elle-même.
+func (s *Server) chosenTV() config.TV {
+	t := s.Engine.Config.Get().TV
+	if t.ID != "" && !s.tv.Awake(t.ID) {
+		return config.TV{}
+	}
+	return t
 }
 
 func (s *Server) keepTV(d tv.Device) {
