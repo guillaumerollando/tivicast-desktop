@@ -207,15 +207,17 @@ paths:
         Seulement si `features` contient `poster`. Pour un téléphone qui n'arrive pas à charger lui-même l'image d'une
         vidéo (site qui refuse son navigateur) : le PC rend la sienne, la même que dans sa fenêtre (JPEG réduit, en
         base64). Seulement une image (`url`) d'une vidéo de l'historique du profil `profile` ; sinon `introuvable`.
+        Avec `key` (« pc:<identifiant> ») à la place de `url` : l'image tirée de ce fichier du PC, celle de sa carte
+        « Reprendre » quand TMDB n'a pas d'image de fond ; un PC d'avant répond `introuvable`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [url]
               properties:
                 url: { type: string }
+                key: { type: string }
                 profile: { type: string }
       responses:
         "200":
@@ -665,6 +667,14 @@ components:
             plus récent. Le téléphone la prend seulement pour une carte sans image. Un poster absent n'efface jamais
             celui que le PC connaît ; une image venue du téléphone va à une vidéo qui n'en a pas sur le PC, sans en
             changer la date.
+        art:
+          type: object
+          additionalProperties: { type: string }
+          description: |
+            Réponse du PC : par clé, l'image de la carte « Reprendre » du PC (image de fond TMDB du titre reconnu,
+            sinon son affiche TMDB, l'affiche de l'abonnement ou l'image de la source ouverte), pour chaque vidéo envoyée
+            ou rendue, quand ce n'est pas le `poster` que le téléphone a envoyé. Le téléphone la met sur sa carte, à la
+            place de la sienne : les deux cartes ont la même image. Absente : la carte garde l'image du relevé.
     Profile:
       type: object
       required: [id, name, age, color]

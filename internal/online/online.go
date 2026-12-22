@@ -763,6 +763,30 @@ func (s *Store) Owned(address string) bool {
 	return false
 }
 
+// Card : ce que la carte d'une vidéo montre sans TMDB (frontend/library.js, goingCard). Guess : le titre à demander à
+// TMDB (film libre, fichier d'un disque réseau) ; File : un fichier d'un disque réseau ; Show : une série ; Poster :
+// l'adresse de son affiche. Un épisode (« série.n ») : celle de sa série.
+type Card struct {
+	Guess  *titles.Guess
+	File   bool
+	Show   bool
+	Poster string
+}
+
+// CardOf rend la carte de cette vidéo.
+func (s *Store) CardOf(id string) (Card, bool) {
+	show, _, _ := strings.Cut(id, ".")
+	e := s.find(show)
+	if e == nil {
+		return Card{}, false
+	}
+	if e.Type == "" { // fichier d'un disque réseau
+		g := titles.Parse(e.source.Path)
+		return Card{Guess: &g, File: true}, true
+	}
+	return Card{Guess: e.Guess, Show: e.Type == "show", Poster: e.poster}, true
+}
+
 // ByKey retrouve l'identifiant d'une vidéo d'après son adresse.
 func (s *Store) ByKey(key string) (string, bool) {
 	s.mu.Lock()

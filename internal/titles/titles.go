@@ -431,6 +431,14 @@ var (
 	imageSizes = map[string]bool{"w92": true, "w185": true, "w300": true, "w342": true, "w500": true, "w1280": true}
 )
 
+// URL : l'adresse de cette image chez TMDB, pour un téléphone relié qui la charge lui-même ; vide si le nom n'en est pas un.
+func (s *Store) URL(size, name string) string {
+	if !imageName.MatchString(name) {
+		return ""
+	}
+	return s.img + "/t/p/" + size + "/" + name
+}
+
 func (s *Store) imageFile(size, name string) string {
 	return filepath.Join(s.dir, "images", size+"-"+name)
 }

@@ -125,6 +125,7 @@ func (s *Server) Serve(dir string) error {
 	s.titles.OnChange = s.Engine.Touch
 	go s.titles.Prune()
 	s.startServices(dir)
+	s.Engine.API.SetArt(s.cardArt, s.cardStill) // les cartes de « Reprendre » des téléphones prennent les images de la fenêtre
 	go s.Engine.Online.Prune()
 	s.names = map[string][2]string{}
 	s.tv = s.Engine.TV

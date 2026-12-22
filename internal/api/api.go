@@ -75,6 +75,24 @@ type Server struct {
 	mu       sync.Mutex
 	conns    map[string]map[chan struct{}]struct{} // téléphones à l'écoute ; fermer le canal les congédie
 	lastCast castReply                             // dernier état de la télé annoncé aux téléphones
+
+	art   func(key string) string                                        // SetArt
+	still func(ctx context.Context, key string) (file string, err error) // SetArt
+}
+
+// SetArt donne de quoi rendre aux téléphones l'image des cartes de « Reprendre » telle que la fenêtre la dessine : art,
+// l'adresse de l'image d'une vidéo d'après sa clé (vide : celle de son relevé) ; still, l'image tirée d'un fichier de ce
+// PC. Appelé une fois la fenêtre prête, l'API répondant peut-être déjà.
+func (s *Server) SetArt(art func(key string) string, still func(ctx context.Context, key string) (string, error)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.art, s.still = art, still
+}
+
+func (s *Server) artFuncs() (func(string) string, func(context.Context, string) (string, error)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.art, s.still
 }
 
 // Route est une adresse de l'API.
@@ -351,6 +369,10 @@ type historyList struct {
 	// Posters (réponse) : l'image connue ici de chaque vidéo envoyée sans image, par clé, même quand son relevé n'est
 	// pas rendu (lue en dernier sur le téléphone). Un téléphone d'avant ce champ l'ignore.
 	Posters map[string]string `json:"posters,omitempty"`
+	// Art (réponse) : par clé, l'image de la carte « Reprendre » de ce PC (image de fond TMDB du titre reconnu, affiche
+	// de l'abonnement…) quand ce n'est pas celle que le téléphone a envoyée : le téléphone montre la même. Pour chaque
+	// vidéo envoyée ou rendue. Un téléphone d'avant ce champ l'ignore.
+	Art map[string]string `json:"art,omitempty"`
 }
 
 // history échange les relevés : le téléphone envoie les siens et reçoit ceux qui sont plus récents ici. Ceux du profil qui
@@ -369,7 +391,35 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, d config.Device
 		s.Catalog.Hub.Publish(events.Event{Type: events.HistoryChanged})
 		s.OnDevices()
 	}
-	return reply(w, r, historyList{Entries: newer, Posters: posters})
+	return reply(w, r, historyList{Entries: newer, Posters: posters, Art: s.arts(q.Entries, newer)})
+}
+
+// arts : l'image de la carte de ce PC de chaque vidéo envoyée ou rendue, quand ce n'est pas celle que le téléphone a.
+func (s *Server) arts(sent, newer []history.Entry) map[string]string {
+	art, _ := s.artFuncs()
+	if art == nil {
+		return nil
+	}
+	theirs := map[string]string{}
+	for _, e := range sent {
+		theirs[e.Key] = e.Poster
+	}
+	out := map[string]string{}
+	add := func(key string) {
+		if _, done := out[key]; done || key == "" {
+			return
+		}
+		if a := art(key); history.GoodPoster(a) && a != theirs[key] {
+			out[key] = a
+		}
+	}
+	for _, e := range newer {
+		add(e.Key)
+	}
+	for k := range theirs {
+		add(k)
+	}
+	return out
 }
 
 // poster rend l'image d'une vidéo de l'historique telle que ce PC l'a chargée (JPEG réduit) : un téléphone qui n'arrive
@@ -378,10 +428,28 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, d config.Device
 func (s *Server) poster(w http.ResponseWriter, r *http.Request, d config.Device) error {
 	var q struct {
 		URL     string `json:"url"`
+		Key     string `json:"key,omitempty"` // « pc:<identifiant> » : l'image tirée de ce fichier, celle de sa carte
 		Profile string `json:"profile,omitempty"`
 	}
 	if err := read(r, &q); err != nil {
 		return err
+	}
+	if q.Key != "" {
+		_, still := s.artFuncs()
+		if still == nil || !strings.HasPrefix(q.Key, "pc:") {
+			return apierr.NotFound
+		}
+		file, err := still(r.Context(), q.Key)
+		if err != nil {
+			return apierr.NotFound
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return apierr.NotFound
+		}
+		return reply(w, r, struct {
+			Image string `json:"image"`
+		}{base64.StdEncoding.EncodeToString(b)})
 	}
 	profile, ok := s.Profiles.ForPhone(d.ID, q.Profile)
 	if !ok || s.Online == nil || !s.History.HasPoster(profile, q.URL) {
