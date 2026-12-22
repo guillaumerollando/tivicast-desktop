@@ -206,6 +206,13 @@ func TestFenetresSurgissantes(t *testing.T) {
 	if tp.state().Popup != "" {
 		t.Fatal("le bandeau de la fenêtre bloquée ne s'en va pas")
 	}
+	// Blocage coupé dans le menu « ⋮ » : la fenêtre s'ouvre dans la vue.
+	_ = setWebPrefs(webPrefs{Popups: false})
+	defer setWebPrefs(webPrefs{Popups: true})
+	tp.newWindow("https://pub3.fr/", false)
+	if !tp.e.did("load https://pub3.fr/") || tp.state().Popup != "" {
+		t.Fatal("blocage coupé, la fenêtre est encore bloquée")
+	}
 }
 
 func TestPlaceDuSite(t *testing.T) {

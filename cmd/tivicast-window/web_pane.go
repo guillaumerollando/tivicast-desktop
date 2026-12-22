@@ -226,12 +226,13 @@ func (p *pane) fullscreen(on bool) {
 }
 
 // newWindow : le site ouvre une fenêtre. Lien « nouvel onglet » cliqué : il s'ouvre ici. Fenêtre ouverte par un
-// script (pub) : bloquée, signalée (« Ouvrir quand même »).
+// script (pub) : bloquée, signalée (« Ouvrir quand même »), sauf si le blocage est coupé dans le menu « ⋮ » du
+// navigateur (webprefs.go) : elle s'ouvre ici aussi.
 func (p *pane) newWindow(to string, clicked bool) {
 	if !webAddress(to) {
 		return
 	}
-	if clicked {
+	if clicked || !webPrefsNow().Popups {
 		p.e.load(to)
 		return
 	}

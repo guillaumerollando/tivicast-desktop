@@ -49,6 +49,7 @@ var (
 	procGlobalUnlock      = kernel32.NewProc("GlobalUnlock")
 	gdi32                 = windows.NewLazySystemDLL("gdi32.dll")
 	procCreateSolidBrush  = gdi32.NewProc("CreateSolidBrush")
+	iidICoreWebView2_2    = windows.GUID{Data1: 0x9e8f0cf8, Data2: 0xe670, Data3: 0x4b5e, Data4: [8]byte{0xb2, 0xbc, 0x73, 0xe0, 0x61, 0xe3, 0x18, 0x4c}}
 	iidICoreWebView2_4    = windows.GUID{Data1: 0x20d02d59, Data2: 0x6df2, Data3: 0x42dc, Data4: [8]byte{0xbd, 0x06, 0xf9, 0x8a, 0x69, 0x4b, 0x13, 0x02}}
 	webView2Dll           = "EmbeddedBrowserWebView.dll"
 	createEnvironmentProc = "CreateWebViewEnvironmentWithOptionsInternal"
@@ -516,3 +517,19 @@ func streamBytes(st com) []byte {
 }
 
 func (s *wv2Site) focusApp() { go s.b.win.Focus() }
+
+// clearCookies : tous les cookies de la vue du site (ICoreWebView2_2.get_CookieManager, puis DeleteAllCookies).
+func (s *wv2Site) clearCookies() bool {
+	const getCookieManager, deleteAllCookies = 66, 10
+	v2 := s.view.query(&iidICoreWebView2_2)
+	if v2.p == nil {
+		return false
+	}
+	defer v2.release()
+	m := v2.object(getCookieManager)
+	if m.p == nil {
+		return false
+	}
+	defer m.release()
+	return m.call(deleteAllCookies) == 0
+}

@@ -352,6 +352,19 @@ func pngOf(img objc.ID) []byte {
 	return append([]byte(nil), unsafe.Slice(p, n)...)
 }
 
+// clearCookies : les cookies du magasin de données de la vue du site (WKWebsiteDataTypeCookies, depuis toujours).
+func (s *wkSite) clearCookies() bool {
+	store := s.view.Send(sel("configuration")).Send(sel("websiteDataStore"))
+	if store == 0 {
+		return false
+	}
+	types := cls("NSSet").Send(sel("setWithObject:"), nsStr("WKWebsiteDataTypeCookies"))
+	var block objc.Block
+	block = objc.NewBlock(func(objc.Block) { block.Release() })
+	store.Send(sel("removeDataOfTypes:modifiedSince:completionHandler:"), types, cls("NSDate").Send(sel("distantPast")), block)
+	return true
+}
+
 func (s *wkSite) focusApp() {
 	if s.app != 0 {
 		s.content.Send(sel("window")).Send(sel("makeFirstResponder:"), s.app)
