@@ -1,14 +1,25 @@
-// Repérage des vidéos de la vue des sites (web_linux.go), dans un monde isolé : le site ne voit ni ce script ni le
-// gestionnaire de messages « tivicast », seul lien vers le programme. Mêmes règles que le téléphone (et que bar.js) :
-// vidéos de la page, de ses balises, des réponses que hook.js signale, des lecteurs dans des cadres (le script tourne
-// aussi dans chaque cadre et passe ce qu'il trouve à la page principale), le tout sans les pubs ni les morceaux de flux.
+// Repérage des vidéos de la vue des sites (web_linux.go, web_darwin.go, web_windows.go), dans un monde isolé : le site ne
+// voit ni ce script ni le gestionnaire de messages « tivicast », seul lien vers le programme (sous Windows, WebView2 n'a
+// pas de monde isolé : le script tourne dans celui du site, qui ne peut de toute façon que proposer des vidéos). Mêmes
+// règles que le téléphone (et que bar.js) : vidéos de la page, de ses balises, des réponses que hook.js signale, des
+// lecteurs dans des cadres (le script tourne aussi dans chaque cadre et passe ce qu'il trouve à la page principale), le
+// tout sans les pubs ni les morceaux de flux.
 (function () {
   "use strict";
   if (!/^https?:$/.test(location.protocol)) return;
   var TOP = window === window.top;
   var found = [], drm = false, arteAsked = "", lastInput = 0, tried = 0, started = Date.now();
-  // Le seul envoi vers le programme (page principale) ; un cadre passe par elle.
-  function send(o) { try { window.webkit.messageHandlers.tivicast.postMessage(JSON.stringify(o)); } catch (e) {} }
+  // Le seul envoi vers le programme (page principale) ; un cadre passe par elle. WebKit (Linux, macOS) : le gestionnaire
+  // « tivicast » du monde isolé ; WebView2 (Windows, sans monde isolé) : chrome.webview, pris avant tout script du site.
+  var wv = window.chrome && window.chrome.webview, wvPost = wv && wv.postMessage && wv.postMessage.bind(wv);
+  var stringify = JSON.stringify;
+  function send(o) {
+    try {
+      var wk = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tivicast;
+      if (wk) wk.postMessage(stringify(o));
+      else if (wvPost) wvPost(stringify(o));
+    } catch (e) {}
+  }
   function up(o) { if (TOP) take(o); else try { window.top.postMessage({ tivicastFrame: o }, "*"); } catch (e) {} }
 
   // ---------------------------------------------------------------- ce qui n'est pas une vidéo à envoyer

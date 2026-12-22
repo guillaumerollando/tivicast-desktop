@@ -1,10 +1,8 @@
 package main
 
 import (
-	_ "embed"
 	"encoding/json"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -34,14 +32,6 @@ import (
 //   - Le site ne peut charger que des pages web : toute autre adresse (dont celles de l'appli) est refusée. Une fenêtre
 //     qu'il ouvre s'ouvre ici si elle vient d'un lien cliqué, sinon elle est bloquée et signalée (« Ouvrir quand même »).
 //   - Cookies et connexions : la même session WebKit que l'appli, gardée dans le dossier de données.
-
-//go:embed sniff.js
-var sniffScript string
-
-//go:embed hook.js
-var hookScript string
-
-const world = "tivicast"
 
 var wk struct {
 	once sync.Once
@@ -186,49 +176,6 @@ func loadWebLib() {
 }
 
 func cstr(p *byte) string { return goString(unsafe.Pointer(p)) }
-
-// webFound : une vidéo repérée dans la page, telle que la liste la montre.
-type webFound struct {
-	URL   string  `json:"url"`
-	HLS   bool    `json:"hls"`
-	Dur   float64 `json:"dur"`   // secondes ; -1 : direct ; 0 : inconnue
-	Label string  `json:"label"` // nom à montrer
-	Host  string  `json:"host"`
-	Q     int     `json:"q"` // nombre de qualités d'une liste HLS
-	H     int     `json:"h"` // la plus haute (720, 1080…)
-}
-
-// webState : ce que la page de l'appli montre du site (frontend/browser.js).
-type webState struct {
-	Open     bool        `json:"open"` // une page est ouverte (sinon l'accueil du navigateur)
-	URL      string      `json:"url"`
-	Title    string      `json:"title"`
-	Progress float64     `json:"progress"`
-	Loading  bool        `json:"loading"`
-	Back     bool        `json:"back"`
-	Forward  bool        `json:"forward"`
-	Found    []webFound  `json:"found"`
-	Problem  *webProblem `json:"problem"`
-	Popup    string      `json:"popup"`  // fenêtre surgissante bloquée
-	Broken   bool        `json:"broken"` // une vidéo lancée dans la page n'a pas pu se lire (modules manquants)
-	DRM      bool        `json:"drm"`
-	Played   int         `json:"played"` // augmente à chaque vidéo lancée par l'utilisateur dans la page
-	Icon     string      `json:"icon"`
-	Image    string      `json:"image"`
-	Full     bool        `json:"full"` // vidéo du site en plein écran
-}
-
-type webProblem struct {
-	Kind string `json:"kind"`
-	URL  string `json:"url"`
-}
-
-// rect : la place du site dans la fenêtre, en pixels de la page de l'appli. Snap : un menu de l'appli va passer
-// dessus ; la page reçoit d'abord une image du site (webSnap) à montrer à sa place, puis demande de le cacher.
-type rect struct {
-	X, Y, W, H float64
-	Show, Snap bool
-}
 
 type siteView struct {
 	b            *browser
@@ -397,11 +344,6 @@ func (s *siteView) connect(ucm uintptr) {
 	c(ucm, "script-message-received::"+world, cbMessage, 0, 0, 0)
 }
 
-func webAddress(u string) bool {
-	p, err := url.Parse(u)
-	return err == nil && (p.Scheme == "http" || p.Scheme == "https") && p.Host != "" && len(u) <= 8<<10
-}
-
 // decide : ce que le site a le droit d'ouvrir. Vrai : décidé ici.
 func (s *siteView) decide(decision, kind uintptr) uintptr {
 	switch kind {
@@ -567,20 +509,6 @@ func (s *siteView) message(msg string) {
 	s.mu.Unlock()
 	s.place()
 	s.push()
-}
-
-func clip(t string, n int) string {
-	if len(t) > n {
-		return t[:n]
-	}
-	return t
-}
-
-func webOrEmpty(u string) string {
-	if webAddress(u) {
-		return u
-	}
-	return ""
 }
 
 // push envoie l'état à la page de l'appli, regroupé (une page qui charge change d'état sans arrêt).

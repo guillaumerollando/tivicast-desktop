@@ -17,18 +17,17 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/control"
 )
 
-// Windows et macOS, en attendant une deuxième vue web posée dans la fenêtre comme sous Linux (web_linux.go) : choisir
-// un site emmène la fenêtre sur ce site ; une barre ajoutée à chaque page (bar.js) garde le logo, le retour à Tivicast,
-// l'adresse, les favoris, et repère les vidéos pour les lire sur la télé. Les seuls messages d'un site sont ceux de la
-// barre (« tivicast:… »), traités ici comme venant d'un inconnu : proposer une vidéo à lire, une page à mettre en
-// favori, revenir à l'appli.
+// Windows et macOS, en secours seulement, quand la vue du site n'a pas pu être posée dans la fenêtre (web_embed.go :
+// WebView2 ou WKWebView introuvable) : choisir un site emmène la fenêtre sur ce site ; une barre ajoutée à chaque page
+// (bar.js) garde le logo, le retour à Tivicast, l'adresse, les favoris, et repère les vidéos pour les lire sur la télé.
+// Les seuls messages d'un site sont ceux de la barre (« tivicast:… »), traités ici comme venant d'un inconnu : proposer
+// une vidéo à lire, une page à mettre en favori, revenir à l'appli.
 
 //go:embed bar.js
 var pageScript string
 
-// attach branche le navigateur sur la fenêtre de l'appli : la barre est ajoutée à chaque page d'un site.
-func (b *browser) attach(w *application.WebviewWindow) {
-	b.win = w
+// legacyAttach branche le secours sur la fenêtre de l'appli : la barre est ajoutée à chaque page d'un site.
+func (b *browser) legacyAttach(w *application.WebviewWindow) {
 	inject := func(*application.WindowEvent) { go b.inject() }
 	// Page en échec (adresse introuvable, pas de réseau…) : WebKit montre sa page d'erreur un peu après la fin du
 	// chargement ; la barre y est remise, pour pouvoir revenir.
@@ -141,12 +140,8 @@ func (b *browser) rawMessage() func(application.Window, string, *application.Ori
 	return b.message
 }
 
-// webRoutes : la page de l'appli emmène la fenêtre sur un site {"url": "…"}.
-func (b *browser) webRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /window/web", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]bool{"embedded": false})
-	})
+// legacyRoutes : la page de l'appli emmène la fenêtre sur un site {"url": "…"} (secours).
+func (b *browser) legacyRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /window/browser", func(w http.ResponseWriter, r *http.Request) {
 		var q struct{ URL string }
 		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&q)
