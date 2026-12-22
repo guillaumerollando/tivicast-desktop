@@ -15,7 +15,7 @@ body.src-open:has(#cast:not([hidden])) .src-page { bottom: 88px; }
    l'écran ; en fenêtre étroite, les boutons perdent leur texte et c'est le nom de la télé qui se raccourcit, comme ailleurs. */
 #srctop { flex: 1 0 auto; min-width: max-content; min-height: 0; flex-wrap: nowrap; padding: 0; gap: 10px; }
 body:not(.src-open) #srctop, body.src-open header :is(#title, #findbar, #webbar) { display: none; }
-body.src-open header { gap: 16px; background: var(--glow) no-repeat, var(--bg); }
+body.src-open header { gap: 16px; }
 #srctop .page-title { margin: 0 4px 0 0; font: 800 24px/1.2 "Inter Display"; white-space: nowrap; }
 #srctop > :not(.page-title) { flex: none; }
 body.src-open header .buttons { min-width: 0; flex-shrink: 1; }

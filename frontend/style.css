@@ -56,9 +56,12 @@ body[data-view=browser] .rail-label { display: none; }
 
 /* En-tête : le nom, les dossiers partagés et le téléphone relié, puis la télé et le partage. Il flotte sur le film mis en
    avant, et prend un fond quand la page défile dessous. */
-header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 24px; padding: 14px var(--edge); height: var(--head); transition: background .2s, box-shadow .2s; }
+header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 24px; padding: 14px var(--edge); height: var(--head); background: var(--glow) no-repeat, rgb(var(--bg-rgb) / .96); }
 /* Les en-têtes opaques redessinent le halo à leur place (même origine que #page) : il continue sans couture. */
-.scrolled header { background: var(--glow) no-repeat, rgb(var(--bg-rgb) / .96); }
+/* Un seul en-tête partout, le même dès l'ouverture de la page et pendant le défilement (rien ne bouge au premier cran).
+   Seule exception : posé sur la grande image du film du jour, il reste transparent tant qu'on n'a pas défilé. */
+body[data-view=home]:has(#page .star) header { transition: background .2s; }
+body[data-view=home]:has(#page .star):not(.scrolled) header { background: none; }
 .buttons { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .link { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 300px; padding: 6px 16px 6px 12px; border-radius: 14px; background: rgb(var(--glass-rgb) / .8); text-align: start; font-weight: 400; }
 .link:hover { background: var(--hover); }
@@ -181,7 +184,7 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 /* Le titre est ferré à gauche, au même endroit que « Tivicast » et que le navigateur, quelle que soit la largeur : l'en-tête
    ne cherche pas à s'aligner sur le contenu centré dessous. */
 :is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) #title { display: none; }
-:is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) header { gap: 16px; background: var(--glow) no-repeat, var(--bg); }
+:is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) header { gap: 16px; }
 /* Fenêtre étroite : la barre garde le titre, ses boutons et la recherche ; c'est le nom de la télé qui se raccourcit, comme
    dans le navigateur (browser.css), au lieu de passer sur la barre. */
 :is([data-view=search], [data-view=channels], [data-view=folders]) #findbar { min-width: max-content; }

@@ -33,6 +33,7 @@
 dialog.link-dialog { width: 520px; max-width: calc(100vw - 48px); }
 dialog.link-dialog > h2 { margin-bottom: 8px; }
 dialog .head button .icon { width: 20px; height: 20px; margin-inline-end: 8px; vertical-align: -5px; }
+dialog .head button .icon:only-child { margin-inline-end: 0; } /* bouton qui n'a qu'une icône (la croix) : centrée */
 dialog.link-dialog .head, dialog.style-dialog .head { gap: 8px; flex-wrap: wrap; }
 .link-note { margin: -6px 0 0; }
 .link-note.bad { color: var(--error); }
