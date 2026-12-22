@@ -722,5 +722,11 @@
  "errors.source_hors_ligne": "Il video non risponde: il sito o il canale potrebbe essere offline. Riprova più tardi.",
  "errors.sous_titres_illisibles": "Impossibile leggere questi sottotitoli.",
  "sources.favAdd": "Aggiungi ai preferiti",
- "sources.favRemove": "Rimuovi dai preferiti"
+ "sources.favRemove": "Rimuovi dai preferiti",
+ "tvAddIp": "Aggiungi una TV tramite indirizzo IP",
+ "tvIpLabel": "Indirizzo IP della TV",
+ "tvIpHelp": "La trovi nelle impostazioni di rete della TV.",
+ "tvAdd": "Aggiungi",
+ "tvDisconnect": "Disconnetti da {0}",
+ "tvIpNotFound": "Nessuna TV compatibile trovata all’indirizzo {0}."
 }

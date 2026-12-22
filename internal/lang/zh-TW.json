@@ -712,5 +712,11 @@
  "errors.source_hors_ligne": "影片沒有回應：網站或頻道可能已離線。請稍後再試。",
  "errors.sous_titres_illisibles": "無法讀取這些字幕。",
  "sources.favAdd": "加入書籤",
- "sources.favRemove": "從書籤移除"
+ "sources.favRemove": "從書籤移除",
+ "tvAddIp": "用 IP 位址新增電視",
+ "tvIpLabel": "電視 IP 位址",
+ "tvIpHelp": "可在電視的網路設定中找到。",
+ "tvAdd": "新增",
+ "tvDisconnect": "中斷與 {0} 的連線",
+ "tvIpNotFound": "在 {0} 找不到相容的電視。"
 }

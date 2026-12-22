@@ -719,5 +719,11 @@
  "errors.source_hors_ligne": "Das Video antwortet nicht: Die Seite oder der Sender ist vielleicht offline. Versuch es später erneut.",
  "errors.sous_titres_illisibles": "Diese Untertitel konnten nicht gelesen werden.",
  "sources.favAdd": "Zu Lesezeichen hinzufügen",
- "sources.favRemove": "Aus Lesezeichen entfernen"
+ "sources.favRemove": "Aus Lesezeichen entfernen",
+ "tvAddIp": "Fernseher per IP-Adresse hinzufügen",
+ "tvIpLabel": "IP-Adresse des Fernsehers",
+ "tvIpHelp": "Du findest sie in den Netzwerkeinstellungen des Fernsehers.",
+ "tvAdd": "Hinzufügen",
+ "tvDisconnect": "Von {0} trennen",
+ "tvIpNotFound": "Kein kompatibler Fernseher unter {0} gefunden."
 }

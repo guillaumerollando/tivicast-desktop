@@ -712,5 +712,11 @@
  "errors.source_hors_ligne": "動画が応答しません。サイトやチャンネルがオフラインの可能性があります。しばらくしてからもう一度お試しください。",
  "errors.sous_titres_illisibles": "この字幕を読み込めませんでした。",
  "sources.favAdd": "ブックマークに追加",
- "sources.favRemove": "ブックマークから削除"
+ "sources.favRemove": "ブックマークから削除",
+ "tvAddIp": "IPアドレスでテレビを追加",
+ "tvIpLabel": "テレビのIPアドレス",
+ "tvIpHelp": "テレビのネットワーク設定で確認できます。",
+ "tvAdd": "追加",
+ "tvDisconnect": "{0} から切断",
+ "tvIpNotFound": "{0} に対応テレビが見つかりません。"
 }

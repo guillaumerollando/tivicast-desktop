@@ -712,5 +712,11 @@
  "errors.source_hors_ligne": "Video không phản hồi: trang web hoặc kênh có thể đang ngoại tuyến. Hãy thử lại sau.",
  "errors.sous_titres_illisibles": "Không đọc được phụ đề này.",
  "sources.favAdd": "Thêm vào dấu trang",
- "sources.favRemove": "Xóa khỏi dấu trang"
+ "sources.favRemove": "Xóa khỏi dấu trang",
+ "tvAddIp": "Thêm TV bằng địa chỉ IP",
+ "tvIpLabel": "Địa chỉ IP của TV",
+ "tvIpHelp": "Bạn có thể tìm thấy trong phần cài đặt mạng của TV.",
+ "tvAdd": "Thêm",
+ "tvDisconnect": "Ngắt kết nối khỏi {0}",
+ "tvIpNotFound": "Không tìm thấy TV tương thích tại {0}."
 }

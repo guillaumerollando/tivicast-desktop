@@ -741,5 +741,11 @@
  "errors.source_hors_ligne": "Wideo nie odpowiada: strona lub kanał mogą być offline. Spróbuj później.",
  "errors.sous_titres_illisibles": "Nie udało się odczytać tych napisów.",
  "sources.favAdd": "Dodaj do zakładek",
- "sources.favRemove": "Usuń z zakładek"
+ "sources.favRemove": "Usuń z zakładek",
+ "tvAddIp": "Dodaj TV przez adres IP",
+ "tvIpLabel": "Adres IP telewizora",
+ "tvIpHelp": "Znajdziesz go w ustawieniach sieci telewizora.",
+ "tvAdd": "Dodaj",
+ "tvDisconnect": "Rozłącz z {0}",
+ "tvIpNotFound": "Pod adresem {0} nie znaleziono zgodnego telewizora."
 }

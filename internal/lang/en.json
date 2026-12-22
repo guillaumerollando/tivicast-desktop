@@ -719,5 +719,11 @@
  "errors.source_hors_ligne": "The video isn’t responding: the site or channel may be offline. Try again later.",
  "errors.sous_titres_illisibles": "Couldn’t read these subtitles.",
  "sources.favAdd": "Add to bookmarks",
- "sources.favRemove": "Remove from bookmarks"
+ "sources.favRemove": "Remove from bookmarks",
+ "tvAddIp": "Add a TV by IP address",
+ "tvIpLabel": "TV IP address",
+ "tvIpHelp": "You’ll find it in the TV’s network settings.",
+ "tvAdd": "Add",
+ "tvDisconnect": "Disconnect from {0}",
+ "tvIpNotFound": "No compatible TV found at {0}."
 }

@@ -712,5 +712,11 @@
  "errors.source_hors_ligne": "视频没有响应：网站或频道可能已离线。请稍后再试。",
  "errors.sous_titres_illisibles": "无法读取此字幕。",
  "sources.favAdd": "添加到收藏",
- "sources.favRemove": "从收藏中移除"
+ "sources.favRemove": "从收藏中移除",
+ "tvAddIp": "通过 IP 地址添加电视",
+ "tvIpLabel": "电视 IP 地址",
+ "tvIpHelp": "可在电视的网络设置中找到。",
+ "tvAdd": "添加",
+ "tvDisconnect": "断开与 {0} 的连接",
+ "tvIpNotFound": "在 {0} 未找到兼容的电视。"
 }

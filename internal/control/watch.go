@@ -26,11 +26,12 @@ import (
 )
 
 var (
-	tvGone    = apierr.TVGone
-	tvRefused = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_refuse", Message: "La télé ne sait pas lire cette vidéo."}
-	nasGone   = &apierr.Error{Status: http.StatusBadGateway, Code: "source_injoignable", Message: "La source de cette vidéo ne répond pas."}
-	tvShown   = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_echec_montre", Message: "La télé ne lit pas cette vidéo (raison sur l'écran En cours)."}
-	tvPage    = &apierr.Error{Status: http.StatusConflict, Code: "chaine_page", Message: "Cette chaîne n'existe que sur sa page web."}
+	tvGone     = apierr.TVGone
+	tvRefused  = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_refuse", Message: "La télé ne sait pas lire cette vidéo."}
+	nasGone    = &apierr.Error{Status: http.StatusBadGateway, Code: "source_injoignable", Message: "La source de cette vidéo ne répond pas."}
+	tvShown    = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_echec_montre", Message: "La télé ne lit pas cette vidéo (raison sur l'écran En cours)."}
+	tvNotFound = &apierr.Error{Status: http.StatusNotFound, Code: "tele_introuvable", Message: "Aucune télé compatible trouvée à cette adresse."}
+	tvPage     = &apierr.Error{Status: http.StatusConflict, Code: "chaine_page", Message: "Cette chaîne n'existe que sur sa page web."}
 )
 
 // video est de quoi lire une vidéo, d'où qu'elle vienne.
@@ -415,6 +416,41 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 			t = config.TV{ID: d.ID, Name: d.Name, Location: d.Location, Cast: d.Cast}
 		}
 		if err := e.Config.Update(func(c *config.Data) error { c.TV = t; return nil }); err != nil {
+			return err
+		}
+		e.Touch()
+		return nil
+	})
+	// « Ajouter une télé par adresse IP » (comme le téléphone) : trouvée, elle devient la télé choisie.
+	mux.HandleFunc("POST /api/tv/add", func(w http.ResponseWriter, r *http.Request) {
+		var q struct{ Address string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&q) != nil {
+			apierr.Write(w, apierr.BadRequest)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
+		d, err := s.tv.AddByIP(ctx, q.Address)
+		if err != nil {
+			apierr.Write(w, tvNotFound)
+			return
+		}
+		t := config.TV{ID: d.ID, Name: d.Name, Location: d.Location, Cast: d.Cast}
+		if err := e.Config.Update(func(c *config.Data) error { c.TV = t; return nil }); err != nil {
+			apierr.Write(w, err)
+			return
+		}
+		e.Touch()
+		answer(w, d)
+	})
+	// « Se déconnecter de … » : la télé n'est plus choisie ; ce que ce PC y lisait s'arrête (elle revient à ce qu'elle
+	// montrait avant), comme TvCast.disconnect du téléphone.
+	do("POST /api/tv/disconnect", func(r *http.Request) error {
+		id := e.Config.Get().TV.ID
+		if n := s.tv.Now(); n != nil && id != "" && n.TV == id {
+			_ = s.tv.Order(r.Context(), "stop", 0)
+		}
+		if err := e.Config.Update(func(c *config.Data) error { c.TV = config.TV{}; return nil }); err != nil {
 			return err
 		}
 		e.Touch()

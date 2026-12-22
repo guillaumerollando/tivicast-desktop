@@ -719,5 +719,11 @@
  "errors.source_hors_ligne": "Video yanıt vermiyor: site veya kanal çevrim dışı olabilir. Daha sonra tekrar deneyin.",
  "errors.sous_titres_illisibles": "Bu altyazılar okunamadı.",
  "sources.favAdd": "Yer imlerine ekle",
- "sources.favRemove": "Yer imlerinden kaldır"
+ "sources.favRemove": "Yer imlerinden kaldır",
+ "tvAddIp": "IP adresiyle TV ekle",
+ "tvIpLabel": "TV'nin IP adresi",
+ "tvIpHelp": "TV'nin ağ ayarlarında bulabilirsiniz.",
+ "tvAdd": "Ekle",
+ "tvDisconnect": "Bağlantıyı kes: {0}",
+ "tvIpNotFound": "{0} adresinde uyumlu bir TV bulunamadı."
 }

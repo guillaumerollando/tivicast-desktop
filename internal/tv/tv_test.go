@@ -346,3 +346,24 @@ func TestShowImage(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// « Ajouter une télé par adresse IP » : sa description est cherchée aux chemins habituels ; rien à l'adresse : ErrNotFound.
+func TestAjoutParAdresse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/dmr.xml" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, `<root><device><friendlyName>Salon</friendlyName><UDN>uuid:salon</UDN><serviceList><service>`+
+			`<serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/av</controlURL></service></serviceList></device></root>`)
+	}))
+	defer srv.Close()
+	m := &Manager{OnChange: func() {}}
+	d, err := m.AddByIP(context.Background(), strings.TrimPrefix(srv.URL, "http://"))
+	if err != nil || d.Name != "Salon" || !strings.HasSuffix(d.Location, "/dmr.xml") {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if _, err := m.AddByIP(context.Background(), "8.8.8.8"); err != ErrNotFound {
+		t.Fatal("adresse hors de la maison acceptée")
+	}
+}

@@ -712,5 +712,11 @@
  "errors.source_hors_ligne": "Video tidak merespons: situs atau saluran mungkin sedang offline. Coba lagi nanti.",
  "errors.sous_titres_illisibles": "Tidak bisa membaca subtitle ini.",
  "sources.favAdd": "Tambahkan ke bookmark",
- "sources.favRemove": "Hapus dari bookmark"
+ "sources.favRemove": "Hapus dari bookmark",
+ "tvAddIp": "Tambahkan TV lewat alamat IP",
+ "tvIpLabel": "Alamat IP TV",
+ "tvIpHelp": "Anda bisa menemukannya di pengaturan jaringan TV.",
+ "tvAdd": "Tambah",
+ "tvDisconnect": "Putuskan dari {0}",
+ "tvIpNotFound": "Tidak ada TV yang kompatibel di {0}."
 }

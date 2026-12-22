@@ -722,5 +722,11 @@
  "errors.source_hors_ligne": "O vídeo não responde: o site ou o canal pode estar fora do ar. Tente de novo mais tarde.",
  "errors.sous_titres_illisibles": "Não foi possível ler estas legendas.",
  "sources.favAdd": "Adicionar aos favoritos",
- "sources.favRemove": "Remover dos favoritos"
+ "sources.favRemove": "Remover dos favoritos",
+ "tvAddIp": "Adicionar TV pelo endereço IP",
+ "tvIpLabel": "Endereço IP da TV",
+ "tvIpHelp": "Você encontra nas configurações de rede da TV.",
+ "tvAdd": "Adicionar",
+ "tvDisconnect": "Desconectar de {0}",
+ "tvIpNotFound": "Nenhuma TV compatível encontrada em {0}."
 }

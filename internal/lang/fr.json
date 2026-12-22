@@ -722,5 +722,11 @@
  "errors.source_hors_ligne": "La vidéo ne répond pas : le site ou la chaîne est peut-être hors ligne. Réessaie plus tard.",
  "errors.sous_titres_illisibles": "Impossible de lire ces sous-titres.",
  "sources.favAdd": "Ajouter aux favoris",
- "sources.favRemove": "Retirer des favoris"
+ "sources.favRemove": "Retirer des favoris",
+ "tvAddIp": "Ajouter une télé par adresse IP",
+ "tvIpLabel": "Adresse IP de la télé",
+ "tvIpHelp": "Tu la trouves dans les réglages réseau de la télé.",
+ "tvAdd": "Ajouter",
+ "tvDisconnect": "Se déconnecter de {0}",
+ "tvIpNotFound": "Aucune télé compatible trouvée à l’adresse {0}."
 }

@@ -6,6 +6,7 @@ const CAST = "M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0
 const PC = "M20 18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2H0v2h24v-2zM4 6h16v10H4z";
 const CARET = "M7 9.500l5 5 5-5z";
 const TICK = "M9.500 16.200 5.300 12l-1.400 1.400 5.600 5.600 12-12-1.400-1.400z";
+const UNLINK = "M17 7h-4v1.900h4c1.710 0 3.100 1.390 3.100 3.100 0 1.430-.980 2.630-2.310 2.980l1.460 1.460C20.880 15.610 22 13.950 22 12a5 5 0 0 0-5-5zm-1 4h-2.190l2 2H16zM2 4.270l3.110 3.110A4.991 4.991 0 0 0 2 12a5 5 0 0 0 5 5h4v-1.900H7c-1.710 0-3.100-1.390-3.100-3.100 0-1.590 1.210-2.900 2.760-3.070L8.730 11H8v2h2.730L13 15.270V17h1.730l4.010 4L20 19.740 3.270 3 2 4.270z";
 
 const chosenTV = () => S.tvs.find(t => t.id === S.tv);
 
@@ -29,6 +30,8 @@ function tvMenu() {
   TV.menu.setAttribute("role", "dialog");
   TV.menu.setAttribute("aria-label", T.tvChoose);
   TV.key = "";
+  TV.list = el("div", { class: "tv-list" });
+  TV.menu.append(TV.list, tvByAddress());
   document.body.append(TV.menu);
   const r = $("tv").getBoundingClientRect(), rtl = document.documentElement.dir === "rtl";
   TV.menu.style.top = r.bottom + 6 + "px";
@@ -56,19 +59,53 @@ function fillTVMenu() {
   const key = JSON.stringify([S.tvs, S.tv, S.tvSearching, S.lang]);
   if (key === TV.key) return;
   TV.key = key;
-  const at = [...TV.menu.querySelectorAll("button")].indexOf(document.activeElement);
+  const at = [...TV.list.querySelectorAll("button")].indexOf(document.activeElement);
   const choose = id => async () => { closeTVMenu(); if (id !== S.tv) await send("POST", "/api/tv", { id }); };
   const line = (id, name, d) => {
     const b = el("button", { type: "button", onclick: choose(id) }, icon(d), el("span", { class: "grow", dir: "auto" }, name), icon(TICK, "icon tick"));
     b.setAttribute("aria-pressed", id === S.tv);
     return b;
   };
-  const items = S.tvs.map(t => line(t.id, t.name, CAST));
-  TV.menu.replaceChildren(line("", T.thisPc, PC), ...items,
+  const items = S.tvs.map(t => line(t.id, t.name, CAST)), tv = chosenTV();
+  // « Se déconnecter de … » (comme le téléphone) : la télé n'est plus choisie, ce que ce PC y lisait s'arrête.
+  const off = tv ? el("button", { type: "button", class: "tv-off", onclick: async () => { closeTVMenu(); await send("POST", "/api/tv/disconnect"); } },
+    icon(UNLINK), el("span", { class: "grow", dir: "auto" }, T.tvDisconnect(tv.name))) : "";
+  TV.list.replaceChildren(line("", T.thisPc, PC), ...items,
     !items.length && !S.tvSearching ? el("div", { class: "tv-none" }, el("p", { class: "name" }, T.tvNone), el("p", { class: "small soft" }, T.tvNoneText)) : "",
+    off,
     S.tvSearching ? el("p", { class: "small soft tv-none searching" }, T.tvSearching)
       : button(T.tvAgain, () => send("POST", "/api/tv/search"), "again"));
-  if (at >= 0) (TV.menu.querySelectorAll("button")[at] || TV.menu.querySelector("button")).focus({ preventScroll: true });
+  if (at >= 0) (TV.list.querySelectorAll("button")[at] || TV.list.querySelector("button")).focus({ preventScroll: true });
+}
+
+// tvByAddress : « Ajouter une télé par adresse IP », comme le téléphone ; trouvée, elle devient la télé choisie.
+function tvByAddress() {
+  const box = el("div", { class: "tv-ip" });
+  const open = button(T.tvAddIp, () => {
+    const input = el("input", { type: "text", inputMode: "decimal", placeholder: "192.168.1.20", spellcheck: false });
+    input.setAttribute("aria-label", T.tvIpLabel);
+    const fail = el("p", { class: "small warn", role: "alert" });
+    const ok = () => /^\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?$/.test(input.value.trim());
+    const add = button(T.tvAdd, async () => {
+      if (!ok()) return;
+      add.disabled = true;
+      add.textContent = T.tvSearching;
+      fail.textContent = "";
+      const ip = input.value.trim();
+      const r = await send("POST", "/api/tv/add", { address: ip }, { tele_introuvable: () => { fail.textContent = T.tvIpNotFound(ip); } });
+      add.textContent = T.tvAdd;
+      add.disabled = !ok();
+      if (r) closeTVMenu();
+    }, "main");
+    add.disabled = true;
+    input.addEventListener("input", () => { add.disabled = !ok(); fail.textContent = ""; });
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add.click(); } });
+    box.replaceChildren(el("label", { class: "src-field" }, el("span", { class: "small soft" }, T.tvIpLabel), input),
+      el("p", { class: "small soft" }, T.tvIpHelp), add, fail);
+    input.focus();
+  }, "again");
+  box.append(open);
+  return box;
 }
 
 // ---------------------------------------------------------------- lecture sur la télé

@@ -726,5 +726,11 @@
  "errors.source_hors_ligne": "Videoclipul nu răspunde: site-ul sau canalul poate fi offline. Încearcă din nou mai târziu.",
  "errors.sous_titres_illisibles": "Nu s-au putut citi aceste subtitrări.",
  "sources.favAdd": "Adaugă la marcaje",
- "sources.favRemove": "Elimină din marcaje"
+ "sources.favRemove": "Elimină din marcaje",
+ "tvAddIp": "Adaugă un TV după adresa IP",
+ "tvIpLabel": "Adresa IP a televizorului",
+ "tvIpHelp": "O găsești în setările de rețea ale televizorului.",
+ "tvAdd": "Adaugă",
+ "tvDisconnect": "Deconectează-te de la {0}",
+ "tvIpNotFound": "Niciun TV compatibil găsit la {0}."
 }

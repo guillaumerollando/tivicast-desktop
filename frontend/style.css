@@ -347,7 +347,7 @@ button.tv.on:hover { background: #6e4717; }
 .share input::after { inset: 3px auto 3px 3px; width: 16px; }
 .share input:checked { background: var(--teal); }
 .share input:checked::after { transform: translateX(16px); background: #0f2f2b; }
-.tvs { min-width: 280px; }
+.tvs { min-width: 280px; overflow-x: hidden; }
 .tvs button { justify-content: flex-start; gap: 12px; }
 .tvs .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tvs [aria-pressed=true] { color: #ffddba; font-weight: 600; }
@@ -472,3 +472,13 @@ dialog.hidden-dialog { width: min(520px, 92vw); max-width: none; }
 .zap-step .icon { width: 20px; height: 20px; }
 .zap-strip { margin: 0 -4px; padding: 4px; }
 @media (prefers-reduced-motion: reduce) { .now-wait span { animation: none; inset-inline-start: 0; width: 100%; opacity: .5; } }
+/* « Ajouter une télé par adresse IP » et « Se déconnecter de … », sous la liste des télés. */
+.tv-list { display: grid; gap: inherit; }
+.tv-ip { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); margin-top: 4px; }
+.tv-ip label { padding: 0 12px; }
+.tv-ip > p { padding: 0 12px; margin: 0; max-width: 300px; }
+.tv-ip > button.main, .tv-ip > button.main:focus { margin: 0 12px 6px; justify-content: center; background: var(--amber); color: var(--on-amber); font-weight: 600; }
+.tv-ip > button.main:hover { background: #ffc588; }
+.tv-ip > button.main:disabled { opacity: .5; }
+.tv-ip input { background: var(--bg); }
+.tv-ip .warn:empty { display: none; }

@@ -7,11 +7,14 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"net/netip"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rollandostudio/tivicast-desktop/internal/netx"
 )
 
 // État de la lecture sur la télé.
@@ -198,6 +201,48 @@ func (m *Manager) Search(deep bool) {
 		m.mu.Unlock()
 		m.OnChange()
 	}()
+}
+
+// ErrNotFound : aucune télé compatible à l'adresse donnée.
+var ErrNotFound = errors.New("aucune télé compatible à cette adresse")
+
+// AddByIP cherche une télé à une adresse précise (« Ajouter une télé par adresse IP », comme Dlna.probe du téléphone) :
+// les ports et chemins habituels d'une description DLNA. address : « 192.168.1.20 », ou avec son port.
+func (m *Manager) AddByIP(ctx context.Context, address string) (Device, error) {
+	host, ports := strings.TrimSpace(address), usualPorts
+	if h, p, err := net.SplitHostPort(host); err == nil {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 1 || n > 65535 {
+			return Device{}, ErrNotFound
+		}
+		host, ports = h, []int{n}
+	}
+	a, err := netip.ParseAddr(host)
+	if err != nil || !a.Is4() || !netx.Local(a) {
+		return Device{}, ErrNotFound
+	}
+	for _, port := range ports {
+		at := net.JoinHostPort(host, strconv.Itoa(port))
+		c, err := (&net.Dialer{Timeout: 800 * time.Millisecond}).DialContext(ctx, "tcp4", at)
+		if err != nil {
+			continue
+		}
+		c.Close()
+		for _, path := range usualPaths {
+			d, err := describe(ctx, "http://"+at+path)
+			if err != nil {
+				continue
+			}
+			seen := map[string]bool{}
+			m.add(seen, d.host(), d.name, d, nil)
+			for id := range seen {
+				if x, ok := m.Find(id); ok {
+					return x, nil
+				}
+			}
+		}
+	}
+	return Device{}, ErrNotFound
 }
 
 // add : une télé qui parle les deux langages n'est montrée qu'une fois. Son adresse la désigne.

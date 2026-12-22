@@ -719,5 +719,11 @@
  "errors.source_hors_ligne": "Videon svarar inte: sajten eller kanalen kan vara offline. Försök igen senare.",
  "errors.sous_titres_illisibles": "Kunde inte läsa de här undertexterna.",
  "sources.favAdd": "Lägg till i bokmärken",
- "sources.favRemove": "Ta bort från bokmärken"
+ "sources.favRemove": "Ta bort från bokmärken",
+ "tvAddIp": "Lägg till en tv med IP-adress",
+ "tvIpLabel": "Tv:ns IP-adress",
+ "tvIpHelp": "Du hittar den i tv:ns nätverksinställningar.",
+ "tvAdd": "Lägg till",
+ "tvDisconnect": "Koppla från {0}",
+ "tvIpNotFound": "Ingen kompatibel tv hittades på {0}."
 }

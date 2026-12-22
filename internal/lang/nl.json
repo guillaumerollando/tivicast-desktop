@@ -719,5 +719,11 @@
  "errors.source_hors_ligne": "De video reageert niet: de site of zender is misschien offline. Probeer het later opnieuw.",
  "errors.sous_titres_illisibles": "Deze ondertiteling kon niet worden gelezen.",
  "sources.favAdd": "Toevoegen aan bladwijzers",
- "sources.favRemove": "Verwijderen uit bladwijzers"
+ "sources.favRemove": "Verwijderen uit bladwijzers",
+ "tvAddIp": "Tv toevoegen via IP-adres",
+ "tvIpLabel": "IP-adres van de tv",
+ "tvIpHelp": "Je vindt het in de netwerkinstellingen van de tv.",
+ "tvAdd": "Toevoegen",
+ "tvDisconnect": "Verbinding met {0} verbreken",
+ "tvIpNotFound": "Geen compatibele tv gevonden op {0}."
 }

@@ -722,5 +722,11 @@
  "errors.source_hors_ligne": "El vídeo no responde: puede que la web o el canal estén sin conexión. Inténtalo más tarde.",
  "errors.sous_titres_illisibles": "No se pudieron leer estos subtítulos.",
  "sources.favAdd": "Añadir a favoritos",
- "sources.favRemove": "Quitar de favoritos"
+ "sources.favRemove": "Quitar de favoritos",
+ "tvAddIp": "Añadir una TV por dirección IP",
+ "tvIpLabel": "Dirección IP de la TV",
+ "tvIpHelp": "La encontrarás en los ajustes de red de la TV.",
+ "tvAdd": "Añadir",
+ "tvDisconnect": "Desconectar de {0}",
+ "tvIpNotFound": "No se encontró ninguna TV compatible en {0}."
 }
