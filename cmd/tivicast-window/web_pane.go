@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -51,10 +50,9 @@ type webState struct {
 	Forward  bool        `json:"forward"`
 	Found    []webFound  `json:"found"`
 	Problem  *webProblem `json:"problem"`
-	Popup    string      `json:"popup"`  // fenêtre surgissante bloquée
-	Broken   bool        `json:"broken"` // une vidéo lancée dans la page n'a pas pu se lire (modules manquants)
+	Popup    string      `json:"popup"` // fenêtre surgissante bloquée
 	DRM      bool        `json:"drm"`
-	Played   int         `json:"played"` // augmente à chaque vidéo lancée par l'utilisateur dans la page
+	Played   int         `json:"played"` // augmente à chaque vidéo lancée (et aussitôt mise en pause) dans la page
 	Icon     string      `json:"icon"`
 	Image    string      `json:"image"`
 	Full     bool        `json:"full"` // vidéo du site en plein écran
@@ -65,11 +63,11 @@ type webProblem struct {
 	URL  string `json:"url"`
 }
 
-// rect : la place du site dans la fenêtre, en pixels de la page de l'appli. Snap : un menu de l'appli va passer
-// dessus ; la page reçoit d'abord une image du site (webSnap) à montrer à sa place, puis demande de le cacher.
+// rect : la place du site dans la fenêtre, en pixels de la page de l'appli ; sans Show, la vue est cachée (un menu ou
+// une fenêtre de l'appli passe dessus : la page montre un fond uni à sa place).
 type rect struct {
 	X, Y, W, H float64
-	Show, Snap bool
+	Show       bool
 }
 
 func webAddress(u string) bool {
@@ -120,17 +118,16 @@ type webEngine interface {
 	run(js string)          // script dans le monde du repérage (sniff.js)
 	show(r rect, full bool) // pose la vue sur r (pixels de la page de l'appli) ou sur toute la fenêtre
 	hide()
-	snapshot(done func(png []byte)) // image de la partie visible ; done sur le fil de l'interface, nil : pas d'image
-	focusApp()                      // le clavier revient à la page de l'appli
+	focusApp() // le clavier revient à la page de l'appli
 }
 
 // pane : la vue du site et son état, vus de la page de l'appli.
 type pane struct {
 	e       webEngine
-	invoke  func(func())                          // fil de l'interface
-	exec    func(js string)                       // script dans la page de l'appli
-	play    func(control.WebVideo) (string, bool) // lire une vidéo de la liste (browser.play)
-	outside func(string) error                    // ouvrir dans le navigateur du système
+	invoke  func(func())                            // fil de l'interface
+	exec    func(js string)                         // script dans la page de l'appli
+	play    func(control.WebVideo) (string, string) // lire une vidéo de la liste (browser.play) : phrase, code d'erreur
+	outside func(string) error                      // ouvrir dans le navigateur du système
 
 	mu         sync.Mutex
 	st         webState
@@ -139,8 +136,6 @@ type pane struct {
 	shown      string // adresse de la vue à la dernière lecture
 	at         rect
 	pushing    bool
-	snap       []byte // image du site, montrée par la page pendant qu'un menu passe dessus
-	snaps      int
 	popupTimer *time.Timer
 }
 
@@ -187,7 +182,7 @@ func (p *pane) refresh() {
 
 // forget : nouvelle page, on oublie ce qui venait de la précédente (p.mu tenu).
 func (p *pane) forget() {
-	p.st.Found, p.st.Broken, p.st.DRM, p.st.Icon, p.st.Image = nil, false, false, "", ""
+	p.st.Found, p.st.DRM, p.st.Icon, p.st.Image = nil, false, "", ""
 	p.cookie = ""
 	p.e.run("window.__tivicast&&__tivicast.reset()")
 }
@@ -278,8 +273,6 @@ func (p *pane) message(msg string) {
 		p.st.Icon, p.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
 	case "played":
 		p.st.Played++
-	case "broken":
-		p.st.Broken = true
 	case "drm":
 		p.st.DRM = true
 	case "blank":
@@ -338,16 +331,6 @@ func (p *pane) place() {
 	p.e.show(r, full)
 }
 
-// snapped : l'image du site est prête ; la page la montre, puis demande de cacher le site.
-func (p *pane) snapped(png []byte) {
-	p.mu.Lock()
-	p.snap = png
-	p.snaps++
-	n := p.snaps
-	p.mu.Unlock()
-	go p.exec("window.webSnap&&webSnap(" + strconv.Itoa(n) + "," + strconv.FormatBool(png != nil) + ")")
-}
-
 // open charge une adresse demandée par la page de l'appli.
 func (p *pane) open(address string) bool {
 	if !webAddress(address) {
@@ -376,13 +359,10 @@ func (p *pane) do(what string) {
 			}
 		case "forward":
 			p.e.forward()
-		case "reload", "retry", "fresh":
+		case "reload", "retry":
 			p.mu.Lock()
 			pr := p.st.Problem
 			p.st.Problem = nil
-			if what == "fresh" {
-				p.st.Broken = false
-			}
 			p.mu.Unlock()
 			if pr != nil && pr.URL != p.e.info().URL {
 				p.e.load(pr.URL)
@@ -404,7 +384,7 @@ func (p *pane) do(what string) {
 			if u != "" {
 				p.e.load(u)
 			}
-		case "pause": // la vidéo part sur la télé : le lecteur du site ne continue pas derrière
+		case "pause": // la vidéo part sur la télé : le lecteur du site ne reprend pas derrière
 			p.e.run("window.__tivicast&&__tivicast.pause()")
 		case "nudge": // « Chercher encore » : le lecteur du site démarre, son coupé
 			p.e.run("window.__tivicast&&__tivicast.nudge()")
@@ -450,26 +430,10 @@ func paneRoutes(mux *http.ServeMux, get func() *pane) {
 		if p == nil {
 			return
 		}
-		if q.Snap {
-			p.invoke(func() { p.e.snapshot(p.snapped) })
-			return
-		}
 		p.mu.Lock()
 		p.at = q
 		p.mu.Unlock()
 		p.invoke(p.place)
-	})
-	mux.HandleFunc("GET /window/web/snap", func(w http.ResponseWriter, _ *http.Request) {
-		p := ready(w)
-		if p == nil {
-			return
-		}
-		p.mu.Lock()
-		png := p.snap
-		p.mu.Unlock()
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(png)
 	})
 	// Lire une vidéo de la liste : sur la télé choisie, ou sur ce PC ({"here": true}, ou sans télé).
 	mux.HandleFunc("POST /window/web/play", func(w http.ResponseWriter, r *http.Request) {
@@ -499,12 +463,12 @@ func paneRoutes(mux *http.ServeMux, get func() *pane) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		text, ok := p.play(v)
-		if ok {
+		text, code := p.play(v)
+		if code == "" {
 			p.do("pause")
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": ok, "text": text})
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": code == "", "text": text, "code": code})
 	})
 	mux.HandleFunc("POST /window/web/outside", func(w http.ResponseWriter, r *http.Request) {
 		var q struct{ URL string }

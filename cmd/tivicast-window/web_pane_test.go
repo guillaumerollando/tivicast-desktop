@@ -37,9 +37,8 @@ func (f *fakeEngine) show(r rect, full bool) {
 	f.shown, f.full = &r, full
 	f.mu.Unlock()
 }
-func (f *fakeEngine) hide()                      { f.mu.Lock(); f.shown = nil; f.mu.Unlock() }
-func (f *fakeEngine) snapshot(done func([]byte)) { done([]byte("png")) }
-func (f *fakeEngine) focusApp()                  { f.note("focus") }
+func (f *fakeEngine) hide()     { f.mu.Lock(); f.shown = nil; f.mu.Unlock() }
+func (f *fakeEngine) focusApp() { f.note("focus") }
 
 func (f *fakeEngine) did(c string) bool {
 	f.mu.Lock()
@@ -68,11 +67,11 @@ func newTestPane(t *testing.T) *testPane {
 		e:      tp.e,
 		invoke: func(f func()) { f() },
 		exec:   func(js string) { tp.mu.Lock(); tp.js = append(tp.js, js); tp.mu.Unlock() },
-		play: func(v control.WebVideo) (string, bool) {
+		play: func(v control.WebVideo) (string, string) {
 			tp.mu.Lock()
 			tp.played = append(tp.played, v)
 			tp.mu.Unlock()
-			return "Sur la télé", true
+			return "Sur la télé", ""
 		},
 		outside: func(string) error { return nil },
 	}
@@ -164,9 +163,8 @@ func TestMessagesDuSite(t *testing.T) {
 	tp.message(`{"do":"page","icon":"https://site.fr/i.png","image":"file:///x.png"}`)
 	tp.message(`{"do":"played"}`)
 	tp.message(`{"do":"drm"}`)
-	tp.message(`{"do":"broken"}`)
 	st := tp.state()
-	if st.Icon != "https://site.fr/i.png" || st.Image != "" || st.Played != 1 || !st.DRM || !st.Broken {
+	if st.Icon != "https://site.fr/i.png" || st.Image != "" || st.Played != 1 || !st.DRM {
 		t.Fatalf("état : %+v", st)
 	}
 	tp.message(`{"do":"key","what":"reload"}`)
@@ -179,9 +177,9 @@ func TestMessagesDuSite(t *testing.T) {
 	if p := tp.state().Problem; p == nil || p.Kind != "blank" {
 		t.Fatalf("page vide non signalée : %+v", p)
 	}
-	tp.do("fresh")
-	if st := tp.state(); st.Problem != nil || st.Broken {
-		t.Fatalf("« Recharger la page » garde l'échec : %+v", st)
+	tp.do("reload")
+	if st := tp.state(); st.Problem != nil {
+		t.Fatalf("« Recharger » garde l'échec : %+v", st)
 	}
 }
 
@@ -274,10 +272,9 @@ func TestRoutesDuSite(t *testing.T) {
 	if tp.e.shown == nil || tp.e.shown.W != 640 {
 		t.Fatal("rectangle non appliqué")
 	}
-	call("POST", "/window/web/rect", `{"Snap":true}`)
-	tp.sent(t, "webSnap(1,true)")
-	if w := call("GET", "/window/web/snap", ""); w.Body.String() != "png" || w.Header().Get("Content-Type") != "image/png" {
-		t.Fatalf("image du site : %q", w.Body.String())
+	call("POST", "/window/web/rect", `{"Show":false}`)
+	if tp.e.shown != nil {
+		t.Fatal("vue pas cachée sous un menu")
 	}
 	if c := call("POST", "/window/web/play", `{"URL":"https://cdn.site.fr/v.mp4"}`).Code; c != http.StatusNotFound {
 		t.Fatalf("vidéo inconnue lue : %d", c)

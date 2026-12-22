@@ -2,15 +2,15 @@
 // endroit d'où l'on voit les réponses des requêtes de la page. Il ne fait que signaler au repérage des vidéos (sniff.js,
 // dans un monde isolé que le site ne voit pas) les adresses de vidéos qu'elles contiennent : des listes HLS chargées en
 // coulisse sans « .m3u8 » dans l'adresse, et les adresses que l'API d'un lecteur donne à la page (Arte : la
-// configuration de son lecteur, même si ce PC ne sait pas lire la vidéo dans la page). Il ne peut rien d'autre.
+// configuration de son lecteur). Il ne peut rien d'autre.
 (function () {
   "use strict";
   if (!/^https?:$/.test(location.protocol)) return;
   var post = window.postMessage.bind(window);
   function tell(o) { try { post({ tivicastHook: o }, "*"); } catch (e) {} }
 
-  // H.265 (HEVC) caché aux sites : le moteur web l'annonce mais ne le lit pas (Arte : film figé, écran vert sur les
-  // cartes NVIDIA). Les sites prennent alors leur version H.264, qui se lit ici et que toutes les télés acceptent.
+  // H.265 (HEVC) caché aux sites : leur lecteur choisit alors sa version H.264, celle que toutes les télés acceptent,
+  // et c'est son adresse que le repérage trouve et envoie.
   var HEVC = /\b(hvc1|hev1|hevc|dvh1|dvhe)\b|codecs=["']?h265/i;
   function noHevc(t) { return typeof t === "string" && HEVC.test(t); }
   try {

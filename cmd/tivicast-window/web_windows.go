@@ -40,13 +40,8 @@ var (
 	procShowWindow        = user32.NewProc("ShowWindow")
 	procGetClientRect     = user32.NewProc("GetClientRect")
 	procGetDpiForWindow   = user32.NewProc("GetDpiForWindow")
-	ole32                 = windows.NewLazySystemDLL("ole32.dll")
-	procCreateStream      = ole32.NewProc("CreateStreamOnHGlobal")
-	procGetHGlobal        = ole32.NewProc("GetHGlobalFromStream")
 	kernel32              = windows.NewLazySystemDLL("kernel32.dll")
 	procGetModuleHandle   = kernel32.NewProc("GetModuleHandleW")
-	procGlobalLock        = kernel32.NewProc("GlobalLock")
-	procGlobalUnlock      = kernel32.NewProc("GlobalUnlock")
 	gdi32                 = windows.NewLazySystemDLL("gdi32.dll")
 	procCreateSolidBrush  = gdi32.NewProc("CreateSolidBrush")
 	iidICoreWebView2_2    = windows.GUID{Data1: 0x9e8f0cf8, Data2: 0xe670, Data3: 0x4b5e, Data4: [8]byte{0xb2, 0xbc, 0x73, 0xe0, 0x61, 0xe3, 0x18, 0x4c}}
@@ -188,9 +183,6 @@ func (h *comHandler) ptr() uintptr { return uintptr(unsafe.Pointer(h)) }
 // failed : un HRESULT d'échec, reçu dans un rappel (seuls les 32 bits du bas comptent).
 func failed(hr unsafe.Pointer) bool { return uint32(uintptr(hr)) != 0 }
 
-// unsafePointer : une adresse rendue par Windows (GlobalLock), en pointeur.
-func unsafePointer(p uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&p)) }
-
 // Méthodes utilisées (rang dans la table, d'après WebView2.idl).
 const (
 	envCreateController = 3
@@ -214,7 +206,6 @@ const (
 	wvAddProcessFailed     = 25
 	wvAddScript            = 27
 	wvExecuteScript        = 29
-	wvCapturePreview       = 30
 	wvReload               = 31
 	wvAddWebMessage        = 34
 	wvCanGoBack            = 38
@@ -470,50 +461,6 @@ func (s *wv2Site) show(r rect, full bool) {
 func (s *wv2Site) hide() {
 	s.ctl.setFlag(ctlPutIsVisible, false)
 	procShowWindow.Call(uintptr(s.host), 0) // SW_HIDE
-}
-
-func (s *wv2Site) snapshot(done func([]byte)) {
-	var stream unsafe.Pointer
-	if r, _, _ := procCreateStream.Call(0, 1, uintptr(unsafe.Pointer(&stream))); r != 0 || stream == nil {
-		done(nil)
-		return
-	}
-	st := com{stream}
-	h := newComHandler(func(hr, _ unsafe.Pointer) uintptr {
-		defer st.release()
-		if failed(hr) {
-			done(nil)
-			return 0
-		}
-		done(streamBytes(st))
-		return 0
-	})
-	if s.view.call(wvCapturePreview, 0 /* PNG */, uintptr(stream), h.ptr()) != 0 {
-		st.release()
-		done(nil)
-	}
-}
-
-// streamBytes : ce qui a été écrit dans un flux en mémoire (CreateStreamOnHGlobal).
-func streamBytes(st com) []byte {
-	var size uint64
-	seek := []uintptr{0, 1 /* STREAM_SEEK_CUR */, uintptr(unsafe.Pointer(&size))} // déplacement nul (LARGE_INTEGER)
-	if runtime.GOARCH == "386" {
-		seek = append([]uintptr{0}, seek...)
-	}
-	if st.call(5 /* Seek */, seek...) != 0 || size == 0 || size > 64<<20 {
-		return nil
-	}
-	var mem uintptr
-	if r, _, _ := procGetHGlobal.Call(uintptr(st.p), uintptr(unsafe.Pointer(&mem))); r != 0 {
-		return nil
-	}
-	p, _, _ := procGlobalLock.Call(mem)
-	if p == 0 {
-		return nil
-	}
-	defer procGlobalUnlock.Call(mem)
-	return append([]byte(nil), unsafe.Slice((*byte)(unsafePointer(p)), size)...)
 }
 
 func (s *wv2Site) focusApp() { go s.b.win.Focus() }

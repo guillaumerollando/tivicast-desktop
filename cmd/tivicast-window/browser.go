@@ -99,8 +99,9 @@ func public(method, p string) bool {
 	return true
 }
 
-// play lit une vidéo de la page ; rend la phrase à montrer et si la lecture est partie.
-func (b *browser) play(v control.WebVideo) (string, bool) {
+// play lit une vidéo de la page ; rend la phrase à montrer et, si la lecture n'est pas partie, le code de l'erreur
+// (« lecteur_absent », « lecteur_a_choisir »… ; « echec » sans code).
+func (b *browser) play(v control.WebVideo) (string, string) {
 	var out struct {
 		TV     string `json:"tv"`
 		Player string `json:"player"`
@@ -110,18 +111,22 @@ func (b *browser) play(v control.WebVideo) (string, bool) {
 	}
 	t := b.phrases()
 	if err := b.post("/api/browser/play", v, &out); err != nil {
-		if s := t["errors."+out.Error.Code]; s != "" {
-			return s, false
+		code := out.Error.Code
+		if code == "" {
+			code = "echec"
 		}
-		return t["browser.failed"], false
+		if s := t["errors."+out.Error.Code]; s != "" {
+			return s, code
+		}
+		return t["browser.failed"], code
 	}
 	switch {
 	case out.TV != "":
-		return strings.ReplaceAll(t["browser.onTV"], "{0}", out.TV), true
+		return strings.ReplaceAll(t["browser.onTV"], "{0}", out.TV), ""
 	case out.Player != "":
-		return strings.ReplaceAll(t["browser.onPC"], "{0}", out.Player), true
+		return strings.ReplaceAll(t["browser.onPC"], "{0}", out.Player), ""
 	}
-	return t["browser.failed"], false
+	return t["browser.failed"], "echec"
 }
 
 func (b *browser) phrases() map[string]string {

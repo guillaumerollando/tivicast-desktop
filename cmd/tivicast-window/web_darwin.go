@@ -69,7 +69,6 @@ type wkSite struct {
 	content, view objc.ID
 	app           objc.ID // vue de la page de l'appli
 	target        string
-	snapping      bool
 }
 
 var (
@@ -320,37 +319,6 @@ func (s *wkSite) show(r rect, full bool) {
 }
 
 func (s *wkSite) hide() { s.view.Send(sel("setHidden:"), true) }
-
-func (s *wkSite) snapshot(done func([]byte)) {
-	var block objc.Block
-	block = objc.NewBlock(func(_ objc.Block, img, _ objc.ID) {
-		defer block.Release()
-		done(pngOf(img))
-	})
-	s.view.Send(sel("takeSnapshotWithConfiguration:completionHandler:"), objc.ID(0), block)
-}
-
-// pngOf : une NSImage en PNG.
-func pngOf(img objc.ID) []byte {
-	if img == 0 {
-		return nil
-	}
-	tiff := img.Send(sel("TIFFRepresentation"))
-	rep := cls("NSBitmapImageRep").Send(sel("imageRepWithData:"), tiff)
-	if rep == 0 {
-		return nil
-	}
-	data := rep.Send(sel("representationUsingType:properties:"), uint(4) /* PNG */, cls("NSDictionary").Send(sel("dictionary")))
-	if data == 0 {
-		return nil
-	}
-	n := objc.Send[uint](data, sel("length"))
-	p := objc.Send[*byte](data, sel("bytes"))
-	if p == nil || n == 0 || n > 64<<20 {
-		return nil
-	}
-	return append([]byte(nil), unsafe.Slice(p, n)...)
-}
 
 // clearCookies : les cookies du magasin de données de la vue du site (WKWebsiteDataTypeCookies, depuis toujours).
 func (s *wkSite) clearCookies() bool {

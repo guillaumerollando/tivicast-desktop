@@ -5,12 +5,15 @@
 // Sous Linux, le site s'affiche dans une vue web posée par la fenêtre sur la zone #webarea (cmd/tivicast-window/
 // web_linux.go), qui reste chargée quand on change d'écran ; la page lui donne sa place, et la cache quand un menu ou une
 // fenêtre de l'appli doit passer dessus. En bas : « Épisode N », et le bouton des vidéos repérées pour les lire sur la
-// télé. Sous Windows et macOS, la fenêtre va encore sur le site (cmd/tivicast-window/bar.js).
+// télé. Une vidéo du site ne se lit jamais dans la fenêtre : lancée, elle est mise en pause (sniff.js) et l'appli
+// propose, comme pour un fichier du PC, de la lire sur la télé ou avec le lecteur vidéo de l'ordinateur.
 
 const B = { home: null, menu: null };
 // W : la vue du site. st : son état, envoyé par la fenêtre (webState).
+// hold : la page dont une vidéo a été lancée (et mise en pause), pour le bandeau « Où regarder cette vidéo ? » ; closed :
+// fermé par l'utilisateur ; drmClosed : pages dont le message « vidéo protégée » a été fermé (il ne revient pas). player : le lecteur vidéo du PC (/api/players), lu une fois par bandeau.
 const W = { embedded: null, st: { open: false, found: [] }, list: false, editing: false, placed: "", auto: null, done: new Set(), tap: false,
-  noteClosed: false, codecs: "", sent: "" };
+  hold: "", closed: false, drmClosed: new Set(), player: null, sent: "" };
 // Couleurs des tuiles de sites : celles du téléphone, tirées du nom du site (toujours la même pour un site).
 const SITE_COLORS = ["#2e6f8e", "#7a3e9d", "#2f8f6b", "#b5523b", "#3a5ba0", "#8e6a2e", "#9c2f5a"];
 const MORE = "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z";
@@ -41,7 +44,7 @@ async function openBrowser(url = "") {
   await webReady();
   if (!W.embedded) return fetch("/window/browser", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
   W.list = false;
-  W.st = { ...W.st, open: true, url, problem: null, found: [], popup: "", broken: false };
+  W.st = { ...W.st, open: true, url, problem: null, found: [], popup: "" };
   drawBrowser();
   return webPost("open", { URL: url });
 }
@@ -71,8 +74,13 @@ function webState(st) {
   const before = W.st;
   W.st = st;
   if (!st.open) W.list = false;
-  if (st.played > (before.played || 0)) userPlayed();
-  if (st.url !== before.url) { W.tap = false; if (!st.broken) W.codecs = ""; }
+  if (pageKey(st.url) !== pageKey(before.url)) W.hold = "";
+  if (st.played > (before.played || 0)) {
+    W.hold = pageKey(st.url);
+    W.closed = W.drmClosed.has(W.hold) && st.drm && !webVideos().length;
+    userPlayed();
+  }
+  if (st.url !== before.url) W.tap = false;
   if (view === "browser") updateBrowser();
 }
 // webKey : un raccourci tapé dans le site.
@@ -116,16 +124,20 @@ function nextEpisode(url) {
 const webVideos = () => (W.st.found || []).filter(f => !(f.dur > 0 && f.dur < 60));
 const pageKey = u => (u || "").split("#")[0];
 
-async function webPlay(f) {
+// webPlay : sur la télé choisie, ou (here, ou sans télé) dans le lecteur vidéo du PC, comme une chaîne (relais,
+// en-têtes de la page).
+async function webPlay(f, here = !S.tv) {
   W.list = false;
   W.auto = null;
   W.done.add(pageKey(W.st.url));
   updateBrowser();
   toast(T.browser.sending);
   try {
-    const r = await fetch("/window/web/play", { method: "POST", body: JSON.stringify({ URL: f.url, Here: !S.tv }) });
+    const r = await fetch("/window/web/play", { method: "POST", body: JSON.stringify({ URL: f.url, Here: here }) });
     const j = await r.json();
     toast(j.text || T.browser.failed);
+    if (j.code === "lecteur_a_choisir") openWith(null, null, true, () => { W.player = null; webPlay(f, true); });
+    if (j.code === "lecteur_absent") { W.player = { name: "", none: true }; updateBrowser(); }
   } catch { toast(T.browser.failed); }
 }
 
@@ -191,16 +203,44 @@ function missDialog() {
   d.showModal();
 }
 
-// ---------------------------------------------------------------- modules de lecture vidéo (Linux)
-async function installCodecs() {
-  W.codecs = "installing";
+// ---------------------------------------------------------------- où regarder la vidéo lancée
+// Le lecteur vidéo du PC, celui que Tivicast prend pour une adresse (internal/system/stream.go : celui choisi, sinon le
+// premier installé ; jamais le programme par défaut, qui serait le navigateur).
+async function webPlayer() {
+  const { current, players: list } = await players();
+  const p = list.find(x => x.id === current && x.id !== "system") || list.find(x => x.id !== "system" && x.name !== "Windows Media Player");
+  W.player = { name: p ? p.name : "", none: !p };
   updateBrowser();
-  try {
-    const r = await fetch("/window/web/codecs", { method: "POST" });
-    W.codecs = (await r.json()).result;
-  } catch { W.codecs = "failed"; }
-  if (W.codecs === "cancelled") W.codecs = "";
-  updateBrowser();
+}
+const isYouTube = u => /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/i.test(hostOf(u));
+const openMine = () => webPost("outside", { URL: W.st.url });
+
+// holdNote : le bandeau, en haut de la page, après une vidéo lancée. Les mêmes choix que pour un fichier du PC : la
+// télé, ou le lecteur vidéo de l'ordinateur ; le navigateur habituel seulement en repli (pas de lecteur, YouTube, pas
+// encore de vidéo trouvée). Vidéo protégée par le site : rien à envoyer, l'appli du site sait le faire.
+function holdNote(list) {
+  const t = T.browser, st = W.st, best = list[0];
+  const link = el("button", { type: "button", class: "web-link", onclick: openMine }, t.openMine);
+  const close = webIconButton(WEB_ICONS.close, t.close, () => { W.closed = true; updateBrowser(); });
+  if (st.drm && !best) return el("div", { class: "web-note", role: "status" },
+    el("div", { class: "grow" }, el("p", {}, t.drmBody(webHost(st.url))), link),
+    webIconButton(WEB_ICONS.close, t.close, () => { W.closed = true; W.drmClosed.add(pageKey(st.url)); updateBrowser(); }));
+  if (!W.player) { W.player = { name: "", none: false, loading: true }; webPlayer(); }
+  const youtube = isYouTube(st.url), pc = best && !youtube && !W.player.none && !W.player.loading;
+  const buttons = [];
+  if (best) {
+    const tv = chosenTV();
+    if (tv) buttons.push(el("button", { type: "button", class: "main", onclick: () => webPlay(best, false) }, icon(CAST), T.menu.playOn(tv.name)));
+    else for (const x of (S.tvs || []).filter(x => x.online).slice(0, 2))
+      buttons.push(el("button", { type: "button", class: "main", onclick: async () => { if (await send("POST", "/api/tv", { id: x.id })) webPlay(best, false); } },
+        icon(CAST), T.menu.playOn(x.name)));
+  }
+  if (pc) buttons.push(button(W.player.name ? t.openIn(W.player.name) : T.nowPlaying.onPc, () => webPlay(best, true), buttons.length ? "" : "main"));
+  return el("div", { class: "web-note", role: "status" },
+    el("div", { class: "grow" }, el("p", {}, t.holdTitle),
+      buttons.length ? el("div", { class: "web-note-actions" }, ...buttons) : "",
+      !best || youtube || W.player.none ? link : ""),
+    close);
 }
 
 // ---------------------------------------------------------------- la barre du navigateur, dans l'en-tête
@@ -333,21 +373,13 @@ function updateBrowser() {
   drawWebBar();
   if (!W.st.open) return webPlace();
   const t = T.browser, st = W.st, list = st.problem ? [] : webVideos();
-  // En haut de la page : fenêtre de pub bloquée, « Clique sur la vidéo », modules de lecture manquants.
+  // En haut de la page : fenêtre de pub bloquée, « Clique sur la vidéo », où regarder la vidéo lancée.
   const notes = [];
   if (W.tap) notes.push(el("div", { class: "web-chip main-chip", role: "status" }, icon(WEB_ICONS.touch), t.clickToPlay));
   if (st.popup) notes.push(el("div", { class: "web-chip" }, icon(WEB_ICONS.block), el("span", {}, t.popupBlocked),
     button(t.popupOpen, () => webDo("popup"), "quiet")));
-  if (st.broken && !W.noteClosed) {
-    const done = W.codecs === "done";
-    notes.push(el("div", { class: "web-note", role: "alert" },
-      el("span", { class: "grow" }, done ? t.installed : W.codecs === "failed" ? t.noDecoder + " " + t.installFailed : t.noDecoder),
-      done ? button(t.reloadPage, () => { W.codecs = ""; W.st = { ...W.st, broken: false }; webDo("fresh"); drawBrowser(); }, "main")
-        : button(W.codecs === "installing" ? t.installing : t.install, installCodecs, "main"),
-      list.length && !done ? button(t.playTV, () => webPlay(list[0])) : "",
-      webIconButton(WEB_ICONS.close, t.close, () => { W.noteClosed = true; updateBrowser(); })));
-    if (W.codecs === "installing") notes[notes.length - 1].querySelector("button.main").disabled = true;
-  }
+  if (W.hold && W.hold === pageKey(st.url) && !W.closed && !st.problem) notes.push(holdNote(list));
+  else W.player = null;
   $("webnotes").replaceChildren(...notes);
   // La page n'a pas pu s'ouvrir : à la place d'un écran noir, ce qui se passe et quoi faire.
   const area = $("webarea");
@@ -398,21 +430,20 @@ function problemPanel(p) {
 
 // ---------------------------------------------------------------- la place du site
 // La vue du site est posée par la fenêtre sur #webarea. Quand un menu, une fenêtre de l'appli ou l'écran « En cours »
-// doit passer dessus, la page montre à sa place une image du site (webSnap), puis la vue se cache ; elle se cache aussi
-// quand on quitte l'écran (le site reste chargé).
+// doit passer dessus, la vue se cache et la page montre à sa place un fond uni avec le nom du site (pas d'image du site :
+// la capture faisait planter la page) ; elle se cache aussi quand on quitte l'écran (le site reste chargé).
 function webPlace() {
   if (!W.embedded) return;
   const a = $("webarea");
   const here = view === "browser" && W.st.open && !W.st.problem && a && a.isConnected;
   const over = here && (document.querySelector("dialog[open], .options, .profile-menu") || document.body.classList.contains("playing-open"));
+  if (a) {
+    a.classList.toggle("covered", !!over);
+    a.dataset.title = over ? shortTitle(W.st.title, webHost(W.st.url)) : "";
+  }
   if (here && !over) {
     const r = a.getBoundingClientRect();
     webRect({ X: r.left, Y: r.top, W: r.width, H: r.height, Show: true });
-    setTimeout(() => { if (W.shown) a.querySelectorAll(".web-snap").forEach(i => i.remove()); }, 300);
-  } else if (over && W.shown) {
-    if (W.snapping) return;
-    W.snapping = setTimeout(() => webSnap(0, false), 500); // pas d'image à temps : on cache quand même
-    webPost("rect", { Snap: true });
   } else webRect({ Show: false });
 }
 function webRect(q) {
@@ -421,18 +452,6 @@ function webRect(q) {
   if (key === W.placed) return;
   W.placed = key;
   webPost("rect", q);
-}
-// webSnap : l'image du site est prête (n), à montrer à sa place avant de le cacher.
-function webSnap(n, ok) {
-  clearTimeout(W.snapping);
-  W.snapping = 0;
-  const a = $("webarea");
-  if (!W.shown) return;
-  if (!ok || !a) return webRect({ Show: false }), webPlace();
-  const img = el("img", { class: "web-snap", alt: "", onload: () => { a.querySelectorAll(".web-snap").forEach(i => i !== img && i.remove()); webRect({ Show: false }); webPlace(); },
-    onerror: () => { img.remove(); webRect({ Show: false }); webPlace(); } });
-  img.src = "/window/web/snap?n=" + n;
-  a.append(img);
 }
 let webSoon = 0;
 const webLater = () => { if (!webSoon) webSoon = requestAnimationFrame(() => { webSoon = 0; webPlace(); }); };

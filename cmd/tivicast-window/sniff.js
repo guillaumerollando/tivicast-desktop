@@ -8,7 +8,7 @@
   "use strict";
   if (!/^https?:$/.test(location.protocol)) return;
   var TOP = window === window.top;
-  var found = [], drm = false, arteAsked = "", lastInput = 0, tried = 0, started = Date.now();
+  var found = [], drm = false, arteAsked = "", lastInput = 0, started = Date.now();
   // Le seul envoi vers le programme (page principale) ; un cadre passe par elle. WebKit (Linux, macOS) : le gestionnaire
   // « tivicast » du monde isolé ; WebView2 (Windows, sans monde isolé) : chrome.webview, pris avant tout script du site.
   var wv = window.chrome && window.chrome.webview, wvPost = wv && wv.postMessage && wv.postMessage.bind(wv);
@@ -122,7 +122,6 @@
     if (o.drm && !drm) { drm = true; send({ do: "drm" }); }
     // Vidéo lancée par l'utilisateur : seulement s'il vient vraiment d'agir sur la page (un site ne peut pas le simuler).
     if (o.played && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) send({ do: "played" });
-    if (o.broken) send({ do: "broken" });
   }
   window.addEventListener("message", function (e) {
     var d = e.data;
@@ -201,52 +200,25 @@
       var v = e.target;
       if (!v || v.tagName !== "VIDEO") return;
       candidate(v.currentSrc || v.src, v.duration);
-      if (n === "play" && Date.now() - lastInput < 3000 && !v.muted) up({ played: true });
+      if (n === "play" && hold(v)) up({ played: true });
     }, true);
   });
 
-  // ---------------------------------------------------------------- vidéo lancée qui ne se lit pas
-  // Seulement après un clic de l'utilisateur, jamais à l'arrivée sur un site : la vidéo signale une erreur de
-  // décodage, ou (lecteur qui renonce de lui-même, faute de décodeur H.264) rien ne se lit 5 s après le clic.
-  var h264 = null;
-  function canH264() {
-    if (h264 === null) {
-      try {
-        h264 = !!(window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"')) ||
-          document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') !== "";
-      } catch (e) { h264 = true; }
-    }
-    return h264;
+  // ---------------------------------------------------------------- pas de lecture dans la fenêtre de Tivicast
+  // Une vidéo du site ne se regarde pas ici : comme un fichier du PC, elle part sur la télé ou dans le lecteur vidéo de
+  // l'ordinateur. Dès qu'elle démarre, elle est mise en pause ; lancée par l'utilisateur, l'appli propose ces choix.
+  // Seul le lecteur lancé son coupé par l'appli pour trouver la vidéo (« nudge ») tourne quelques secondes.
+  var nudged = 0;
+  function hold(v) {
+    var asked = Date.now() - lastInput < 3000;
+    if (!asked && Date.now() - nudged < 8000) return false;
+    try { v.pause(); } catch (e) {}
+    return asked;
   }
-  function playing() {
-    return Array.prototype.some.call(document.querySelectorAll("video"), function (v) { return !v.paused && v.readyState > 2; });
-  }
-  // Le clic tombe sur une vidéo visible (ou le lecteur posé dessus) : refuser les cookies n'est pas lancer une vidéo.
-  function onVideo(e) {
-    return Array.prototype.some.call(document.querySelectorAll("video"), function (v) {
-      var r = v.getBoundingClientRect();
-      return r.width > 100 && r.height > 60 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom &&
-        !Array.prototype.some.call(document.elementsFromPoint(e.clientX, e.clientY), function (x) {
-          return x !== v && !x.contains(v) && !v.parentNode.contains(x) && getComputedStyle(x).position === "fixed"; // bandeau posé dessus
-        });
-    });
-  }
+
   ["pointerdown", "keydown"].forEach(function (n) {
-    window.addEventListener(n, function (e) {
-      if (!e.isTrusted) return;
-      lastInput = Date.now();
-      if (n === "pointerdown" && !canH264() && onVideo(e) && Date.now() - tried > 8000) {
-        tried = Date.now();
-        setTimeout(function () { if (!playing()) up({ broken: true }); }, 5000);
-      }
-    }, true);
+    window.addEventListener(n, function (e) { if (e.isTrusted) lastInput = Date.now(); }, true);
   });
-  document.addEventListener("error", function (e) {
-    var v = e.target;
-    if (!v || (v.tagName !== "VIDEO" && v.tagName !== "SOURCE") || Date.now() - lastInput > 15000) return;
-    var err = (v.tagName === "VIDEO" ? v : v.parentNode).error;
-    if (err && (err.code === 3 || err.code === 4)) up({ broken: true });
-  }, true);
 
   // ---------------------------------------------------------------- raccourcis d'un navigateur, pour la barre de l'appli
   if (TOP) window.addEventListener("keydown", function (e) {
@@ -277,6 +249,10 @@
 
   // ---------------------------------------------------------------- ordres du programme
   function act(what) {
+    if (what === "nudge") {
+      nudged = Date.now();
+      setTimeout(function () { if (Date.now() - nudged >= 8000) act("pause"); }, 8000);
+    }
     document.querySelectorAll(what === "pause" ? "video, audio" : "video").forEach(function (m) {
       try {
         if (what === "pause") m.pause();

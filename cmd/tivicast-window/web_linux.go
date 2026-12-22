@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -68,7 +67,6 @@ var wk struct {
 	settingsOf                func(uintptr) uintptr
 	loadURI                   func(uintptr, string)
 	back, forward, reload     func(uintptr)
-	terminate                 func(uintptr)
 	stop                      func(uintptr)
 	canBack, canForward       func(uintptr) int32
 	uri, title                func(uintptr) *byte
@@ -83,11 +81,6 @@ var wk struct {
 	requestURI                func(uintptr) *byte
 	mimeSupported             func(uintptr) int32
 	jsString                  func(uintptr) *byte
-	snapshot                  func(uintptr, int32, int32, uintptr, uintptr, uintptr)
-	snapshotEnd               func(uintptr, uintptr, uintptr) uintptr
-	savePNG                   func(uintptr) uintptr
-	bytesData                 func(uintptr, *uintptr) unsafe.Pointer
-	bytesUnref                func(uintptr)
 }
 
 func loadWebLib() {
@@ -146,7 +139,6 @@ func loadWebLib() {
 		{web, &wk.back, "webkit_web_view_go_back"},
 		{web, &wk.forward, "webkit_web_view_go_forward"},
 		{web, &wk.reload, "webkit_web_view_reload"},
-		{web, &wk.terminate, "webkit_web_view_terminate_web_process"},
 		{web, &wk.stop, "webkit_web_view_stop_loading"},
 		{web, &wk.canBack, "webkit_web_view_can_go_back"},
 		{web, &wk.canForward, "webkit_web_view_can_go_forward"},
@@ -164,11 +156,6 @@ func loadWebLib() {
 		{web, &wk.requestURI, "webkit_uri_request_get_uri"},
 		{web, &wk.mimeSupported, "webkit_response_policy_decision_is_mime_type_supported"},
 		{jsc, &wk.jsString, "jsc_value_to_string"},
-		{web, &wk.snapshot, "webkit_web_view_get_snapshot"},
-		{web, &wk.snapshotEnd, "webkit_web_view_get_snapshot_finish"},
-		{gtk, &wk.savePNG, "gdk_texture_save_to_png_bytes"},
-		{glib, &wk.bytesData, "g_bytes_get_data"},
-		{glib, &wk.bytesUnref, "g_bytes_unref"},
 	} {
 		purego.RegisterLibFunc(f.fn, f.lib, f.name)
 	}
@@ -188,8 +175,6 @@ type siteView struct {
 	shown        string // adresse de la vue à la dernière lecture
 	at           rect
 	pushing      bool
-	snap         []byte // image du site, montrée par la page pendant qu'un menu passe dessus
-	snaps        int
 	popupTimer   *time.Timer
 }
 
@@ -279,7 +264,7 @@ func newWebView(ucm, session uintptr) uintptr {
 
 // Les rappels de GTK : créés une seule fois (purego en a un nombre limité), pour l'unique vue du site.
 var (
-	cbNotify, cbLoad, cbFailed, cbTLS, cbPolicy, cbMessage, cbFull, cbUnfull, cbCrash, cbSnap uintptr
+	cbNotify, cbLoad, cbFailed, cbTLS, cbPolicy, cbMessage, cbFull, cbUnfull, cbCrash uintptr
 )
 
 func (s *siteView) connect(ucm uintptr) {
@@ -320,17 +305,13 @@ func (s *siteView) connect(ucm uintptr) {
 	})
 	cbFull = purego.NewCallback(func(_, _ uintptr) uintptr { s.fullscreen(true); return 0 })
 	cbUnfull = purego.NewCallback(func(_, _ uintptr) uintptr { s.fullscreen(false); return 0 })
-	cbCrash = purego.NewCallback(func(_, reason, _ uintptr) uintptr {
-		if reason == webTerminatedByAPI { // « fresh » : arrêt voulu, la page se recharge aussitôt
-			return 0
-		}
+	cbCrash = purego.NewCallback(func(_, _, _ uintptr) uintptr {
 		s.mu.Lock()
 		u := s.st.URL
 		s.mu.Unlock()
 		s.fail(u, "other")
 		return 0
 	})
-	cbSnap = purego.NewCallback(func(_, result, _ uintptr) uintptr { s.snapped(result); return 0 })
 	c := failLib.connect
 	for _, n := range []string{"notify::uri", "notify::title", "notify::estimated-load-progress", "notify::is-loading"} {
 		c(s.view, n, cbNotify, 0, 0, 0)
@@ -422,7 +403,7 @@ func (s *siteView) refresh() {
 
 // forget : nouvelle page, on oublie ce qui venait de la précédente (s.mu tenu).
 func (s *siteView) forget() {
-	s.st.Found, s.st.Broken, s.st.DRM, s.st.Icon, s.st.Image = nil, false, false, "", ""
+	s.st.Found, s.st.DRM, s.st.Icon, s.st.Image = nil, false, "", ""
 	s.cookie = ""
 	wk.eval(s.view, "window.__tivicast&&__tivicast.reset()", -1, world, 0, 0, 0, 0)
 }
@@ -443,9 +424,6 @@ func (s *siteView) fail(address, kind string) {
 	s.place()
 	s.push()
 }
-
-// webTerminatedByAPI : WEBKIT_WEB_PROCESS_TERMINATED_BY_API (le processus de la page arrêté par nous).
-const webTerminatedByAPI = 2
 
 func (s *siteView) fullscreen(on bool) {
 	s.mu.Lock()
@@ -482,8 +460,6 @@ func (s *siteView) message(msg string) {
 		s.st.Icon, s.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
 	case "played":
 		s.st.Played++
-	case "broken":
-		s.st.Broken = true
 	case "drm":
 		s.st.DRM = true
 	case "blank":
@@ -556,27 +532,6 @@ func (s *siteView) place() {
 	wk.setVisible(s.view, 1)
 }
 
-// snapped : l'image du site est prête ; la page la montre, puis demande de cacher le site.
-func (s *siteView) snapped(result uintptr) {
-	var png []byte
-	if tex := wk.snapshotEnd(s.view, result, 0); tex != 0 {
-		if b := wk.savePNG(tex); b != 0 {
-			var n uintptr
-			if p := wk.bytesData(b, &n); p != nil && n > 0 {
-				png = append([]byte(nil), unsafe.Slice((*byte)(p), n)...)
-			}
-			wk.bytesUnref(b)
-		}
-		wk.unref(tex)
-	}
-	s.mu.Lock()
-	s.snap = png
-	s.snaps++
-	n := s.snaps
-	s.mu.Unlock()
-	go s.b.win.ExecJS("window.webSnap&&webSnap(" + strconv.Itoa(n) + "," + strconv.FormatBool(png != nil) + ")")
-}
-
 // open charge une adresse demandée par la page de l'appli.
 func (s *siteView) open(address string) bool {
 	if !webAddress(address) {
@@ -615,16 +570,6 @@ func (s *siteView) do(what string) {
 			} else {
 				wk.reload(s.view)
 			}
-		case "fresh": // après l'installation des modules de lecture : un processus neuf, qui les voit (GStreamer
-			// ne relit la liste des modules qu'à son démarrage ; un simple rechargement garde l'ancien processus).
-			s.mu.Lock()
-			s.st.Problem, s.st.Broken = nil, false
-			s.mu.Unlock()
-			u := cstr(wk.uri(s.view))
-			wk.terminate(s.view)
-			if webAddress(u) {
-				wk.loadURI(s.view, u)
-			}
 		case "home": // retour à l'accueil du navigateur, comme le téléphone
 			s.mu.Lock()
 			s.st = webState{Played: s.st.Played}
@@ -640,7 +585,7 @@ func (s *siteView) do(what string) {
 			if u != "" {
 				wk.loadURI(s.view, u)
 			}
-		case "pause": // la vidéo part sur la télé : le lecteur du site ne continue pas derrière
+		case "pause": // la vidéo part sur la télé : le lecteur du site ne reprend pas derrière
 			wk.eval(s.view, "window.__tivicast&&__tivicast.pause()", -1, world, 0, 0, 0, 0)
 		case "nudge": // « Chercher encore » : le lecteur du site démarre, son coupé
 			wk.eval(s.view, "window.__tivicast&&__tivicast.nudge()", -1, world, 0, 0, 0, 0)
@@ -684,27 +629,11 @@ func (b *browser) webRoutes(mux *http.ServeMux) {
 		var q rect
 		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&q)
 		if s := ready(w); s != nil {
-			if q.Snap {
-				application.InvokeAsync(func() { wk.snapshot(s.view, 0, 0, 0, cbSnap, 0) }) // WEBKIT_SNAPSHOT_REGION_VISIBLE
-				return
-			}
 			s.mu.Lock()
 			s.at = q
 			s.mu.Unlock()
 			application.InvokeAsync(s.place)
 		}
-	})
-	mux.HandleFunc("GET /window/web/snap", func(w http.ResponseWriter, _ *http.Request) {
-		s := ready(w)
-		if s == nil {
-			return
-		}
-		s.mu.Lock()
-		png := s.snap
-		s.mu.Unlock()
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(png)
 	})
 	// Lire une vidéo de la liste : sur la télé choisie, ou sur ce PC ({"here": true}, ou sans télé).
 	mux.HandleFunc("POST /window/web/play", func(w http.ResponseWriter, r *http.Request) {
@@ -734,12 +663,12 @@ func (b *browser) webRoutes(mux *http.ServeMux) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		text, ok := b.play(v)
-		if ok {
+		text, code := b.play(v)
+		if code == "" {
 			s.do("pause")
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": ok, "text": text})
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": code == "", "text": text, "code": code})
 	})
 	mux.HandleFunc("POST /window/web/outside", func(w http.ResponseWriter, r *http.Request) {
 		var q struct{ URL string }
@@ -748,5 +677,4 @@ func (b *browser) webRoutes(mux *http.ServeMux) {
 			w.WriteHeader(http.StatusBadRequest)
 		}
 	})
-	codecRoutes(mux)
 }

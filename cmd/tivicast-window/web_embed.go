@@ -80,9 +80,4 @@ func (b *browser) webRoutes(mux *http.ServeMux) {
 	})
 	paneRoutes(mux, currentPane)
 	b.legacyRoutes(mux)
-	// Les modules de lecture à installer : seulement sous Linux (WebView2 et WKWebView lisent le H.264 d'eux-mêmes).
-	mux.HandleFunc("POST /window/web/codecs", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"result": "failed"})
-	})
 }
