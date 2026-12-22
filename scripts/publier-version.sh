@@ -28,8 +28,12 @@ for essai in 1 2 3 4 5; do
   avant="$(noms)"
   rm -rf ../tous && mkdir ../tous
   gh release download "$tag" --repo "$repo" --dir ../tous --pattern '*'
-  (cd ../tous && rm -f SHA256SUMS.txt && { if command -v sha256sum >/dev/null; then sha256sum *; else shasum -a 256 *; fi; } > SHA256SUMS.txt && cat SHA256SUMS.txt)
-  gh release upload "$tag" --repo "$repo" --clobber ../tous/SHA256SUMS.txt
+  # Calculé hors du dossier, en ne prenant que les programmes : sous Windows, le fichier d'empreintes se retrouvait
+  # dans sa propre liste (vu sur la 1.0.2).
+  rm -f ../tous/SHA256SUMS.txt ../SHA256SUMS.txt
+  (cd ../tous && if command -v sha256sum >/dev/null; then sha256sum -- *; else shasum -a 256 -- *; fi) | tr -d '*' | sed 's/  */  /' > ../SHA256SUMS.txt
+  cat ../SHA256SUMS.txt
+  gh release upload "$tag" --repo "$repo" --clobber ../SHA256SUMS.txt
   [ "$(noms)" = "$avant" ] && break
   sleep $((RANDOM % 20 + 5))
 done
