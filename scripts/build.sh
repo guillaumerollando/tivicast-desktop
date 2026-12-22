@@ -26,3 +26,15 @@ if [ "$os" = windows ]; then
 fi
 go build -p 4 -trimpath -ldflags "$ld $gui" -o "build/bin/tivicast-desktop$ext" ./cmd/tivicast-desktop
 go build -p 4 -trimpath -tags "$tags" -ldflags "$ld $gui" -o "build/bin/tivicast-window$ext" ./cmd/tivicast-window
+# FFmpeg réduit livré à côté des programmes (Windows, macOS) : construit par scripts/ffmpeg-min/build.sh, ou récupéré
+# de la CI dans build/ffmpeg/<cible>. Sous Linux, c'est celui du système (dépendance du paquet).
+case "$os" in windows) ff=windows-x64 ;; darwin) ff=macos ;; *) ff="" ;; esac
+if [ -n "$ff" ]; then
+  src="${FFMPEG_DIR:-build/ffmpeg/$ff}"
+  if [ -f "$src/ffmpeg$ext" ] && [ -f "$src/FFMPEG-LICENCE.txt" ]; then
+    cp "$src/ffmpeg$ext" "$src/FFMPEG-LICENCE.txt" build/bin/
+    chmod +x "build/bin/ffmpeg$ext" # les artefacts de la CI perdent ce droit
+  else
+    echo "attention : pas de FFmpeg dans $src (scripts/ffmpeg-min/build.sh $ff) : l'installeur ne pourra pas être fait" >&2
+  fi
+fi

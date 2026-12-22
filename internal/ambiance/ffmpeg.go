@@ -18,10 +18,12 @@ import (
 	"time"
 )
 
-// FFmpeg fabrique la vidéo envoyée à la télé. Sous Linux, il vient du système (dépendance du paquet). Sous Windows et
-// macOS (ou sous Linux s'il manque), il est téléchargé une seule fois, après accord de l'utilisateur : un build officiel
-// et stable, vérifié par son empreinte SHA-256 inscrite ici, rangé dans le dossier de données. Il ne tourne que pendant
-// l'ambiance.
+// FFmpeg fabrique la vidéo envoyée à la télé. Sous Windows et macOS, un FFmpeg réduit (environ 4 Mo, LGPL, construit par
+// scripts/ffmpeg-min) est livré à côté du programme et encode avec l'encodeur H.264 du système (Media Foundation,
+// VideoToolbox). Sous Linux, il vient du système (dépendance du paquet). Le téléchargement ne reste qu'en dernier
+// recours : un Windows « N » (sans Media Foundation, donc sans encodeur H.264) ou un Linux sans ffmpeg reçoit, après
+// accord de l'utilisateur, un build officiel et stable, vérifié par son empreinte SHA-256 inscrite ici, rangé dans le
+// dossier de données. FFmpeg ne tourne que pendant l'ambiance.
 
 // build : une version téléchargeable de FFmpeg pour un système.
 type build struct {
@@ -30,8 +32,8 @@ type build struct {
 	Size int64
 }
 
-// builds : FFmpeg-Builds (BtbN, LGPL, branche stable 8.1, build de fin de mois gardé durablement) pour Windows et Linux ;
-// Martin Riedl (version 9.1, signée et notariée) pour macOS, où FFmpeg-Builds ne publie rien.
+// builds : FFmpeg-Builds (BtbN, LGPL, branche stable 8.1, build de fin de mois gardé durablement), qui encode avec
+// OpenH264 sans l'aide du système. Rien pour macOS : VideoToolbox y est toujours là, le FFmpeg livré suffit.
 var builds = map[string]build{
 	"windows/amd64": {"https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip",
 		"ee25bbe9f737686b2184ff119cada3f3db3371e73d9a5839c63feaee84537d4e", 81589449},
@@ -41,10 +43,6 @@ var builds = map[string]build{
 		"254dbd9798cfd2248168239121a3385f06c6d41919051ebe11a5317c2ac2af5e", 56481012},
 	"linux/arm64": {"https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n8.1.3-1018-g945159fc5b-linuxarm64-lgpl-8.1.tar.xz",
 		"7bb6b61d7b6883f65ad77a674872e2884cbac6de4537bea9d7c99c99642c207c", 48715608},
-	"darwin/amd64": {"https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffmpeg.zip",
-		"35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e", 34064287},
-	"darwin/arm64": {"https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip",
-		"1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1", 28623086},
 }
 
 // Download : où en est le téléchargement de FFmpeg (pour la fenêtre).
@@ -57,6 +55,7 @@ type Download struct {
 
 type tool struct {
 	dir    string // dossier de données/ffmpeg
+	beside string // le FFmpeg livré, à côté du programme
 	system bool   // chercher aussi celui du système
 	mu     sync.Mutex
 	path   string
@@ -68,7 +67,19 @@ type tool struct {
 }
 
 func newTool(dataDir string) *tool {
-	return &tool{dir: filepath.Join(dataDir, "ffmpeg"), system: true, osArch: runtime.GOOS + "/" + runtime.GOARCH}
+	return &tool{dir: filepath.Join(dataDir, "ffmpeg"), beside: besideProgram(), system: true, osArch: runtime.GOOS + "/" + runtime.GOARCH}
+}
+
+// besideProgram : ffmpeg(.exe) dans le dossier du programme (installeur Windows, Contents/MacOS de l'appli Mac).
+func besideProgram() string {
+	p, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		p = r
+	}
+	return filepath.Join(filepath.Dir(p), exe("ffmpeg"))
 }
 
 func exe(name string) string {
@@ -78,7 +89,7 @@ func exe(name string) string {
 	return name
 }
 
-// find : FFmpeg prêt à servir (celui du système, sinon celui téléchargé), ou "".
+// find : FFmpeg prêt à servir (celui livré avec Tivicast, sinon celui du système, sinon celui téléchargé), ou "".
 func (t *tool) find() string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -89,6 +100,9 @@ func (t *tool) find() string {
 		t.path, t.enc = "", nil
 	}
 	var cands []string
+	if t.beside != "" {
+		cands = append(cands, t.beside)
+	}
 	if t.system {
 		if p, err := exec.LookPath("ffmpeg"); err == nil {
 			cands = append(cands, p)
@@ -99,7 +113,7 @@ func (t *tool) find() string {
 	}
 	cands = append(cands, filepath.Join(t.dir, exe("ffmpeg")))
 	for _, p := range cands {
-		if enc := encoders(p); enc != nil && pickEncoder(enc) != "" {
+		if enc := encoders(p); enc != nil && pickEncoder(enc) != "" && canEncode(p, pickEncoder(enc)) {
 			t.path, t.enc = p, enc
 			return p
 		}
@@ -149,6 +163,37 @@ func pickEncoder(enc map[string]bool) string {
 	}
 	return ""
 }
+
+// canEncode : l'encodeur du système répond vraiment (deux images d'essai). FFmpeg liste h264_mf même sur un Windows
+// « N », où Media Foundation manque : l'ambiance échouerait au départ. Les encodeurs logiciels ne sont pas essayés.
+func canEncode(path, enc string) bool {
+	if enc != "h264_mf" && enc != "h264_videotoolbox" {
+		return true
+	}
+	return tryEncode(path, enc)
+}
+
+// tryEncode : ce FFmpeg encode deux petites images avec enc et les réglages de l'ambiance.
+func tryEncode(path, enc string) bool {
+	const w, h = 320, 180
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	args := []string{"-hide_banner", "-loglevel", "error", "-nostats", "-f", "rawvideo", "-pix_fmt", "rgba",
+		"-s", fmt.Sprintf("%dx%d", w, h), "-framerate", "25", "-i", "pipe:0"}
+	args = append(args, encodeArgs(enc, true)...)
+	args = append(args, "-an", "-f", "mpegts", "pipe:1")
+	c := exec.CommandContext(ctx, path, args...)
+	lowPriority(c)
+	c.Stdin = strings.NewReader(strings.Repeat("\x80", 2*w*h*4))
+	n := &sink{}
+	c.Stdout = n
+	err := c.Run()
+	return err == nil && n.n > 0
+}
+
+type sink struct{ n int }
+
+func (s *sink) Write(b []byte) (int, error) { s.n += len(b); return len(b), nil }
 
 // available : un FFmpeg peut être téléchargé pour ce système, et sa taille.
 func (t *tool) available() (build, bool) {

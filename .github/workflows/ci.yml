@@ -10,15 +10,56 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  ffmpeg:
+    # FFmpeg réduit livré avec Windows et macOS (scripts/ffmpeg-min) ; refait seulement si le script change.
+    name: FFmpeg ${{ matrix.cible }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cible: windows-x64, os: ubuntu-24.04 }
+          - { cible: macos, os: macos-15 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: build/ffmpeg/${{ matrix.cible }}
+          key: ffmpeg-${{ matrix.cible }}-${{ matrix.os }}-${{ hashFiles('scripts/ffmpeg-min/**') }}
+      - name: Outils de construction croisée
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mingw-w64 nasm make pkg-config
+      - name: Construction
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: JOBS=4 scripts/ffmpeg-min/build.sh ${{ matrix.cible }}
+      - name: Encodeur H.264 du système présent
+        run: |
+          f=build/ffmpeg/${{ matrix.cible }}/ffmpeg
+          ls -l build/ffmpeg/${{ matrix.cible }}
+          if [ "${{ matrix.cible }}" = macos ]; then
+            "$f" -hide_banner -encoders | grep -w h264_videotoolbox
+          else
+            # Aucune bibliothèque de MinGW à livrer à côté : seulement celles de Windows.
+            x86_64-w64-mingw32-objdump -p "$f.exe" | grep -i "DLL Name" | tee /dev/stderr | grep -i -E "winpthread|libgcc|libstdc" && exit 1
+            grep -a -q h264_mf "$f.exe"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-${{ matrix.cible }}
+          path: build/ffmpeg/${{ matrix.cible }}/*
+          if-no-files-found: error
   construire:
     name: ${{ matrix.nom }}
+    needs: ffmpeg
     strategy:
       fail-fast: false
       matrix:
         include:
           - { nom: Linux, os: ubuntu-24.04 }
-          - { nom: Windows, os: windows-2025 }
-          - { nom: macOS, os: macos-15 }
+          - { nom: Windows, os: windows-2025, ffmpeg: windows-x64 }
+          - { nom: macOS, os: macos-15, ffmpeg: macos }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -41,10 +82,19 @@ jobs:
         run: go vet ./internal/... ./cmd/tivicast-engine ./cmd/tivicast-client ./cmd/tivicast-desktop
       - name: Tests
         run: go test -timeout 5m ./internal/...
+      - uses: actions/download-artifact@v8
+        if: matrix.ffmpeg
+        with:
+          name: ffmpeg-${{ matrix.ffmpeg }}
+          path: build/ffmpeg/${{ matrix.ffmpeg }}
       - name: Compilation
         run: scripts/build.sh "$VERSION"
       - name: Le programme démarre
         run: build/bin/tivicast-desktop --version
+      - name: FFmpeg livré
+        if: matrix.ffmpeg
+        run: |
+          build/bin/ffmpeg -hide_banner -encoders | grep -E -w "h264_mf|h264_videotoolbox"
       - name: Paquets Linux
         if: runner.os == 'Linux'
         run: |

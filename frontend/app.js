@@ -306,7 +306,9 @@ function settings() {
       el("img", { src: "rollando.svg", alt: "Rollando Studio" }),
       button(T.site, () => send("POST", "/api/open/site"), "quiet"),
       el("p", { class: "small soft credit" }, T.tmdb),
-      button("themoviedb.org", () => send("POST", "/api/open/tmdb"), "quiet")));
+      button("themoviedb.org", () => send("POST", "/api/open/tmdb"), "quiet"),
+      // FFmpeg réduit livré pour l'Ambiance (Windows, macOS) : sa licence, FFMPEG-LICENCE.txt, est à côté du programme.
+      S.os === "windows" || S.os === "darwin" ? el("p", { class: "small soft credit" }, "FFmpeg (LGPL 2.1+) · ffmpeg.org") : null));
 }
 
 // Le menu de gauche, comme sur la télé : des icônes, le nom au survol.

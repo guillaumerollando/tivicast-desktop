@@ -5,6 +5,9 @@ cd "$(dirname "$0")/../.."
 app="build/dmg/Tivicast.app/Contents"
 mkdir -p "$app/MacOS" "$app/Resources" build/dist build/icon.iconset
 cp build/bin/tivicast-desktop build/bin/tivicast-window "$app/MacOS/"
+# FFmpeg réduit (LGPL) pour l'Ambiance, à côté des programmes ; sa licence dans Resources (scripts/ffmpeg-min).
+cp build/bin/ffmpeg "$app/MacOS/"
+cp build/bin/FFMPEG-LICENCE.txt "$app/Resources/"
 for s in 16 32 128 256 512; do sips -z $s $s assets/icon.png --out "build/icon.iconset/icon_${s}x${s}.png" >/dev/null; done
 iconutil -c icns build/icon.iconset -o "$app/Resources/icon.icns"
 cat > "$app/Info.plist" <<P
