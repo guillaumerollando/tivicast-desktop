@@ -347,7 +347,7 @@ function body(s, c) {
   s.optsKey = s.skipKey = s.nextKey = "";
   s.body.replaceChildren(el("div", { class: "playing-progress" }, s.skip, p.line),
     el("div", { class: "playing-buttons" }, ...p.buttons, p.stop),
-    el("div", { class: "playing-actions" }, p.sound, here("outline"), s.next), s.opts);
+    el("div", { class: "playing-actions" }, p.sound, here("outline"), s.next), s.opts, c.live ? zapSection(c) : "");
   drawOptions(s, c);
   drawSkip(s, c);
 }
@@ -567,6 +567,7 @@ function playingKeys(e) {
   const range = e.target instanceof HTMLInputElement && e.target.type === "range", ready = phase(c) === "on";
   if (e.key === "Escape") closePlaying();
   else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { if (ready) order("toggle"); }
+  else if (c.live && ready && !range && zapKey(e)) { /* chaîne suivante ou précédente (channels.js) */ }
   else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !range && ready && !c.live && c.dur) {
     order("seek", Math.max(0, castPosition() + (e.key === "ArrowLeft" ? -10 : 10)));
   } else return;
