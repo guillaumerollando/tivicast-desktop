@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiche lue par le Centre d'applications d'Ubuntu, GNOME Logiciels et Discover : nom, icône, éditeur, licence,
+     description. Sans elle, ils affichaient « tivicast-desktop », « Éditeur inconnu », « Licence unknown » et pas d'icône. -->
+<component type="desktop-application">
+  <id>com.rollandostudio.tivicast-desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Tivicast</name>
+  <summary>Watch this computer's movies on your TV</summary>
+  <summary xml:lang="fr">Regarde sur la télé les films de cet ordinateur</summary>
+  <summary xml:lang="es">Mira en la tele las películas de este ordenador</summary>
+  <summary xml:lang="de">Die Filme dieses Computers auf dem Fernseher ansehen</summary>
+  <summary xml:lang="it">Guarda in TV i film di questo computer</summary>
+  <summary xml:lang="nl">Bekijk de films van deze computer op je tv</summary>
+  <summary xml:lang="pt_BR">Assista na TV aos filmes deste computador</summary>
+  <developer id="com.rollandostudio">
+    <name>Rollando Studio</name>
+  </developer>
+  <description>
+    <p>Tivicast shares the movies and videos on this computer with the Tivicast app on your phone, so you can watch them on the TV. Free, no ads, no account, open source.</p>
+    <p xml:lang="fr">Tivicast partage les films et vidéos de cet ordinateur avec l'appli Tivicast de ton téléphone, pour les regarder sur la télé. Gratuit, sans pub, sans compte, open source.</p>
+    <p xml:lang="es">Tivicast comparte las películas y vídeos de este ordenador con la app Tivicast de tu móvil, para verlos en la tele. Gratis, sin anuncios, sin cuenta, de código abierto.</p>
+    <p xml:lang="de">Tivicast teilt die Filme und Videos dieses Computers mit der Tivicast-App auf deinem Handy, damit du sie auf dem Fernseher ansehen kannst. Kostenlos, ohne Werbung, ohne Konto, Open Source.</p>
+    <p xml:lang="it">Tivicast condivide i film e i video di questo computer con l'app Tivicast del tuo telefono, per guardarli in TV. Gratis, senza pubblicità, senza account, open source.</p>
+    <p xml:lang="nl">Tivicast deelt de films en video's van deze computer met de Tivicast-app op je telefoon, zodat je ze op de tv kunt kijken. Gratis, zonder advertenties, zonder account, open source.</p>
+    <p xml:lang="pt_BR">O Tivicast compartilha os filmes e vídeos deste computador com o app Tivicast do seu celular, para assistir na TV. Grátis, sem anúncios, sem conta, código aberto.</p>
+  </description>
+  <launchable type="desktop-id">com.rollandostudio.tivicast-desktop.desktop</launchable>
+  <icon type="stock">com.rollandostudio.tivicast-desktop</icon>
+  <url type="homepage">https://rollandostudio.com/tivicast/pc</url>
+  <url type="vcs-browser">https://github.com/guillaumerollando/tivicast-desktop</url>
+  <url type="bugtracker">https://github.com/guillaumerollando/tivicast-desktop/issues</url>
+  <url type="contact">https://rollandostudio.com/tivicast/pc</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+  </categories>
+  <keywords>
+    <keyword>tivicast</keyword>
+    <keyword>TV</keyword>
+    <keyword>DLNA</keyword>
+    <keyword>cast</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="${VERSION}" date="${DATE}"/>
+  </releases>
+</component>

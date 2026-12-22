@@ -3,7 +3,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tivicast"
-Name "Tivicast pour PC"
+Name "Tivicast"
 OutFile "..\..\build\dist\Tivicast-${VERSION}-windows-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Tivicast"
 RequestExecutionLevel user
@@ -30,9 +30,11 @@ Section
   File "..\..\build\bin\ffmpeg.exe"
   File "..\..\build\bin\FFMPEG-LICENCE.txt"
   File "..\..\LICENSE"
-  CreateShortcut "$SMPROGRAMS\Tivicast pour PC.lnk" "$INSTDIR\tivicast-desktop.exe"
+  ; La 1.0.0 nommait le raccourci « Tivicast pour PC » : remplacé par « Tivicast ».
+  Delete "$SMPROGRAMS\Tivicast pour PC.lnk"
+  CreateShortcut "$SMPROGRAMS\Tivicast.lnk" "$INSTDIR\tivicast-desktop.exe"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  WriteRegStr HKCU "${KEY}" "DisplayName" "Tivicast pour PC"
+  WriteRegStr HKCU "${KEY}" "DisplayName" "Tivicast"
   WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "Publisher" "Rollando Studio"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\tivicast-desktop.exe"
@@ -46,6 +48,7 @@ Section "Uninstall"
   Sleep 2000
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Tivicast"
   DeleteRegKey HKCU "${KEY}"
+  Delete "$SMPROGRAMS\Tivicast.lnk"
   Delete "$SMPROGRAMS\Tivicast pour PC.lnk"
   Delete "$INSTDIR\tivicast-desktop.exe"
   Delete "$INSTDIR\tivicast-window.exe"

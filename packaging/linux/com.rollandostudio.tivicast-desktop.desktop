@@ -1,12 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Tivicast pour PC
-Name[en]=Tivicast for PC
+Name=Tivicast
 Comment=Regarde sur la télé les films de cet ordinateur
 Comment[en]=Watch this computer's movies on your TV
 Exec=tivicast-desktop
 Icon=com.rollandostudio.tivicast-desktop
 Terminal=false
 Categories=AudioVideo;Video;
-Keywords=film;vidéo;télé;TV;NAS;DLNA;cast;
+Keywords=tivicast;film;vidéo;télé;TV;NAS;DLNA;cast;
 StartupWMClass=com.rollandostudio.tivicast-desktop

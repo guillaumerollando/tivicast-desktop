@@ -3,7 +3,9 @@
 set -eu
 cd "$(dirname "$0")/../.."
 export VERSION="$1"
-mkdir -p build/dist
+mkdir -p build/dist build/linux
+# Fiche metainfo avec le numéro et la date de cette version.
+sed -e "s/\${VERSION}/$VERSION/" -e "s/\${DATE}/$(date -u +%Y-%m-%d)/" packaging/linux/com.rollandostudio.tivicast-desktop.metainfo.xml > build/linux/com.rollandostudio.tivicast-desktop.metainfo.xml
 deb="build/dist/tivicast-desktop_${VERSION}_amd64.deb"
 go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package -f packaging/linux/nfpm.yaml -p deb -t "$deb"
 # Recompressé par dpkg-deb en xz -9 : les deux programmes ont beaucoup en commun (Go, polices, langues), qu'une seule
@@ -21,6 +23,8 @@ id=com.rollandostudio.tivicast-desktop
 mkdir -p "$app/usr/bin"
 cp build/bin/tivicast-desktop build/bin/tivicast-window "$app/usr/bin/"
 cp "packaging/linux/$id.desktop" "$app/"
+mkdir -p "$app/usr/share/metainfo"
+cp "build/linux/$id.metainfo.xml" "$app/usr/share/metainfo/$id.appdata.xml"
 cp assets/icon.png "$app/$id.png"
 ln -sf usr/bin/tivicast-desktop "$app/AppRun"
 # WebKitGTK n'est pas embarqué (plus de 100 Mo) : il faut celui du système, présent sur Ubuntu 24.04 et suivants.

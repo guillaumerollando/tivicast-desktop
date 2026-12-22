@@ -3,11 +3,13 @@ arch: amd64
 version: ${VERSION}
 section: video
 maintainer: Rollando Studio <support@rollandostudio.com>
-homepage: https://rollandostudio.com
+homepage: https://rollandostudio.com/tivicast/pc
 license: GPL-3.0-only
+# Le Centre d'applications d'Ubuntu affiche cette description mal décodée (« télé » → « t?l? ») quand la fiche
+# metainfo ne la remplace pas : en anglais, sans accent.
 description: |
-  Tivicast pour PC
-  Partage les films de cet ordinateur avec l'appli Tivicast, pour les regarder sur la télé.
+  Watch this computer's movies on your TV
+  Tivicast shares the movies on this computer with the Tivicast app on your phone, to watch them on the TV.
 # Les modules GStreamer : sans eux, le navigateur ne lit pas les vidéos des sites dans la page (H.264, AAC, HLS, MSE ;
 # Arte, la plupart des sites). La télé, elle, n'en a pas besoin.
 # FFmpeg : fabrique la vidéo du mode Ambiance (photos, heure, radio, visualiseurs) envoyée à la télé.
@@ -18,5 +20,6 @@ contents:
   - { src: build/bin/tivicast-window, dst: /usr/lib/tivicast-desktop/tivicast-window, file_info: { mode: 0755 } }
   - { src: /usr/lib/tivicast-desktop/tivicast-desktop, dst: /usr/bin/tivicast-desktop, type: symlink }
   - { src: packaging/linux/com.rollandostudio.tivicast-desktop.desktop, dst: /usr/share/applications/com.rollandostudio.tivicast-desktop.desktop, file_info: { mode: 0644 } }
+  - { src: build/linux/com.rollandostudio.tivicast-desktop.metainfo.xml, dst: /usr/share/metainfo/com.rollandostudio.tivicast-desktop.metainfo.xml, file_info: { mode: 0644 } }
   - { src: assets/icon.png, dst: /usr/share/icons/hicolor/512x512/apps/com.rollandostudio.tivicast-desktop.png, file_info: { mode: 0644 } }
   - { src: LICENSE, dst: /usr/share/doc/tivicast-desktop/copyright, file_info: { mode: 0644 } }
