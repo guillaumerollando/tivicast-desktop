@@ -775,5 +775,22 @@
  "style.color": "色",
  "style.oled": "真っ黒(OLED画面向け)",
  "style.oledText": "背景を真っ黒にします。より深い黒で、バッテリーも少し節約できます。",
- "style.shared": "このPCとリンクしたスマホで共通です。"
+ "style.shared": "このPCとリンクしたスマホで共通です。",
+ "svc.title": "無料のソース",
+ "svc.text": "映画やシリーズがホームと検索に、あなたの作品と一緒に並びます。このPCとリンクしたスマホで同じです。",
+ "svc.settings": "Arte、Plex、PeerTube、Internet Archive、フリー映画：ここかスマホで追加。",
+ "svc.button": "ソース",
+ "svc.ARTE": "Arte の映画とシリーズ、無料。ブラウザで開きます。",
+ "svc.PLEX": "広告付きの無料の映画とシリーズ。ブラウザで開きます。",
+ "svc.ARD": "ドイツの公共メディアライブラリ。ブラウザで開きます。",
+ "svc.ZDF": "ドイツの公共メディアライブラリ。ブラウザで開きます。",
+ "svc.PEERTUBE": "Blender Studio のフリーのアニメーション映画。テレビで再生できます。",
+ "svc.ARCHIVE": "Internet Archive のパブリックドメイン映画。テレビで再生できます。",
+ "svc.tmdbOff": "Arte、Plex、ARD、ZDF には TMDB のポスターが必要です（設定）。",
+ "svc.credit": "Arte、Plex、ARD、ZDF のカタログ：TMDB と JustWatch。",
+ "svc.watchOn": "{0} で見る",
+ "svc.free": "フリー",
+ "svc.myVideos": "自分の動画",
+ "svc.publicDomain": "パブリックドメイン",
+ "browser.blockAds": "このサイトの広告をブロック"
 }

@@ -69,6 +69,7 @@ type State struct {
 	Channels  int           `json:"channels"`    // chaînes de télé reçues des téléphones
 	ChanKey   string        `json:"channelsKey"` // change avec elles
 	Online    string        `json:"online"`      // change avec les films d'abonnement et des disques réseau
+	Services  string        `json:"services"`    // change avec les sources ouvertes et leurs catalogues (services.go)
 	History   string        `json:"history"`     // change avec ce qui a été regardé
 	Paused    bool          `json:"pausedShare"`
 	TVs       []tv.Device   `json:"tvs"`
@@ -138,6 +139,7 @@ func (s *Server) state() State {
 		Playing: []string{}, Catalog: e.Catalog.Hub.Seq(), Titles: s.titles.Seq(), Posters: !c.NoTitles, Free: c.FreeFilms, Embed: !c.NoEmbedSubs, Smooth: c.SmoothSlides, Look: lookState{Pack: e.Pack.Unlocked(), Accent: c.Accent, Oled: c.Oled}, Autostart: system.Autostart(), Firewall: string(system.CheckFirewall()), Tray: s.Tray == nil || s.Tray(), Settings: s.settings.Load()}
 	st.Channels, st.ChanKey = e.Channels.State()
 	st.Online, _ = e.Online.Rev()
+	st.Services = s.servicesKey()
 	// La télé choisie éteinte n'est plus « la télé » (la vidéo se lit ici) ; elle reste dans la liste, « éteinte ? ».
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, s.chosenTV().ID, s.tv.Now()
 	st.TVs, st.Searching = s.tv.List(c.TV.ID)

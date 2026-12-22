@@ -357,3 +357,20 @@ func (s *Store) fetchSeason(ctx context.Context, id, n int, lang string) ([]Epis
 	}
 	return out, nil
 }
+
+// API interroge TMDB pour un autre paquet (catalogue des services gratuits, internal/open), avec la même clé.
+func (s *Store) API(ctx context.Context, path string, q url.Values, out any) error {
+	if !s.Enabled() {
+		return ErrOff
+	}
+	return s.get(ctx, path, q, out)
+}
+
+// Locale : la langue des textes de TMDB pour une langue de l'appli (« fr » → « fr-FR »), vide si elle n'en a pas.
+func Locale(lang string) string { return locales[lang][0] }
+
+// Country : le pays qui va d'habitude avec une langue (« fr » → « FR »).
+func Country(lang string) string { return locales[lang][1] }
+
+// Genre : le code d'un genre de TMDB (le même que l'appli), vide s'il n'est pas montré.
+func Genre(id int) string { return genres[id] }

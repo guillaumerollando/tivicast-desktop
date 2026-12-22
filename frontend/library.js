@@ -10,6 +10,8 @@ const L = {
   online: "", titles: [], files: [], remoteFolders: [], loading: false, histKey: "", hist: new Map(), histList: [],
   list: [], place: null, shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
   web: new Map(), webEps: new Map(), // vidéos vues dans le navigateur (buildWeb), épisodes des séries par sid
+  // svc : les sources ouvertes (Arte, Plex, ARD, ZDF, PeerTube, Internet Archive), ajoutées ici ou sur le téléphone.
+  services: "", svc: { on: [], avail: [], titles: [], free: false, loading: false, tmdb: true },
 };
 const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
 const ROW = 20;   // au-delà, « Tout voir »
@@ -61,7 +63,7 @@ function describe(it, guess) {
 
 // ---------------------------------------------------------------- lecture
 
-const stale = () => L.seq < S.catalog || !L.epoch || L.titlesKey !== S.titles || L.online !== S.online || L.histKey !== S.history;
+const stale = () => L.seq < S.catalog || !L.epoch || L.titlesKey !== S.titles || L.online !== S.online || L.histKey !== S.history || L.services !== S.services;
 
 async function loadLibrary() {
   if (L.lang !== S.lang) { // autres titres, autres affiches
@@ -101,6 +103,12 @@ async function loadLibrary() {
         L.remoteFolders = p.folders || [];
         L.loading = p.loading;
         L.online = key;
+        changed = true;
+      }
+      if (L.services !== S.services) {
+        const key = S.services;
+        L.svc = await get("/api/services");
+        L.services = key;
         changed = true;
       }
       L.titlesKey = S.titles;
@@ -194,9 +202,46 @@ function build() {
     if (t.type === "movie") same.set(name + "|" + year, t);
     L.byItem.set(o.id, t);
   }
+  buildOpen(same);
   buildWeb();
   for (const list of [L.movies, L.shows, L.videos]) for (const t of list) progress(t);
 }
+
+// buildOpen : les titres des sources ouvertes, des tuiles comme les autres. Un film qu'on a déjà (même fiche TMDB, ou même
+// titre et année) n'est pas montré deux fois : le nôtre passe avant. PeerTube et Internet Archive se lancent sur la télé ;
+// Arte, Plex, ARD et ZDF s'ouvrent dans le navigateur (openOn).
+function buildOpen(same) {
+  if (kidNow()) return; // profil enfant : ni abonnements, ni films libres, ni sources ouvertes
+  const have = new Set([...L.movies, ...L.shows].filter(t => t.meta && t.meta.id).map(t => (t.meta.series ? "s" : "m") + t.meta.id));
+  for (const o of L.svc.titles || []) {
+    const series = o.type === "show", name = fold(o.title);
+    if (o.tmdb && have.has((series ? "s" : "m") + o.tmdb) || !series && same.has(name + "|" + (o.year || 0))) continue;
+    const meta = o.tmdb ? { id: o.tmdb, series, title: o.title, year: o.year, poster: o.poster, backdrop: o.backdrop, rating: o.rating, genres: o.genres || [] } : null;
+    const items = o.tmdb ? [] : [{ id: o.id, online: true, name: o.title, guess: { season: 0, episode: 0 } }];
+    const t = { key: o.id, type: series ? "show" : "movie", meta, open: o, items, keys: new Set(), date: 0, search: name, source: o.on[0], cats: [],
+      genres: o.genres || [], rating: o.rating || 0, title: o.title, year: o.year || 0, off: false, poster: o.image ? `/api/services/${encodeURIComponent(o.id)}/image` : "" };
+    (series ? L.shows : L.movies).push(t);
+    if (!series) same.set(name + "|" + (o.year || 0), t);
+    for (const it of items) L.byItem.set(it.id, t);
+    L.byItem.set(o.id, t);
+  }
+}
+
+// Le nom court de chaque source ouverte, celui du repère des affiches.
+const SOURCE_NAMES = { ARTE: "Arte", PLEX: "Plex", ARD: "ARD", ZDF: "ZDF", PEERTUBE: "PeerTube", ARCHIVE: "Archive" };
+const SERVICES = ["ARTE", "PLEX", "ARD", "ZDF"]; // ceux qui s'ouvrent dans le navigateur
+const sourceName = code => (L.svc.avail || []).find(a => a.code === code && a.name)?.name || SOURCE_NAMES[code] || code;
+// badgeOf : le repère en haut de l'affiche ; rien sur mes vidéos (c'est chez nous).
+const badgeOf = t => t.source === "mine" || t.web ? "" : t.open ? SOURCE_NAMES[t.open.on[0]] || "" : t.source === "free" ? T.svc.free : t.sub ? T.subscription : "";
+
+// openOn : la page du titre chez ce service (ou sa recherche), dans le navigateur de l'appli.
+async function openOn(t, code) {
+  toast(T.opening(t.title));
+  const r = await send("POST", `/api/services/${encodeURIComponent(t.open.id)}/page`, { service: code });
+  if (r && r.url) { closeSheet(); openBrowser(r.url); }
+}
+// onServices : les services où regarder ce titre (seulement Arte, Plex, ARD, ZDF : le reste se lance tout droit).
+const onServices = t => t.open && !t.items.length ? t.open.on.filter(c => SERVICES.includes(c)) : [];
 
 // buildWeb : les vidéos vues dans le navigateur, une carte par page, une série par site et nom (comme le téléphone).
 // Ses épisodes : ceux déjà lancés, le suivant une fois l'un fini, et ceux que ses pages montrent (fiche ouverte).
@@ -258,7 +303,8 @@ const resumeOf = it => (it && L.hist.get(it.id) || {}).resume || 0;
 const part = it => { const h = it && L.hist.get(it.id); return h && h.resume && h.dur ? h.pos / h.dur : 0; };
 
 const SORTS = {
-  added: (a, b) => b.date - a.date,
+  // Les sources ouvertes n’ont pas de date d’ajout : leur ordre est celui du service (le plus regardé d’abord).
+  added: (a, b) => b.date - a.date || (a.open && b.open ? a.open.rank - b.open.rank : 0),
   title: (a, b) => abc().compare(a.title, b.title),
   rating: (a, b) => b.rating - a.rating || b.date - a.date,
   year: (a, b) => (b.year || 0) - (a.year || 0) || b.date - a.date,
@@ -267,16 +313,21 @@ const SORTS = {
 // ofKind : les titres de la pastille choisie, comme le téléphone : Tous (films et séries), Films ou Séries.
 const ofKind = () => L.kind === "shows" ? L.shows : L.kind === "movies" ? L.movies : [...L.movies, ...L.shows];
 
-// Provenance : montrée seulement s'il y a un choix à faire.
+// Provenance : montrée seulement s'il y a un choix à faire. Les sources ouvertes ont chacune la leur.
 function sources() {
   const all = ofKind().filter(shown), own = all.some(t => t.source === "mine"), sub = all.some(t => t.sub), free = all.some(t => t.source === "free");
-  const list = [own && ["mine", T.mine], sub && ["sub", T.subscription], free && ["free", T.free]].filter(Boolean);
+  const open = new Set(all.flatMap(t => t.open ? t.open.on : []));
+  const list = [own && ["mine", T.svc.myVideos], sub && ["sub", T.subscription], free && ["free", T.free],
+    ...["ARTE", "PLEX", "ARD", "ZDF", "PEERTUBE", "ARCHIVE"].filter(c => open.has(c)).map(c => [c, sourceName(c)])].filter(Boolean);
   if (list.length > 1) list.push(["", T.allSources]);
-  let now = list.some(o => o[0] === L.source) ? L.source : own && sub ? "" : own ? "mine" : sub ? "sub" : "";
+  let now = list.some(o => o[0] === L.source) ? L.source : "";
   if (list.length === 1) now = "";
   return { list, now };
 }
-const from = (t, s) => !s || (s === "sub" ? t.sub : t.source === s);
+const from = (t, s) => !s || (s === "sub" ? t.sub : t.open ? t.open.on.includes(s) : t.source === s);
+// ofGenre : « g:western », « c:<catégorie d'abonnement> », ou « g:none » : ce qui n'a pas de genre connu (Domaine public).
+const noGenre = t => !t.genres.length && (t.open || t.source === "free");
+const ofGenre = (t, g) => !g || (g === "g:none" ? noGenre(t) : (g.startsWith("g:") ? t.genres : t.cats).includes(g.slice(2)));
 
 // arrange range tout, puis redessine. keep : garder la place dans la page (un film ou une affiche vient d'arriver).
 function arrange(keep) {
@@ -286,7 +337,7 @@ function arrange(keep) {
   L.shown = 0;
   L.grid = null;
   L.dir = null;
-  if ($("searching")) $("searching").textContent = L.waiting ? T.searching : L.offline && S.posters ? T.titlesOffline : "";
+  if ($("searching")) $("searching").textContent = L.waiting || L.svc.loading ? T.searching : L.offline && S.posters ? T.titlesOffline : "";
   const words = fold(L.query).split(/\s+/).filter(Boolean);
   const nodes = [];
   L.list = [];
@@ -298,7 +349,8 @@ function arrange(keep) {
       .map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
     if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
   } else if (words.length) {
-    L.list = [...L.movies, ...L.shows, ...L.videos].filter(t => shown(t) && words.every(w => t.search.includes(w))).sort((a, b) => (a.source === "free") - (b.source === "free") || SORTS.title(a, b));
+    const later = t => t.source === "mine" ? 0 : t.sub ? 1 : 2; // mes vidéos d'abord, puis les abonnements, puis le reste
+    L.list = [...L.movies, ...L.shows, ...L.videos].filter(t => shown(t) && words.every(w => t.search.includes(w))).sort((a, b) => later(a) - later(b) || SORTS.title(a, b));
     if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
   } else if (view === "home") nodes.push(...homeRows());
   else if (view === "folders") {
@@ -306,8 +358,8 @@ function arrange(keep) {
     else nodes.push(...browse([...L.movies, ...L.shows, ...L.videos].filter(t => t.source === "mine")));
     if (!L.list.length && !nodes.length) nodes.push(el("p", { class: "soft empty" }, T.empty));
   } else {
-    const src = sources().now, [kind, name] = [L.genre.slice(0, 2), L.genre.slice(2)];
-    L.list = ofKind().filter(t => shown(t) && unseen(t) && from(t, src) && (!kind || (kind === "g:" ? t.genres : t.cats).includes(name))).sort(SORTS[L.sort] || SORTS.added);
+    const src = sources().now;
+    L.list = ofKind().filter(t => shown(t) && unseen(t) && from(t, src) && ofGenre(t, L.genre)).sort(SORTS[L.sort] || SORTS.added);
   }
   if ($("filters")) drawTools();
   L.root.replaceChildren(...nodes);
@@ -319,19 +371,47 @@ function arrange(keep) {
 // shown : les films libres ne se montrent que si on les a demandés (réglages).
 const shown = t => t.source !== "free" || S.free;
 
-// homeRows : l'accueil de la télé. Le film mis en avant d'abord, puis ce qu'on regarde (Reprendre, chaînes), puis les films.
+// best : les mieux notés d'abord ; ceux d'une source ouverte, dans l'ordre de son catalogue (les plus connus d'abord).
+const best = (a, b) => a.open && b.open ? a.open.rank - b.open.rank : SORTS.rating(a, b);
+
+// mix : une rangée mêlée, comme le téléphone. Environ une tuile sur deux pour mes vidéos tant qu'il en reste, entre elles
+// les autres sources à tour de rôle (abonnements, films libres, Arte, Plex…).
+function mix(list) {
+  const mine = list.filter(t => t.source === "mine").sort(best), by = new Map();
+  for (const t of list) if (t.source !== "mine") { const k = t.sub ? "sub" : t.source; if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
+  const groups = [...by.values()].map(g => g.sort(best)), others = [];
+  for (let i = 0; groups.some(g => i < g.length); i++) for (const g of groups) if (i < g.length) others.push(g[i]);
+  const out = [];
+  for (let i = 0; i < Math.max(mine.length, others.length); i++) {
+    if (i < mine.length) out.push(mine[i]);
+    if (i < others.length) out.push(others[i]);
+  }
+  return out;
+}
+
+const RECENT = 60 * 86400000; // « Ajoutés récemment » : ce qui est arrivé ces deux derniers mois
+
+// homeRows : l'accueil de la télé. Le film mis en avant d'abord, puis ce qu'on regarde (Reprendre, chaînes), puis un seul
+// catalogue, toutes sources mêlées : Mes vidéos en tête, Films, Séries, puis par genre, et le domaine public à la fin.
 function homeRows() {
   const rows = [], add = (id, title, list, set) => list.length && rows.push(row(id, title, list, set));
-  const movies = L.movies.filter(shown), series = L.shows.filter(shown), mine = movies.filter(t => t.source === "mine");
-  const known = [...movies, ...series].filter(t => t.meta);
-  add("recent", T.recent, [...known].filter(t => t.source === "mine").sort(SORTS.added).slice(0, 30));
-  add("movies", T.movies, [...movies].sort((a, b) => (a.source !== "mine") - (b.source !== "mine") || SORTS.rating(a, b)).slice(0, 60), { kind: "movies" });
-  add("shows", T.shows, [...series].sort((a, b) => (a.source !== "mine") - (b.source !== "mine") || SORTS.rating(a, b)).slice(0, 60), { kind: "shows" });
+  const movies = L.movies.filter(shown), series = L.shows.filter(shown), all = [...movies, ...series];
+  const known = all.filter(t => t.meta);
+  // Mes vidéos (ce PC, les disques réseau) : la source prioritaire, en tête.
+  // Seulement s'il y a d'autres sources : sinon Films et Séries le disent déjà.
+  if (all.some(t => t.source !== "mine")) add("mine", T.svc.myVideos, all.filter(t => t.source === "mine").sort(SORTS.added), { source: "mine", sort: "added" });
+  // Seulement les vraies dates d'ajout (mes vidéos, abonnements) : ni films libres, ni sources ouvertes. Rien de neuf : pas de rangée.
+  const since = Date.now() - RECENT;
+  add("recent", T.recent, all.filter(t => (t.source === "mine" || t.sub) && t.date > since && (t.meta || t.sub)).sort(SORTS.added).slice(0, 30), { sort: "added" });
+  add("movies", T.movies, mix(movies).slice(0, 60), { kind: "movies" });
+  add("shows", T.shows, mix(series).slice(0, 60), { kind: "shows" });
+  // Les genres de toutes les sources, du plus fourni au moins fourni.
   const count = new Map();
-  for (const t of mine) for (const g of t.genres) count.set(g, (count.get(g) || 0) + 1);
-  for (const [g] of [...count].filter(([g, n]) => n >= 6 && T.genres[g]).sort((a, b) => b[1] - a[1]).slice(0, 3))
-    add("g-" + g, T.genres[g], mine.filter(t => t.genres.includes(g)).sort(SORTS.added), { kind: "movies", genre: "g:" + g });
-  if (S.free) add("free", T.free, L.movies.filter(t => t.source === "free").sort(SORTS.added), { kind: "movies", source: "free" });
+  for (const t of all) for (const g of t.genres) count.set(g, (count.get(g) || 0) + 1);
+  for (const [g] of [...count].filter(([g, n]) => n >= 6 && T.genres[g]).sort((a, b) => b[1] - a[1]).slice(0, 8))
+    add("g-" + g, T.genres[g], mix(all.filter(t => t.genres.includes(g))), { genre: "g:" + g, sort: "rating" });
+  // Ce qui n'a pas de genre connu (films d'Internet Archive, archives Prelinger, films libres) : le domaine public, à la fin.
+  add("public", T.svc.publicDomain, mix(movies.filter(noGenre)), { kind: "movies", genre: "g:none", sort: "rating" });
   add("others", T.others, L.videos.filter(t => !t.waiting).sort(SORTS.added), { view: "folders", others: true });
   // Le film mis en avant change chaque jour, parmi ceux qui ont une belle image.
   const day = Math.floor(Date.now() / 86400000);
@@ -406,7 +486,7 @@ function titleActions(t) {
   const it = t.file || t.next, ids = t.file ? [t.file.id] : t.items.map(i => i.id);
   const done = t.file ? (L.hist.get(t.file.id) || {}).done : t.seen;
   const one = t.file || (t.items.length === 1 ? t.items[0] : null);
-  return [...videoActions(t, it), "-",
+  return [...videoActions(t, it), ...onServices(t).map(c => [T.svc.watchOn(sourceName(c)), () => openOn(t, c)]), "-",
     ids.length ? [done ? T.menu.markUnseen : T.markSeen, () => markSeen(ids, !done)] : null,
     [T.more, () => openSheet(t)],
     S.posters && t.source === "mine" ? [t.meta ? T.wrong : T.identify, () => fixDialog(t)] : null,
@@ -495,7 +575,7 @@ function ageText(a) {
 function card(t, place) {
   const wide = t.type === "video" || !!t.file;
   const one = t.file || (t.last ? t.last.it : t.items[0]), done = t.file ? (L.hist.get(t.file.id) || {}).done : t.seen, at = part(one);
-  const sig = [t.title, t.off, t.meta && t.meta.poster + t.meta.backdrop, t.items[0] && t.items[0].modified, done, at.toFixed(2), S.lang].join("|");
+  const sig = [t.title, t.off, t.meta && t.meta.poster + t.meta.backdrop, t.poster, t.open && t.open.on.join(), t.items[0] && t.items[0].modified, done, at.toFixed(2), S.lang].join("|");
   const id = place + "|" + t.key + (t.file ? t.file.id : "");
   const old = L.cards.get(id);
   if (old && old.sig === sig) { old.tile.now = t; return old.node; }
@@ -506,10 +586,14 @@ function card(t, place) {
   if (poster) box.append(picture(art("w342", poster)));
   else if (t.file && t.type === "movie" && t.meta.backdrop) box.append(picture(art("w300", t.meta.backdrop), "", still));
   else if (t.online && t.online.poster) box.append(picture(`/api/online/${t.online.id}/poster`));
+  else if (t.poster) box.append(picture(t.poster, t.open && t.open.wide ? "thumb" : ""), el("span", { class: "caption" }, t.title)); // vignette : le titre écrit dessus
   else if (wide || !L.pending) still();
+  // Le repère de la source, en haut de l'affiche, pour tout ce qui ne vient pas de chez nous.
+  const badge = !t.file && badgeOf(t);
+  if (badge) box.append(el("span", { class: "from-badge" }, badge));
   if (done) box.append(el("span", { class: "seen", title: T.seen1 }, icon(TICK)));
   else if (at) box.append(bar(at));
-  const node = el("button", { class: "tile" + (wide ? " wide" : "") + (t.off ? " off" : ""), type: "button", title: t.file ? t.file.path : t.title, onclick: () => openSheet(tile.now) }, box,
+  const node = el("button", { class: "tile" + (wide ? " wide" : "") + (t.off ? " off" : "") + (badge ? " has-src" : ""), type: "button", title: t.file ? t.file.path : t.title, onclick: () => openSheet(tile.now) }, box,
     wide ? el("span", { class: "tile-name" }, t.file ? t.file.name : t.title) : null);
   node.setAttribute("aria-label", t.file ? t.file.name : t.title);
   withContext(node, () => titleActions(tile.now));
@@ -528,9 +612,11 @@ function titled(title, ...actions) {
   return el("div", { class: "titled" }, typeof title === "string" ? el("h2", { class: "section" }, title) : title, ...actions.filter(Boolean));
 }
 
-// shelf : une rangée qui défile de côté, avec « Tout voir » s'il y a plus à montrer.
+// shelf : une rangée qui défile de côté, avec « Tout voir » s'il y a plus à montrer : toujours une vignette au bout de la
+// rangée, jamais un lien à côté du titre (consigne de Guillaume, partout pareil).
 function shelf(id, title, cards, all, cls = "") {
-  const strip = el("div", { class: "strip " + cls }, ...cards);
+  const more = all ? el("button", { class: "tile see-all", type: "button", onclick: all }, el("span", { class: "art" }, el("span", { class: "blank" }, icon(ICONS.next), T.seeAll))) : "";
+  const strip = el("div", { class: "strip " + cls }, ...cards, more);
   const move = dir => strip.scrollBy({ left: dir * strip.clientWidth * .85, behavior: "smooth" });
   const arrow = (dir, d) => {
     const b = el("button", { class: "arrow " + (dir < 0 ? "left" : "right"), type: "button", tabIndex: -1, onclick: () => move(dir) }, icon(d));
@@ -547,7 +633,7 @@ function shelf(id, title, cards, all, cls = "") {
   strip.addEventListener("scroll", edges, { passive: true });
   requestAnimationFrame(() => { strip.scrollLeft = row.at.get(id) || 0; edges(); strip.addEventListener("scroll", () => row.at.set(id, strip.scrollLeft), { passive: true }); });
   return el("section", { class: "shelf" },
-    titled(title, all ? button(T.seeAll, all, "quiet") : null),
+    titled(title),
     el("div", { class: "strip-box" }, strip, left, right));
 }
 row.at = new Map(); // place de chaque rangée, gardée quand une affiche arrive
@@ -668,6 +754,8 @@ async function openWith(t, it, unsure, again) {
 const getVlc = () => send("POST", "/api/open/vlc");
 
 function playButton(t, it) {
+  const on = onServices(t);
+  if (on.length) return el("button", { class: "main play", type: "button", onclick: () => openOn(t, on[0]) }, icon(ICONS.play), T.svc.watchOn(sourceName(on[0])));
   const h = it && L.hist.get(it.id), at = resumeOf(it) || t.web && h && h.started && !h.done;
   const g = t.type === "show" && it && it.guess && (!t.web || it.guess.season) && it.guess;
   // « Reprendre » tout court, sans minute ni épisode (consigne de Guillaume) ; sinon « Lire S1 E3 », « Lire ».
@@ -726,7 +814,8 @@ function openSheet(t) {
       d && d.tagline ? el("p", { class: "tagline" }, d.tagline) : "",
       d && d.overview ? el("p", { class: "plot full select", dir: "auto" }, d.overview) : "",
       t.off ? el("p", { class: "warn" }, T.errors.disque_absent) : "",
-      el("div", { class: "actions" }, playButton(t, it), restartButton(t, it), seenButton(t), openButton(t, it),
+      el("div", { class: "actions" }, playButton(t, it), ...onServices(t).slice(1).map(c => button(T.svc.watchOn(sourceName(c)), () => openOn(t, c), "glass")),
+        restartButton(t, it), seenButton(t), openButton(t, it),
         S.posters && t.source === "mine" ? button(t.meta ? T.wrong : T.identify, () => fixDialog(t), "glass") : ""));
     const cast = (d && d.cast || []).map(p => el("div", { class: "person" },
       el("span", { class: "face" }, el("span", { class: "initial" }, p.name.slice(0, 1)), p.photo ? picture(art("w185", p.photo)) : ""),
@@ -755,7 +844,7 @@ function openSheet(t) {
 
 function files(t) {
   const names = new Map(allFolders().map(f => [f.id, f.name]));
-  if (t.online && t.items.length < 2) return "";
+  if (t.online && t.items.length < 2 || t.open) return "";
   return el("section", {}, el("h2", { class: "section" }, t.items.length > 1 ? T.versions : T.file),
     ...t.items.map(it => el("div", { class: "row" },
       it.path ? el("div", {}, el("p", { class: "name", title: it.path }, it.path.slice(it.path.lastIndexOf("/") + 1)),
@@ -836,7 +925,7 @@ function fixDialog(t) {
 
 // pool : ce que « Au hasard » peut tirer. Comme dans l'appli : parmi ce qui est affiché, donc le genre choisi compte.
 function pool() {
-  return L.list.filter(t => (t.meta || t.online && t.online.poster) && !t.off);
+  return L.list.filter(t => (t.meta || t.online && t.online.poster || t.poster) && !t.off);
 }
 
 // surprise tire un titre pour les indécis : les affiches défilent, ralentissent, et une seule reste.
@@ -853,7 +942,7 @@ function surprise() {
   document.body.append(d);
   d.showModal();
   const face = t => {
-    const img = t.meta && t.meta.poster ? picture(art("w342", t.meta.poster)) : t.online && t.online.poster ? picture(`/api/online/${t.online.id}/poster`) : el("span", { class: "blank" }, icon(ICONS.movie), el("span", {}, t.title));
+    const img = t.meta && t.meta.poster ? picture(art("w342", t.meta.poster)) : t.online && t.online.poster ? picture(`/api/online/${t.online.id}/poster`) : t.poster ? picture(t.poster) : el("span", { class: "blank" }, icon(ICONS.movie), el("span", {}, t.title));
     img.loading = "eager";
     frame.append(img);
     while (frame.children.length > 2) frame.firstChild.remove();
@@ -909,7 +998,7 @@ function drawTools() {
   const all = !listing ? [] : ofKind().filter(t => shown(t) && from(t, src.now));
   const genres = [...new Set(all.flatMap(t => t.genres))].filter(g => T.genres[g]).map(g => ["g:" + g, T.genres[g]]).sort((a, b) => abc().compare(a[1], b[1]));
   const cats = [...new Set(all.flatMap(t => t.cats))].map(c => ["c:" + c, c]).sort((a, b) => abc().compare(a[1], b[1]));
-  const kinds = [...genres, ...cats];
+  const kinds = [...genres, ...cats, ...all.some(noGenre) ? [["g:none", T.svc.publicDomain]] : []];
   if (listing && L.genre && !kinds.some(k => k[0] === L.genre)) L.genre = "";
   if (view === "folders" && !L.videos.length) L.others = false;
   const key = JSON.stringify([S.lang, view, L.kind, L.genre, L.sort, L.others, L.hideSeen, L.query !== "", kinds, src, L.videos.length > 0, L.list.length > 1]);
@@ -966,13 +1055,19 @@ function library() {
     add.title = T.addAFolder;
     add.setAttribute("aria-label", T.addAFolder);
     headerSearch(T.head.folders, T.searchFolders, L.query, find, add);
-  } else headerSearch(T.head.find, T.search, L.query, find);
+  } else {
+    // Rechercher : « Sources » collé au titre (ajouter Arte, Plex…), comme « Ajouter un dossier » dans Dossiers.
+    const add = el("button", { type: "button", class: "quiet head-add", onclick: openSources }, icon(PLUS), el("span", {}, T.svc.button));
+    add.title = T.svc.title;
+    add.setAttribute("aria-label", T.svc.title);
+    headerSearch(T.head.find, T.search, L.query, find, kidNow() ? "" : add);
+  }
   return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, status), L.root);
 }
 
 function renderLibrary(force) {
   // La liste ne dépend que des dossiers, du catalogue et des affiches : le reste de l'état ne la redessine pas.
-  const folders = JSON.stringify([S.lang, S.free, S.folders.map(f => [f.id, f.name, f.available, f.scanning && !f.items])]);
+  const folders = JSON.stringify([S.lang, S.free, S.services, S.folders.map(f => [f.id, f.name, f.available, f.scanning && !f.items])]);
   const cards = JSON.stringify([S.tv, C.key]);
   if (folders !== L.folders) L.dirty = true;
   if (force || drawn !== view + S.lang) {
@@ -985,6 +1080,39 @@ function renderLibrary(force) {
   L.shareKey = cards;
   loadLibrary();
   if (view === "home" && S.channels) loadChannels();
+}
+
+// ---------------------------------------------------------------- sources ouvertes
+
+// openSources : ajouter ou retirer Arte, Plex, ARD, ZDF, PeerTube, Internet Archive et les films libres, comme l'écran
+// « Sources » du téléphone ; ce qui change ici change aussi sur les téléphones reliés (et l'inverse).
+async function openSources() {
+  const d = el("dialog", { class: "svc-dialog", onclose: () => d.remove() });
+  const list = el("div", { class: "card svc-list" });
+  const draw = () => {
+    const v = L.svc, t = T.svc;
+    const line = (code, name, text, on) => {
+      const box = el("input", { type: "checkbox", checked: on, onchange: async () => {
+        box.disabled = true;
+        if (await send("POST", "/api/services/" + code, { on: box.checked })) { L.svc = await send("GET", "/api/services") || L.svc; L.services = ""; draw(); }
+        else box.checked = !box.checked;
+        box.disabled = false;
+      } });
+      return el("label", { class: "row" }, el("div", {}, el("p", { class: "name" }, name), el("p", { class: "small soft" }, text)), box);
+    };
+    list.replaceChildren(
+      ...(v.avail || []).map(a => line(a.code, a.name, t[a.code] || "", (v.on || []).includes(a.code))),
+      line("FREE", T.free, T.freeText, !!v.free),
+      v.tmdb ? "" : el("p", { class: "small soft svc-note" }, t.tmdbOff));
+  };
+  d.append(el("h2", { class: "section" }, T.svc.title), el("p", { class: "soft" }, T.svc.text), list,
+    el("p", { class: "small soft" }, T.svc.credit),
+    el("div", { class: "head" }, el("span", { class: "grow" }), button(T.photos.close, () => d.close(), "quiet")));
+  const fresh = await send("GET", "/api/services");
+  if (fresh) L.svc = fresh;
+  draw();
+  document.body.append(d);
+  d.showModal();
 }
 
 addEventListener("keydown", e => {

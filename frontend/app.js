@@ -280,7 +280,6 @@ function settings() {
   const name = el("input", { type: "text", value: S.name, maxLength: 40, onchange: () => send("POST", "/api/settings", { name: name.value }) });
   const lang = picker(T.language, [["", `${T.playerAuto} (${LANGS.find(l => l[0] === S.detected)[1]})`], ...LANGS], S.chosen, v => send("POST", "/api/settings", { lang: v }), "end");
   const auto = el("input", { type: "checkbox", checked: S.autostart, onchange: () => send("POST", "/api/settings", { autostart: auto.checked }) });
-  const free = el("input", { type: "checkbox", checked: S.free, onchange: () => send("POST", "/api/settings", { free: free.checked }) });
   const embed = el("input", { type: "checkbox", checked: S.embed, onchange: () => send("POST", "/api/settings", { embed: embed.checked }) });
   const smooth = el("input", { type: "checkbox", checked: S.smooth, onchange: () => send("POST", "/api/settings", { smooth: smooth.checked }) });
   const posters = el("input", { type: "checkbox", checked: S.posters, onchange: () => { L.epoch = ""; send("POST", "/api/settings", { posters: posters.checked }); } });
@@ -293,7 +292,7 @@ function settings() {
     el("section", { class: "card" },
       line(T.autostart, T.autostartText, auto, "label"),
       line(T.posters, T.postersText, posters, "label"),
-      line(T.free, T.freeText, free, "label"),
+      line(T.svc.title, T.svc.settings, button(T.svc.button, openSources)),
       line(T.embed, T.embedText, embed, "label"),
       line(T.smooth, T.smoothText, smooth, "label"),
       line(T.player, T.playerText, player),

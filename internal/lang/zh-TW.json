@@ -775,5 +775,22 @@
  "style.color": "顏色",
  "style.oled": "純黑(OLED 螢幕)",
  "style.oledText": "全黑背景:更深邃,也更省一點電。",
- "style.shared": "這台電腦與已連結的手機上保持一致。"
+ "style.shared": "這台電腦與已連結的手機上保持一致。",
+ "svc.title": "免費來源",
+ "svc.text": "它們的電影和影集會和你的影片一起出現在首頁和搜尋中。在這台電腦和已連結的手機上都一樣。",
+ "svc.settings": "Arte、Plex、PeerTube、Internet Archive、自由電影：在這裡或手機上加入。",
+ "svc.button": "來源",
+ "svc.ARTE": "Arte 的電影和影集，免費。在瀏覽器中開啟。",
+ "svc.PLEX": "含廣告的免費電影和影集。在瀏覽器中開啟。",
+ "svc.ARD": "德國公共媒體庫。在瀏覽器中開啟。",
+ "svc.ZDF": "德國公共媒體庫。在瀏覽器中開啟。",
+ "svc.PEERTUBE": "Blender Studio 的自由動畫電影，可在電視上播放。",
+ "svc.ARCHIVE": "Internet Archive 的公有領域電影，可在電視上播放。",
+ "svc.tmdbOff": "Arte、Plex、ARD 和 ZDF 需要 TMDB 的海報（設定）。",
+ "svc.credit": "Arte、Plex、ARD 和 ZDF 的片庫：TMDB 和 JustWatch。",
+ "svc.watchOn": "在 {0} 觀看",
+ "svc.free": "自由",
+ "svc.myVideos": "我的影片",
+ "svc.publicDomain": "公有領域",
+ "browser.blockAds": "封鎖此網站的廣告"
 }

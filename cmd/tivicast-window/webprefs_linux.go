@@ -95,7 +95,10 @@ func webSiteReady(s *siteView) {
 			if !webAddress(to) {
 				return 0
 			}
-			if !webPrefsNow().Popups {
+			s.mu.Lock()
+			page := s.st.URL
+			s.mu.Unlock()
+			if !webPrefsNow().blocks(page) {
 				wk.loadURI(s.view, to)
 				return 0
 			}

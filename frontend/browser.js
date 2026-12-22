@@ -399,10 +399,12 @@ function drawWebBar() {
 // navigateur du PC.
 async function webMenu(from) {
   const t = T.browser, st = W.st, open = st.open && !!st.url && !st.problem;
-  const p = await fetch("/window/web/prefs").then(r => r.ok ? r.json() : null).catch(() => null);
+  const p = await fetch("/window/web/prefs" + (open ? "?site=" + encodeURIComponent(st.url) : "")).then(r => r.ok ? r.json() : null).catch(() => null);
   const r = from.getBoundingClientRect(), rtl = document.documentElement.dir === "rtl";
   ctxMenu([
     p ? [t.blockPopups, () => webPost("prefs", { Popups: !p.popups }), !!p.popups] : null,
+    // Ce site seulement : sur Arte, Plex, ARD et ZDF, les pubs sont laissées tant qu'on ne le demande pas.
+    p && p.site ? [t.blockAds, () => webPost("prefs", { Site: st.url, Block: !p.siteBlock }), !!p.siteBlock] : null,
     p && p.clear ? [t.clearCookies, () => ask(t.clearAsk, t.clear, async () => {
       const ok = await fetch("/window/web/clear", { method: "POST" }).then(x => x.ok).catch(() => false);
       toast(ok ? t.cleared : T.error);

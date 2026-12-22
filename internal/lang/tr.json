@@ -782,5 +782,22 @@
  "style.color": "Renk",
  "style.oled": "Gerçek siyah (OLED ekranlar)",
  "style.oledText": "Tamamen siyah arka plan: daha derin ve pile biraz daha az yük bindirir.",
- "style.shared": "Bu bilgisayarda ve bağlı telefonlarda aynı."
+ "style.shared": "Bu bilgisayarda ve bağlı telefonlarda aynı.",
+ "svc.title": "Ücretsiz kaynaklar",
+ "svc.text": "Film ve dizileri, seninkilerle karışık olarak ana ekrana ve Ara’ya gelir. Bu PC’de ve bağlı telefonlarında aynı.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, özgür filmler: burada ya da telefonda eklenir.",
+ "svc.button": "Kaynaklar",
+ "svc.ARTE": "Arte’nin film ve dizileri, ücretsiz. Tarayıcıda açılır.",
+ "svc.PLEX": "Reklamlı ücretsiz film ve diziler. Tarayıcıda açılır.",
+ "svc.ARD": "Alman kamu medya arşivi. Tarayıcıda açılır.",
+ "svc.ZDF": "Alman kamu medya arşivi. Tarayıcıda açılır.",
+ "svc.PEERTUBE": "Blender Studio’nun özgür animasyon filmleri, televizyonda izlemek için.",
+ "svc.ARCHIVE": "Internet Archive’den kamu malı filmler, televizyonda izlemek için.",
+ "svc.tmdbOff": "Arte, Plex, ARD ve ZDF için TMDB afişleri gerekir (ayarlar).",
+ "svc.credit": "Arte, Plex, ARD ve ZDF katalogları: TMDB ve JustWatch.",
+ "svc.watchOn": "{0} üzerinde izle",
+ "svc.free": "Özgür",
+ "svc.myVideos": "Videolarım",
+ "svc.publicDomain": "Kamu malı",
+ "browser.blockAds": "Bu sitede reklamları engelle"
 }

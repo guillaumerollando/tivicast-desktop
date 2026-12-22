@@ -775,5 +775,22 @@
  "style.color": "颜色",
  "style.oled": "纯黑(OLED 屏幕)",
  "style.oledText": "全黑背景:更深邃,也更省一点电。",
- "style.shared": "此电脑和已关联的手机上保持一致。"
+ "style.shared": "此电脑和已关联的手机上保持一致。",
+ "svc.title": "免费来源",
+ "svc.text": "它们的电影和剧集会和你的视频一起出现在主页和搜索中。在这台电脑和已连接的手机上都一样。",
+ "svc.settings": "Arte、Plex、PeerTube、Internet Archive、自由电影：在这里或手机上添加。",
+ "svc.button": "来源",
+ "svc.ARTE": "Arte 的电影和剧集，免费。在浏览器中打开。",
+ "svc.PLEX": "带广告的免费电影和剧集。在浏览器中打开。",
+ "svc.ARD": "德国公共媒体库。在浏览器中打开。",
+ "svc.ZDF": "德国公共媒体库。在浏览器中打开。",
+ "svc.PEERTUBE": "Blender Studio 的自由动画电影，可在电视上播放。",
+ "svc.ARCHIVE": "Internet Archive 的公有领域电影，可在电视上播放。",
+ "svc.tmdbOff": "Arte、Plex、ARD 和 ZDF 需要 TMDB 的海报（设置）。",
+ "svc.credit": "Arte、Plex、ARD 和 ZDF 的片库：TMDB 和 JustWatch。",
+ "svc.watchOn": "在 {0} 观看",
+ "svc.free": "自由",
+ "svc.myVideos": "我的视频",
+ "svc.publicDomain": "公有领域",
+ "browser.blockAds": "屏蔽此网站的广告"
 }

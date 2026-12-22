@@ -804,5 +804,22 @@
  "style.color": "Kolor",
  "style.oled": "Prawdziwa czerń (ekrany OLED)",
  "style.oledText": "Całkowicie czarne tło: głębsze i trochę oszczędniejsze dla baterii.",
- "style.shared": "Taka sama na tym komputerze i połączonych telefonach."
+ "style.shared": "Taka sama na tym komputerze i połączonych telefonach.",
+ "svc.title": "Darmowe źródła",
+ "svc.text": "Ich filmy i seriale trafiają na ekran główny i do Szukaj, razem z twoimi. Te same na tym PC i na połączonych telefonach.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, wolne filmy: dodane tutaj lub na telefonie.",
+ "svc.button": "Źródła",
+ "svc.ARTE": "Filmy i seriale Arte, za darmo. Otwierają się w przeglądarce.",
+ "svc.PLEX": "Darmowe filmy i seriale, z reklamami. Otwierają się w przeglądarce.",
+ "svc.ARD": "Niemiecka publiczna mediateka. Otwiera się w przeglądarce.",
+ "svc.ZDF": "Niemiecka publiczna mediateka. Otwiera się w przeglądarce.",
+ "svc.PEERTUBE": "Wolne filmy animowane Blender Studio, do obejrzenia na telewizorze.",
+ "svc.ARCHIVE": "Filmy z domeny publicznej z Internet Archive, do obejrzenia na telewizorze.",
+ "svc.tmdbOff": "Arte, Plex, ARD i ZDF potrzebują plakatów z TMDB (ustawienia).",
+ "svc.credit": "Katalogi Arte, Plex, ARD i ZDF: TMDB i JustWatch.",
+ "svc.watchOn": "Oglądaj w {0}",
+ "svc.free": "Wolny",
+ "svc.myVideos": "Moje wideo",
+ "svc.publicDomain": "Domena publiczna",
+ "browser.blockAds": "Blokuj reklamy na tej stronie"
 }

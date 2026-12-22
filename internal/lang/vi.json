@@ -775,5 +775,22 @@
  "style.color": "Màu",
  "style.oled": "Đen tuyền (màn hình OLED)",
  "style.oledText": "Nền đen hoàn toàn: sâu hơn và tiết kiệm pin hơn một chút.",
- "style.shared": "Giống nhau trên PC này và các điện thoại đã liên kết."
+ "style.shared": "Giống nhau trên PC này và các điện thoại đã liên kết.",
+ "svc.title": "Nguồn miễn phí",
+ "svc.text": "Phim và series của chúng xuất hiện ở màn hình chính và Tìm kiếm, xen lẫn với của bạn. Giống nhau trên PC này và các điện thoại đã liên kết.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, phim tự do: thêm ở đây hoặc trên điện thoại.",
+ "svc.button": "Nguồn",
+ "svc.ARTE": "Phim và series của Arte, miễn phí. Mở trong trình duyệt.",
+ "svc.PLEX": "Phim và series miễn phí, có quảng cáo. Mở trong trình duyệt.",
+ "svc.ARD": "Thư viện truyền thông công cộng của Đức. Mở trong trình duyệt.",
+ "svc.ZDF": "Thư viện truyền thông công cộng của Đức. Mở trong trình duyệt.",
+ "svc.PEERTUBE": "Phim hoạt hình tự do của Blender Studio, để xem trên TV.",
+ "svc.ARCHIVE": "Phim thuộc phạm vi công cộng từ Internet Archive, để xem trên TV.",
+ "svc.tmdbOff": "Arte, Plex, ARD và ZDF cần áp phích của TMDB (cài đặt).",
+ "svc.credit": "Danh mục của Arte, Plex, ARD và ZDF: TMDB và JustWatch.",
+ "svc.watchOn": "Xem trên {0}",
+ "svc.free": "Tự do",
+ "svc.myVideos": "Video của tôi",
+ "svc.publicDomain": "Phạm vi công cộng",
+ "browser.blockAds": "Chặn quảng cáo trên trang này"
 }

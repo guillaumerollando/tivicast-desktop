@@ -789,5 +789,22 @@
  "style.color": "Culoare",
  "style.oled": "Negru real (ecrane OLED)",
  "style.oledText": "Fundal complet negru: mai profund și puțin mai blând cu bateria.",
- "style.shared": "La fel pe acest PC și pe telefoanele conectate."
+ "style.shared": "La fel pe acest PC și pe telefoanele conectate.",
+ "svc.title": "Surse gratuite",
+ "svc.text": "Filmele și serialele lor ajung pe ecranul principal și în Căutare, amestecate cu ale tale. Aceleași pe acest PC și pe telefoanele conectate.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, filme libere: adăugate aici sau pe telefon.",
+ "svc.button": "Surse",
+ "svc.ARTE": "Filme și seriale Arte, gratuite. Se deschid în browser.",
+ "svc.PLEX": "Filme și seriale gratuite, cu reclame. Se deschid în browser.",
+ "svc.ARD": "Mediatecă publică germană. Se deschide în browser.",
+ "svc.ZDF": "Mediatecă publică germană. Se deschide în browser.",
+ "svc.PEERTUBE": "Filme de animație libere de la Blender Studio, de văzut pe televizor.",
+ "svc.ARCHIVE": "Filme din domeniul public de pe Internet Archive, de văzut pe televizor.",
+ "svc.tmdbOff": "Arte, Plex, ARD și ZDF au nevoie de afișele TMDB (setări).",
+ "svc.credit": "Cataloagele Arte, Plex, ARD și ZDF: TMDB și JustWatch.",
+ "svc.watchOn": "Vezi pe {0}",
+ "svc.free": "Liber",
+ "svc.myVideos": "Videoclipurile mele",
+ "svc.publicDomain": "Domeniu public",
+ "browser.blockAds": "Blochează reclamele pe acest site"
 }

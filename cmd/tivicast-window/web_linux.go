@@ -350,7 +350,10 @@ func (s *siteView) decide(decision, kind uintptr) uintptr {
 		}
 		// Lien « nouvel onglet » cliqué : il s'ouvre ici. Fenêtre ouverte par un script (pub) : bloquée, signalée, sauf si
 		// le blocage est coupé dans le menu « ⋮ » du navigateur (webprefs.go).
-		if wk.actionType(a) == 0 && wk.actionGesture(a) != 0 || !webPrefsNow().Popups { // WEBKIT_NAVIGATION_TYPE_LINK_CLICKED
+		s.mu.Lock()
+		page := s.st.URL
+		s.mu.Unlock()
+		if wk.actionType(a) == 0 && wk.actionGesture(a) != 0 || !webPrefsNow().blocks(page) { // WEBKIT_NAVIGATION_TYPE_LINK_CLICKED
 			wk.loadURI(s.view, to)
 			return 1
 		}

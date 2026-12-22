@@ -158,6 +158,12 @@ paths:
         appliqué, puis donne ce `at` dans `seen` à son prochain `PUT /v1/library`. Une source se reconnaît des deux côtés
         par `id` (liste en ligne : « l » + empreinte de son adresse), sinon par `url`, ou par `ref` (identifiant de la
         liste sur le téléphone). Contient des mots de passe : jamais écrit dans le journal.
+
+        Ordre `open` (seulement si `features` contient `open`) : une source ouverte ajoutée (`on` vrai) ou retirée sur le
+        PC, `source` étant `ARTE`, `PLEX`, `ARD`, `ZDF`, `PEERTUBE`, `ARCHIVE` (noms de `OpenSources.Source`) ou `FREE`
+        (les films libres). `id` vaut « open: » + `source` : un seul ordre par source, le dernier choix. Le téléphone
+        l'applique comme les autres (une source qu'il ne connaît pas : ignorée), puis renvoie ses sources dans `open` de
+        `PUT /v1/library`.
       responses:
         "200": { description: "Les ordres, du plus ancien au plus récent.", content: { application/json: { schema: { $ref: "#/components/schemas/SourceOrders" } } } }
         default: { $ref: "#/components/responses/Erreur" }
@@ -330,7 +336,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, cast_announce, sources, home, profiles, look] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, cast_announce, sources, home, profiles, look, open] }
     PairRequest:
       type: object
       required: [name]
@@ -495,6 +501,19 @@ components:
             sites: { type: array, items: { type: object, required: [key, url, name], properties: { key: { type: string }, url: { type: string }, name: { type: string } } } }
             ambiances: { type: array, items: { type: string }, description: Identifiants des ambiances favorites. }
             seen: { type: integer, format: int64, description: "`at` du dernier ordre de `/v1/home` appliqué." }
+        open:
+          type: object
+          description: |
+            Les sources ouvertes du téléphone (seulement si le PC a `open`), toutes, à chaque envoi (et à compter dans le
+            `hash`). Le PC les prend telles quelles : sa liste devient celle-ci, sauf une source dont un ordre `open` de
+            `/v1/sources` est plus récent que `seen` (le téléphone ne l'a pas encore appliqué). Le PC lit lui-même leurs
+            catalogues (TMDB pour Arte, Plex, ARD et ZDF, dans le pays du PC). Absent : appli d'avant, rien ne change.
+          required: ["on", free]
+          properties:
+            "on":
+              type: array
+              items: { type: string, enum: [ARTE, PLEX, ARD, ZDF, PEERTUBE, ARCHIVE] }
+            free: { type: boolean, description: Les films libres sont montrés. }
         pack:
           type: boolean
           description: |
@@ -558,7 +577,7 @@ components:
             required: [id, kind, at]
             properties:
               id: { type: string }
-              kind: { type: string, enum: [list, share] }
+              kind: { type: string, enum: [list, share, open] }
               at: { type: integer, format: int64 }
               removed: { type: boolean }
               name: { type: string }
@@ -572,6 +591,8 @@ components:
               user: { type: string }
               pass: { type: string }
               domain: { type: string }
+              source: { type: string, enum: [ARTE, PLEX, ARD, ZDF, PEERTUBE, ARCHIVE, FREE], description: "Ordre `open` : la source." }
+              "on": { type: boolean, description: "Ordre `open` : ajoutée (vrai) ou retirée (faux)." }
     Cast:
       type: object
       required: [playing, pos, dur, at, volume, live]

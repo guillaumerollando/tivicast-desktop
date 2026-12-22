@@ -70,6 +70,9 @@ func (s *Server) find(ctx context.Context, id string) (video, error) {
 	if src, ok := e.Online.Source(ctx, id); ok {
 		return video{key: src.Key, title: src.Title, poster: src.Poster, mime: src.Mime, src: src}, nil
 	}
+	if src, ok := s.services.Source(ctx, id); ok { // PeerTube, Internet Archive
+		return video{key: src.Key, title: src.Title, poster: src.Poster, mime: src.Mime, src: src}, nil
+	}
 	if strings.HasPrefix(id, "h") { // commencée sur le téléphone
 		for _, h := range e.History.All() {
 			if orphan(h) == id && e.Online.Owned(h.Key) {
@@ -346,6 +349,8 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 				x.ID = id
 			} else if id, ok := e.Online.ByKey(h.Key); ok {
 				x.ID = id
+			} else if id, ok := s.services.ByKey(h.Key); ok {
+				x.ID = id
 			} else if h.Title != "" && e.Online.Owned(h.Key) {
 				x.ID, x.Orphan = orphan(h), true
 			} else if h.Web && webAddress(h.Key) != nil {
@@ -405,6 +410,8 @@ func (s *Server) watchRoutes(mux *http.ServeMux, do func(string, func(*http.Requ
 			if it, _, err := e.Catalog.Find(id); err == nil {
 				key = pcKey + it.ID
 			} else if src, ok := e.Online.Source(r.Context(), id); ok {
+				key = src.Key
+			} else if src, ok := s.services.Source(r.Context(), id); ok {
 				key = src.Key
 			} else if w, ok := webOf(id); ok {
 				h := e.History.Get(w.Key)

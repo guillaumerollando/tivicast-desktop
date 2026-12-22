@@ -775,5 +775,22 @@
  "style.color": "색상",
  "style.oled": "완전한 검정(OLED 화면)",
  "style.oledText": "배경을 완전한 검정으로: 더 깊고 배터리도 조금 아껴요.",
- "style.shared": "이 PC와 연결된 휴대폰에서 동일합니다."
+ "style.shared": "이 PC와 연결된 휴대폰에서 동일합니다.",
+ "svc.title": "무료 소스",
+ "svc.text": "영화와 시리즈가 홈과 검색에 내 영상과 함께 표시됩니다. 이 PC와 연결된 휴대폰에서 같습니다.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, 자유 영화: 여기나 휴대폰에서 추가.",
+ "svc.button": "소스",
+ "svc.ARTE": "Arte의 영화와 시리즈, 무료. 브라우저에서 열립니다.",
+ "svc.PLEX": "광고가 있는 무료 영화와 시리즈. 브라우저에서 열립니다.",
+ "svc.ARD": "독일 공영 미디어 라이브러리. 브라우저에서 열립니다.",
+ "svc.ZDF": "독일 공영 미디어 라이브러리. 브라우저에서 열립니다.",
+ "svc.PEERTUBE": "Blender Studio의 자유 애니메이션 영화, TV에서 재생.",
+ "svc.ARCHIVE": "Internet Archive의 퍼블릭 도메인 영화, TV에서 재생.",
+ "svc.tmdbOff": "Arte, Plex, ARD, ZDF에는 TMDB 포스터가 필요합니다(설정).",
+ "svc.credit": "Arte, Plex, ARD, ZDF 카탈로그: TMDB 및 JustWatch.",
+ "svc.watchOn": "{0}에서 보기",
+ "svc.free": "자유",
+ "svc.myVideos": "내 동영상",
+ "svc.publicDomain": "퍼블릭 도메인",
+ "browser.blockAds": "이 사이트의 광고 차단"
 }

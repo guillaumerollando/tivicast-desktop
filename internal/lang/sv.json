@@ -782,5 +782,22 @@
  "style.color": "Färg",
  "style.oled": "Äkta svart (OLED-skärmar)",
  "style.oledText": "Helsvart bakgrund: djupare och lite snällare mot batteriet.",
- "style.shared": "Samma på den här datorn och länkade telefoner."
+ "style.shared": "Samma på den här datorn och länkade telefoner.",
+ "svc.title": "Gratiskällor",
+ "svc.text": "Deras filmer och serier hamnar på startsidan och i Sök, blandade med dina. Samma på den här datorn och dina länkade telefoner.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, fria filmer: tillagda här eller på telefonen.",
+ "svc.button": "Källor",
+ "svc.ARTE": "Filmer och serier från Arte, gratis. Öppnas i webbläsaren.",
+ "svc.PLEX": "Gratis filmer och serier, med reklam. Öppnas i webbläsaren.",
+ "svc.ARD": "Tysk public service-mediatek. Öppnas i webbläsaren.",
+ "svc.ZDF": "Tysk public service-mediatek. Öppnas i webbläsaren.",
+ "svc.PEERTUBE": "Fria animerade filmer från Blender Studio, att spela på tv:n.",
+ "svc.ARCHIVE": "Filmer i public domain från Internet Archive, att spela på tv:n.",
+ "svc.tmdbOff": "Arte, Plex, ARD och ZDF behöver affischerna från TMDB (inställningar).",
+ "svc.credit": "Kataloger för Arte, Plex, ARD och ZDF: TMDB och JustWatch.",
+ "svc.watchOn": "Titta på {0}",
+ "svc.free": "Fri",
+ "svc.myVideos": "Mina videor",
+ "svc.publicDomain": "Public domain",
+ "browser.blockAds": "Blockera reklam på den här webbplatsen"
 }

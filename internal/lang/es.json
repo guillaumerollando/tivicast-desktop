@@ -785,5 +785,22 @@
  "style.color": "Color",
  "style.oled": "Negro puro (pantallas OLED)",
  "style.oledText": "Fondo totalmente negro: más profundo y gasta algo menos de batería.",
- "style.shared": "La misma en este PC y en los teléfonos vinculados."
+ "style.shared": "La misma en este PC y en los teléfonos vinculados.",
+ "svc.title": "Fuentes gratuitas",
+ "svc.text": "Sus películas y series llegan al inicio y a Buscar, mezcladas con las tuyas. Las mismas en este PC y en tus móviles vinculados.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, películas libres: añadidas aquí o en el móvil.",
+ "svc.button": "Fuentes",
+ "svc.ARTE": "Películas y series de Arte, gratis. Se abren en el navegador.",
+ "svc.PLEX": "Películas y series gratis, con publicidad. Se abren en el navegador.",
+ "svc.ARD": "Mediateca pública alemana. Se abre en el navegador.",
+ "svc.ZDF": "Mediateca pública alemana. Se abre en el navegador.",
+ "svc.PEERTUBE": "Películas de animación libres de Blender Studio, para ver en la tele.",
+ "svc.ARCHIVE": "Películas de dominio público de Internet Archive, para ver en la tele.",
+ "svc.tmdbOff": "Arte, Plex, ARD y ZDF necesitan los carteles de TMDB (ajustes).",
+ "svc.credit": "Catálogos de Arte, Plex, ARD y ZDF: TMDB y JustWatch.",
+ "svc.watchOn": "Ver en {0}",
+ "svc.free": "Libre",
+ "svc.myVideos": "Mis vídeos",
+ "svc.publicDomain": "Dominio público",
+ "browser.blockAds": "Bloquear anuncios en este sitio"
 }

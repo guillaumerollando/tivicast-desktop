@@ -775,5 +775,22 @@
  "style.color": "Warna",
  "style.oled": "Hitam pekat (layar OLED)",
  "style.oledText": "Latar belakang serba hitam: lebih pekat dan sedikit lebih hemat baterai.",
- "style.shared": "Sama di PC ini dan ponsel yang ditautkan."
+ "style.shared": "Sama di PC ini dan ponsel yang ditautkan.",
+ "svc.title": "Sumber gratis",
+ "svc.text": "Film dan serialnya masuk ke beranda dan Cari, bercampur dengan milikmu. Sama di PC ini dan di ponsel yang terhubung.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, film bebas: ditambahkan di sini atau di ponsel.",
+ "svc.button": "Sumber",
+ "svc.ARTE": "Film dan serial Arte, gratis. Terbuka di browser.",
+ "svc.PLEX": "Film dan serial gratis, dengan iklan. Terbuka di browser.",
+ "svc.ARD": "Mediatek publik Jerman. Terbuka di browser.",
+ "svc.ZDF": "Mediatek publik Jerman. Terbuka di browser.",
+ "svc.PEERTUBE": "Film animasi bebas dari Blender Studio, untuk diputar di TV.",
+ "svc.ARCHIVE": "Film domain publik dari Internet Archive, untuk diputar di TV.",
+ "svc.tmdbOff": "Arte, Plex, ARD, dan ZDF memerlukan poster TMDB (pengaturan).",
+ "svc.credit": "Katalog Arte, Plex, ARD, dan ZDF: TMDB dan JustWatch.",
+ "svc.watchOn": "Tonton di {0}",
+ "svc.free": "Bebas",
+ "svc.myVideos": "Video saya",
+ "svc.publicDomain": "Domain publik",
+ "browser.blockAds": "Blokir iklan di situs ini"
 }

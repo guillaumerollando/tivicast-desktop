@@ -253,7 +253,10 @@ func (p *pane) newWindow(to string, clicked bool) {
 	if !webAddress(to) {
 		return
 	}
-	if clicked || !webPrefsNow().Popups {
+	p.mu.Lock()
+	page := p.st.URL
+	p.mu.Unlock()
+	if clicked || !webPrefsNow().blocks(page) {
 		p.e.load(to)
 		return
 	}

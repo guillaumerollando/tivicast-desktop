@@ -782,5 +782,22 @@
  "style.color": "Color",
  "style.oled": "True black (OLED screens)",
  "style.oledText": "An all-black background: deeper, and a little easier on the battery.",
- "style.shared": "The same on this PC and linked phones."
+ "style.shared": "The same on this PC and linked phones.",
+ "svc.title": "Free sources",
+ "svc.text": "Their movies and shows join the home screen and Search, mixed with yours. The same on this PC and your linked phones.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, free films: added here or on the phone.",
+ "svc.button": "Sources",
+ "svc.ARTE": "Arte movies and shows, free. Open in the browser.",
+ "svc.PLEX": "Free movies and shows, with ads. Open in the browser.",
+ "svc.ARD": "German public media library. Opens in the browser.",
+ "svc.ZDF": "German public media library. Opens in the browser.",
+ "svc.PEERTUBE": "Free animated films from Blender Studio, to play on the TV.",
+ "svc.ARCHIVE": "Public domain films from Internet Archive, to play on the TV.",
+ "svc.tmdbOff": "Arte, Plex, ARD and ZDF need TMDB posters (settings).",
+ "svc.credit": "Arte, Plex, ARD and ZDF catalogs: TMDB and JustWatch.",
+ "svc.watchOn": "Watch on {0}",
+ "svc.free": "Free",
+ "svc.myVideos": "My videos",
+ "svc.publicDomain": "Public domain",
+ "browser.blockAds": "Block ads on this site"
 }

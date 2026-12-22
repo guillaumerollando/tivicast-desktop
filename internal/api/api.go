@@ -192,7 +192,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "cast_announce", "sources", "home", "profiles", "look"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "cast_announce", "sources", "home", "profiles", "look", "open"}})
 }
 
 type pairReply struct {
@@ -329,6 +329,7 @@ func (s *Server) putLibrary(w http.ResponseWriter, r *http.Request, d config.Dev
 	if err := s.Online.Put(d.ID, l.List, s.Config.Get().Devices); err != nil {
 		return apierr.BadRequest
 	}
+	s.openFromPhone(d, l)
 	s.fromPhone(d, l)
 	s.homeFromPhone(d, l.Home)
 	if l.Pack != nil {

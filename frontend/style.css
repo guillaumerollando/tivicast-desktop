@@ -515,3 +515,21 @@ dialog.hidden-dialog { width: min(520px, 92vw); max-width: none; }
 .look-swatches { display: flex; flex-wrap: wrap; gap: 14px; }
 .look-swatch { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; cursor: pointer; }
 .look-swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--text); }
+
+/* Sources ouvertes (library.js) : repère de la source en haut de l'affiche, vignette « Tout voir » au bout des rangées,
+   titre écrit sur une vignette (PeerTube, Internet Archive), et l'écran des sources. */
+.from-badge { position: absolute; z-index: 1; top: 7px; inset-inline-end: 7px; width: max-content; box-sizing: border-box; max-width: calc(100% - 14px); padding: 2px 7px; border-radius: 6px;
+  background: rgb(0 0 0 / .72); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.has-src .seen { inset-inline-end: auto; inset-inline-start: 8px; }
+.art img.thumb { object-position: center; }
+.art .caption { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 26px 10px 9px; border-radius: 0 0 12px 12px; background: linear-gradient(transparent, rgb(0 0 0 / .82));
+  color: #fff; font-size: 13px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; pointer-events: none; }
+.strip .tile.see-all { flex: 0 0 132px; align-self: stretch; }
+.see-all .art { flex: 1; aspect-ratio: auto; min-height: 120px; }
+.see-all .blank { color: var(--text); font-weight: 600; font-size: 14px; }
+.see-all .blank .icon { width: 32px; height: 32px; padding: 4px; border-radius: 50%; background: color-mix(in srgb, var(--amber) 18%, transparent); opacity: 1; }
+dialog.svc-dialog { width: 560px; max-width: calc(100vw - 48px); }
+dialog.svc-dialog .svc-list { margin-bottom: 16px; max-height: 60vh; overflow-y: auto; }
+dialog.svc-dialog .row p { margin: 0; }
+dialog.svc-dialog .row .small { white-space: normal; }
+dialog.svc-dialog .row:first-child { border-top: 0; }

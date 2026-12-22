@@ -22,6 +22,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 	"github.com/rollandostudio/tivicast-desktop/internal/engine"
 	"github.com/rollandostudio/tivicast-desktop/internal/lang"
+	"github.com/rollandostudio/tivicast-desktop/internal/open"
 	"github.com/rollandostudio/tivicast-desktop/internal/photos"
 	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
@@ -62,6 +63,7 @@ type Server struct {
 	thumbs   *thumbs.Store
 	photos   *photos.Store
 	titles   *titles.Store
+	services *open.Store // sources ouvertes : Arte, Plex, ARD, ZDF, PeerTube, Internet Archive (services.go)
 	relay    relay.Relay
 	inline   inlineStore // listes HLS fabriquées dans une page (inline.go)
 	tv       *tv.Manager
@@ -122,6 +124,7 @@ func (s *Server) Serve(dir string) error {
 	s.titles.Enabled = func() bool { return !s.Engine.Config.Get().NoTitles }
 	s.titles.OnChange = s.Engine.Touch
 	go s.titles.Prune()
+	s.startServices(dir)
 	go s.Engine.Online.Prune()
 	s.names = map[string][2]string{}
 	s.tv = s.Engine.TV
@@ -147,6 +150,7 @@ func (s *Server) Close() {
 		_ = s.srv.Close()
 		s.rules.Close()
 		s.titles.Close()
+		s.services.Close()
 	}
 }
 
@@ -241,10 +245,9 @@ func (s *Server) handler() http.Handler {
 			}
 		}
 		if q.Free != nil {
-			if err := e.Config.Update(func(c *config.Data) error { c.FreeFilms = *q.Free; return nil }); err != nil {
+			if err := s.setOpen(open.Free, *q.Free); err != nil { // le téléphone le reprend (ordre « open » de /v1/sources)
 				return err
 			}
-			e.Online.Rebuild()
 		}
 		if q.Player != nil {
 			known := *q.Player == ""
@@ -311,6 +314,7 @@ func (s *Server) handler() http.Handler {
 	s.titleRoutes(mux, do)
 	s.channelRoutes(mux, do)
 	s.watchRoutes(mux, do)
+	s.servicesRoutes(mux, do)
 	s.castRoutes(do)
 	s.browserRoutes(mux, do)
 	s.inlineRoutes(mux)

@@ -782,5 +782,22 @@
  "style.color": "Kleur",
  "style.oled": "Echt zwart (oled-schermen)",
  "style.oledText": "Volledig zwarte achtergrond: dieper en iets zuiniger met de batterij.",
- "style.shared": "Hetzelfde op deze pc en de gekoppelde telefoons."
+ "style.shared": "Hetzelfde op deze pc en de gekoppelde telefoons.",
+ "svc.title": "Gratis bronnen",
+ "svc.text": "Hun films en series komen op het beginscherm en in Zoeken, gemengd met de jouwe. Hetzelfde op deze pc en je gekoppelde telefoons.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, vrije films: hier of op de telefoon toegevoegd.",
+ "svc.button": "Bronnen",
+ "svc.ARTE": "Films en series van Arte, gratis. Openen in de browser.",
+ "svc.PLEX": "Gratis films en series, met reclame. Openen in de browser.",
+ "svc.ARD": "Duitse publieke mediabibliotheek. Opent in de browser.",
+ "svc.ZDF": "Duitse publieke mediabibliotheek. Opent in de browser.",
+ "svc.PEERTUBE": "Vrije animatiefilms van Blender Studio, af te spelen op de tv.",
+ "svc.ARCHIVE": "Films uit het publieke domein van Internet Archive, af te spelen op de tv.",
+ "svc.tmdbOff": "Arte, Plex, ARD en ZDF hebben de posters van TMDB nodig (instellingen).",
+ "svc.credit": "Catalogi van Arte, Plex, ARD en ZDF: TMDB en JustWatch.",
+ "svc.watchOn": "Kijken op {0}",
+ "svc.free": "Vrij",
+ "svc.myVideos": "Mijn video’s",
+ "svc.publicDomain": "Publiek domein",
+ "browser.blockAds": "Advertenties op deze site blokkeren"
 }

@@ -785,5 +785,22 @@
  "style.color": "Colore",
  "style.oled": "Nero assoluto (schermi OLED)",
  "style.oledText": "Sfondo tutto nero: più profondo e consuma un po’ meno batteria.",
- "style.shared": "La stessa su questo PC e sui telefoni collegati."
+ "style.shared": "La stessa su questo PC e sui telefoni collegati.",
+ "svc.title": "Fonti gratuite",
+ "svc.text": "I loro film e serie arrivano nella home e in Cerca, mescolati ai tuoi. Gli stessi su questo PC e sui telefoni collegati.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, film liberi: aggiunti qui o sul telefono.",
+ "svc.button": "Fonti",
+ "svc.ARTE": "Film e serie di Arte, gratis. Si aprono nel browser.",
+ "svc.PLEX": "Film e serie gratis, con pubblicità. Si aprono nel browser.",
+ "svc.ARD": "Mediateca pubblica tedesca. Si apre nel browser.",
+ "svc.ZDF": "Mediateca pubblica tedesca. Si apre nel browser.",
+ "svc.PEERTUBE": "Film d’animazione liberi del Blender Studio, da guardare sulla TV.",
+ "svc.ARCHIVE": "Film di pubblico dominio di Internet Archive, da guardare sulla TV.",
+ "svc.tmdbOff": "Arte, Plex, ARD e ZDF hanno bisogno delle locandine di TMDB (impostazioni).",
+ "svc.credit": "Cataloghi di Arte, Plex, ARD e ZDF: TMDB e JustWatch.",
+ "svc.watchOn": "Guarda su {0}",
+ "svc.free": "Libero",
+ "svc.myVideos": "I miei video",
+ "svc.publicDomain": "Pubblico dominio",
+ "browser.blockAds": "Blocca la pubblicità su questo sito"
 }

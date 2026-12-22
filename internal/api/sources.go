@@ -8,6 +8,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
 	"github.com/rollandostudio/tivicast-desktop/internal/home"
 	"github.com/rollandostudio/tivicast-desktop/internal/online"
+	"github.com/rollandostudio/tivicast-desktop/internal/open"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 )
 
@@ -20,6 +21,35 @@ type libraryPut struct {
 	Seen  int64                `json:"seen"`
 	Home  *home.Phone          `json:"home"` // les favoris de l'accueil
 	Pack  *bool                `json:"pack"` // le pack soutien acheté sur ce téléphone (absent : appli d'avant, rien ne change)
+	Open  *openPut             `json:"open"` // ses sources ouvertes et les films libres (absent : appli d'avant, rien ne change)
+}
+
+// openPut : les sources ouvertes du téléphone (ARTE, PLEX, ARD, ZDF, PEERTUBE, ARCHIVE) et s'il montre les films libres.
+type openPut struct {
+	On   []string `json:"on"`
+	Free *bool    `json:"free"`
+}
+
+// openFromPhone reprend les sources ouvertes du téléphone telles quelles, sauf celles qu'un ordre du PC change encore.
+func (s *Server) openFromPhone(d config.Device, l libraryPut) {
+	if s.Sources == nil || l.Open == nil || len(l.Open.On) > 20 {
+		return
+	}
+	on := []string{}
+	for _, c := range l.Open.On {
+		if open.Known(c) && c != open.Free {
+			on = append(on, c)
+		}
+	}
+	free, change := s.Sources.OpenFromPhone(d.ID, on, l.Open.Free, l.Seen, s.Config.Get().FreeFilms)
+	if !change {
+		return
+	}
+	if err := s.Config.Update(func(c *config.Data) error { c.FreeFilms = free; return nil }); err != nil {
+		s.Log.Warn("films libres du téléphone non gardés", "err", err)
+		return
+	}
+	s.Online.Rebuild()
 }
 
 func (s *Server) fromPhone(d config.Device, l libraryPut) {

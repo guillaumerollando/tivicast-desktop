@@ -369,7 +369,7 @@ function startRow() {
   const t = T.home, off = new Set(H.prefs.dismissed), cards = [];
   if (!C.all.length && !off.has("free-tv") && exists("openLists"))
     cards.push(startCard(t.tvTitle, t.tvSub, ACTION_HUE.lists, icon(HOME_ICONS.lists), freeTvDialog, "free-tv"));
-  if (!S.free && !off.has("free-films") && exists("openSources"))
+  if (!S.free && !(L.svc.on || []).length && !off.has("free-films") && exists("openSources"))
     cards.push(startCard(t.sourcesCard, t.sourcesSub, ACTION_HUE.movies, icon(HOME_ICONS.movie), () => openSources(), "free-films"));
   const sites = (H.sites || []).filter(f => isSitePage(f.url));
   if (sites.length < 6) {

@@ -63,7 +63,7 @@ type Share struct {
 // Order est un changement fait sur ce PC, à appliquer sur les téléphones. At ne fait que monter.
 type Order struct {
 	ID      string `json:"id"`
-	Kind    string `json:"kind"` // list, share
+	Kind    string `json:"kind"` // list, share, open
 	At      int64  `json:"at"`
 	Removed bool   `json:"removed,omitempty"`
 	Name    string `json:"name,omitempty"`
@@ -77,6 +77,8 @@ type Order struct {
 	User    string `json:"user,omitempty"`
 	Pass    string `json:"pass,omitempty"`
 	Domain  string `json:"domain,omitempty"`
+	Source  string `json:"source,omitempty"` // ordre « open » : ARTE, PLEX, ARD, ZDF, PEERTUBE, ARCHIVE ou FREE (films libres)
+	On      *bool  `json:"on,omitempty"`     // ordre « open » : ajoutée ou retirée
 }
 
 // PhoneList est une liste d'un téléphone. URL : seulement une adresse web. PC : l'identifiant de la liste, si elle vient d'ici.
@@ -113,6 +115,7 @@ type data struct {
 	Orders map[string]Order `json:"orders"`
 	Phones map[string]Phone `json:"phones"`
 	Last   int64            `json:"last"`
+	Open   []string         `json:"open"` // sources ouvertes ajoutées (internal/open), les mêmes que sur le téléphone
 }
 
 // Store garde les sources de ce PC.

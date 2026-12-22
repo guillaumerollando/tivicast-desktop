@@ -35,6 +35,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/online` | Films et séries d'abonnement, des disques réseau et des sources libres |
 | `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo ; recherche des appareils, connexion, parcours des dossiers |
 | `internal/sources` | Listes de chaînes, abonnements et dossiers réseau ajoutés sur ce PC (écrans « Listes TV » et « Réseau »), en commun avec les téléphones |
+| `internal/open` | Sources gratuites mêlées au catalogue : Arte, Plex, ARD, ZDF (listes TMDB du pays, gratuit ou avec pub), PeerTube (films du Blender Studio), Internet Archive ; gardées 24 h dans `sources-ouvertes/catalogues.json` |
 | `internal/home` | « Mes favoris » de l'accueil (ordre, nom, icône, couleur), favoris du navigateur, et leur synchro avec les téléphones |
 | `internal/mp4sub` | Ajoute une piste de sous-titres (tx3g) à un MP4 sans le recopier, comme `Mp4Subtitler.kt` du téléphone |
 | `internal/tv` | Télés DLNA et Google Cast : recherche, lecture, pause, avance, volume ; un seul `Manager`, tenu par `engine`, partagé par la fenêtre et l'API |
@@ -130,6 +131,16 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   appliqué un ordre, la fenêtre montre déjà le résultat. Mots de passe (abonnement, dossier) : fichiers réservés à
   l'utilisateur, jamais dans le journal ni dans la page. Les listes de ce PC passent dans `internal/channels` et
   `internal/online` sous le pseudo-téléphone `ce-pc`, qui ne part jamais.
+- **Sources gratuites** (`internal/open`, `GET|POST /api/services`) : Arte, Plex, ARD et ZDF viennent de TMDB
+  (`discover` avec `with_watch_providers` et `free|ads`, films et séries, pays du PC ; pour Plex, chaque titre est
+  vérifié gratuit), PeerTube de la chaîne `blender_open_movies`, Internet Archive de ses collections tenues. Leurs
+  titres se mêlent aux miens sur l'accueil et dans Rechercher (repère de la source en haut à droite de l'affiche).
+  Arte, Plex, ARD, ZDF s'ouvrent dans le navigateur du PC (`POST /api/services/{id}/page` donne l'adresse : recherche
+  d'Arte, page `watch.plex.tv`, recherches ARD et ZDF) ; PeerTube et Internet Archive se lisent sur la télé comme un
+  film en ligne. Choix en commun avec le téléphone : il l'envoie dans `PUT /v1/library` (`open`), le PC le change par
+  un ordre `kind: "open"` (même règle `at`/`seen`) ; « Films libres » passe par le même ordre (`source: "FREE"`).
+- **Pubs dans le navigateur** : le bloqueur (fenêtres ouvertes par script) est coupé par défaut sur Arte, Plex, ARD et
+  ZDF ; « Bloquer les pubs sur ce site » le règle site par site (`webprefs.json`, `Sites`).
 - **Favoris de l'accueil en commun** (`internal/home`, `GET /v1/home`, champ `home` de `PUT /v1/library`) : même
   principe d'ordres et de `seen`. Le protocole parle en clés du téléphone (`f:` dossier, `c:` adresse de la chaîne,
   `s:` clé du site, `a:` ambiance) ; le PC les traduit (`c:` identifiant de la chaîne, `s:` adresse du site) dans
@@ -176,7 +187,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 - **Longues listes** : `content-visibility` sur les vignettes, sans fondu d'image. À remesurer avant d'y toucher.
 
 ## Pas encore fait
-- Arte et Plex, déjà sur le téléphone ; liaison directe avec l'appli Tivicast de la télé ; ambiance.
+- Recherche tapée dans tout TMDB (aujourd'hui : seulement les catalogues chargés) ; liaison directe avec l'appli Tivicast de la télé ; ambiance.
 - macOS : événement de mise en veille, FSEvents à la place de kqueue (gourmand au-delà de quelques milliers de fichiers).
 - Recherche d'une nouvelle version, bouton « Noter » : quand le dépôt et la page du projet existeront.
 - V2 : miniatures. V3 : tri depuis le téléphone.

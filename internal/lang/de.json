@@ -782,5 +782,22 @@
  "style.color": "Farbe",
  "style.oled": "Echtes Schwarz (OLED-Bildschirme)",
  "style.oledText": "Komplett schwarzer Hintergrund: tiefer und etwas akkuschonender.",
- "style.shared": "Gleich auf diesem PC und den verbundenen Handys."
+ "style.shared": "Gleich auf diesem PC und den verbundenen Handys.",
+ "svc.title": "Kostenlose Quellen",
+ "svc.text": "Ihre Filme und Serien kommen auf die Startseite und in die Suche, gemischt mit deinen. Gleich auf diesem PC und deinen verbundenen Handys.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, freie Filme: hier oder auf dem Handy hinzugefügt.",
+ "svc.button": "Quellen",
+ "svc.ARTE": "Filme und Serien von Arte, kostenlos. Öffnen sich im Browser.",
+ "svc.PLEX": "Kostenlose Filme und Serien, mit Werbung. Öffnen sich im Browser.",
+ "svc.ARD": "Öffentlich-rechtliche Mediathek. Öffnet sich im Browser.",
+ "svc.ZDF": "Öffentlich-rechtliche Mediathek. Öffnet sich im Browser.",
+ "svc.PEERTUBE": "Freie Animationsfilme des Blender Studios, auf dem Fernseher abspielbar.",
+ "svc.ARCHIVE": "Gemeinfreie Filme von Internet Archive, auf dem Fernseher abspielbar.",
+ "svc.tmdbOff": "Arte, Plex, ARD und ZDF brauchen die Poster von TMDB (Einstellungen).",
+ "svc.credit": "Kataloge von Arte, Plex, ARD und ZDF: TMDB und JustWatch.",
+ "svc.watchOn": "Auf {0} ansehen",
+ "svc.free": "Frei",
+ "svc.myVideos": "Meine Videos",
+ "svc.publicDomain": "Gemeinfrei",
+ "browser.blockAds": "Werbung auf dieser Seite blockieren"
 }

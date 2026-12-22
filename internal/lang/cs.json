@@ -800,5 +800,22 @@
  "style.color": "Barva",
  "style.oled": "Opravdová černá (displeje OLED)",
  "style.oledText": "Zcela černé pozadí: hlubší a o trochu šetrnější k baterii.",
- "style.shared": "Stejné na tomto PC i na propojených telefonech."
+ "style.shared": "Stejné na tomto PC i na propojených telefonech.",
+ "svc.title": "Zdroje zdarma",
+ "svc.text": "Jejich filmy a seriály se objeví na úvodní obrazovce a v Hledat, spolu s tvými. Stejné na tomto PC i na propojených telefonech.",
+ "svc.settings": "Arte, Plex, PeerTube, Internet Archive, volné filmy: přidané tady nebo v telefonu.",
+ "svc.button": "Zdroje",
+ "svc.ARTE": "Filmy a seriály Arte, zdarma. Otevírají se v prohlížeči.",
+ "svc.PLEX": "Filmy a seriály zdarma, s reklamou. Otevírají se v prohlížeči.",
+ "svc.ARD": "Německá veřejnoprávní mediatéka. Otevře se v prohlížeči.",
+ "svc.ZDF": "Německá veřejnoprávní mediatéka. Otevře se v prohlížeči.",
+ "svc.PEERTUBE": "Volné animované filmy Blender Studia, k přehrání na televizi.",
+ "svc.ARCHIVE": "Volná díla z Internet Archive, k přehrání na televizi.",
+ "svc.tmdbOff": "Arte, Plex, ARD a ZDF potřebují plakáty z TMDB (nastavení).",
+ "svc.credit": "Katalogy Arte, Plex, ARD a ZDF: TMDB a JustWatch.",
+ "svc.watchOn": "Sledovat na {0}",
+ "svc.free": "Volné",
+ "svc.myVideos": "Moje videa",
+ "svc.publicDomain": "Volné dílo",
+ "browser.blockAds": "Blokovat reklamy na tomto webu"
 }
