@@ -316,7 +316,7 @@ func (d *dlna) mime(ctx context.Context, want string) string {
 
 func didl(m Media, address, mime, subtitle string) string {
 	e, op := xmlSafe.Replace, "01"
-	if m.Live {
+	if m.Live || m.Continuous {
 		op = "00"
 	}
 	class, info := "object.item.videoItem", "http-get:*:"+mime+":DLNA.ORG_OP="+op+";DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"

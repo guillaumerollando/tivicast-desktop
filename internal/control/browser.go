@@ -155,6 +155,19 @@ func (s *Server) watchWeb(ctx context.Context, q WebVideo) (watched, error) {
 			if m.HLS, err = e.Relay.OpenAt(engine.RelayPath, q.URL, headers); err != nil {
 				return watched{}, err
 			}
+			// Une vidéo (liste finie), pas un direct : comme le téléphone, elle reprend où on s'était arrêté et se
+			// retient dans l'historique. Télé DLNA : flux continu à partir de la bonne place, renvoyé pour s'y déplacer ;
+			// Google Cast : la liste HLS, lue à partir de Start.
+			if info, err := e.Streams.Probe(ctx, q.URL, headers); err == nil && info.VOD && info.Dur > 0 {
+				m.Live, m.Continuous, m.Dur = false, true, info.Dur
+				m.Restart = func(at float64) tv.Media {
+					x := m
+					x.Start, x.Offset = at, info.At(at)
+					x.Path = e.Streams.OpenFrom(q.URL, headers, "video.ts", at)
+					return x
+				}
+				m = m.Restart(start)
+			}
 		} else {
 			name := path.Base(u.Path)
 			if !strings.Contains(name, ".") {

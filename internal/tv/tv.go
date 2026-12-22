@@ -40,10 +40,18 @@ type Media struct {
 	SubtitleLang       string // leur langue (« fr »)
 	Start              float64
 	Live               bool
-	Hold               func() bool       // vrai : la vidéo attend en pause, au bon endroit (réglage des sous-titres en cours)
-	Quiet              bool              // un échec n'est pas montré sur l'écran « En cours » (l'Ambiance dit le sien)
-	Retype             func(mime string) // le fichier doit être servi sous ce nom de format (voir dlna.mime)
-	Caption            func(url string)  // adresse complète des sous-titres, annoncée aussi avec la vidéo (CaptionInfo.sec)
+	// Continuous : Path est un flux continu sans fin connue (vidéo HLS d'un site pour une télé DLNA, voir
+	// Streams.OpenFrom), qui commence à Offset secondes de la vidéo : la télé compte depuis 0, on ajoute Offset ; elle ne
+	// sait pas s'y déplacer, Restart rend alors le même envoi à partir d'une autre place. Dur : la durée de la vidéo.
+	// Google Cast, lui, lit la liste HLS (HLS) et part de Start seul.
+	Continuous bool
+	Offset     float64
+	Dur        float64
+	Restart    func(at float64) Media
+	Hold       func() bool       // vrai : la vidéo attend en pause, au bon endroit (réglage des sous-titres en cours)
+	Quiet      bool              // un échec n'est pas montré sur l'écran « En cours » (l'Ambiance dit le sien)
+	Retype     func(mime string) // le fichier doit être servi sous ce nom de format (voir dlna.mime)
+	Caption    func(url string)  // adresse complète des sous-titres, annoncée aussi avec la vidéo (CaptionInfo.sec)
 }
 
 // photo : une image à montrer, pas une vidéo à lire.
@@ -104,8 +112,9 @@ type Now struct {
 	Again bool `json:"again,omitempty"`
 	// Error : pourquoi la lecture a échoué (code des phrases errors.*, comme les messages du téléphone), Detail : ce que la
 	// télé ou la source a répondu.
-	Error  string `json:"error,omitempty"`
-	Detail string `json:"detail,omitempty"`
+	Error   string                 `json:"error,omitempty"`
+	Detail  string                 `json:"detail,omitempty"`
+	restart func(at float64) Media // flux continu d'une télé DLNA : s'y déplacer, c'est le renvoyer (Media.Restart)
 	// Mime : le format envoyé ; Via : « DLNA » ou « Google Cast », pour l'aide (« Vidéo en cours : MP4 · via DLNA »).
 	Mime string `json:"mime,omitempty"`
 	Via  string `json:"via,omitempty"`
@@ -376,6 +385,8 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 				now.Mime, now.Via = x.Mime, "DLNA"
 				if _, ok := p.(*gcast); ok {
 					now.Via = "Google Cast"
+				} else if x.Continuous {
+					now.restart = x.Restart
 				}
 			}
 			m.mu.Unlock()
@@ -514,13 +525,16 @@ func (m *Manager) end(now *Now) {
 func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base string) {
 	start := x.Start
 	// Une télé DLNA ne s'avance qu'une fois la lecture partie. Google Cast part du bon endroit tout seul.
-	jump := 0.0
+	jump, offset := 0.0, 0.0
 	if _, ok := p.(*dlna); ok {
 		jump = start
+		if x.Continuous { // le flux commence déjà à la bonne place : la télé compte depuis là
+			jump, offset = 0, x.Offset
+		}
 	}
 	sent, again := time.Now(), false
 	begun, still, lost, saved, wait := false, 0, 0, time.Now(), 1500*time.Millisecond
-	pos, dur := start, 0.0
+	pos, dur := start, x.Dur
 	ended := false
 	save := func(done bool) {
 		saved = time.Now()
@@ -600,6 +614,9 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 		}
 		m.mu.Lock()
 		held := time.Now().Before(now.hold) // juste après un déplacement, la télé donne encore l'ancienne place
+		if s.Pos > 0 {
+			s.Pos += offset
+		}
 		if held {
 			s.Pos = now.Pos
 		}
@@ -607,7 +624,7 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 		if s.Pos > 0 {
 			pos = s.Pos
 		}
-		if s.Dur > 0 {
+		if s.Dur > 0 && x.Dur <= 0 { // d'un flux continu, la télé ne connaît pas la durée : c'est celle de la liste
 			dur = s.Dur
 		}
 		if s.Volume < 0 { // pas demandé cette fois
@@ -704,6 +721,10 @@ func (m *Manager) Order(ctx context.Context, what string, value float64) error {
 			set(func() { now.State = Paused })
 		}
 	case "seek":
+		if now.restart != nil && now.Error == "" {
+			// Flux continu sur une télé DLNA : renvoyé à partir de la nouvelle place (la barre reste pendant ce temps).
+			return m.Play(ctx, now.TV, now.restart(max(0, value)))
+		}
 		m.wait(now)
 		err = p.seek(ctx, max(0, value))
 		set(func() { now.Pos, now.hold = max(0, value), time.Now().Add(1500*time.Millisecond) })

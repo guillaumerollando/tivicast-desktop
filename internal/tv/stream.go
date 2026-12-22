@@ -46,6 +46,7 @@ type source struct {
 	address string
 	headers map[string]string
 	live    bool
+	from    float64 // vidéo HLS (liste finie) servie en flux continu : à partir de cette place (secondes), voir OpenFrom
 	client  *http.Client
 	file    func(context.Context) (io.ReadSeekCloser, error)
 	plan    *mp4sub.Plan // MP4 avec sous-titres intégrés : morceaux de l'original (lu par at) et morceaux en mémoire
@@ -71,6 +72,77 @@ func (s *Streams) Open(address string, headers map[string]string, live bool, nam
 	return s.add(&source{address: address, headers: headers, live: live, name: name})
 }
 
+// OpenFrom sert en flux continu une vidéo HLS d'un site (liste finie, pas un direct) à partir de from secondes, comme le
+// relais du téléphone (« stream.ts?start= ») : la télé DLNA ne sait pas s'avancer dans un flux continu, il commence donc
+// au morceau qui contient from (sa place est donnée par HLSInfo.At). Un direct, lui, part du direct comme avec Open.
+func (s *Streams) OpenFrom(address string, headers map[string]string, name string, from float64) string {
+	return s.add(&source{address: address, headers: headers, live: true, from: max(0, from), name: name})
+}
+
+// HLSInfo : ce que dit d'elle-même la liste HLS d'une vidéo (la qualité que choisira le flux continu).
+type HLSInfo struct {
+	VOD  bool    // liste finie (#EXT-X-ENDLIST) : une vidéo, pas un direct
+	Dur  float64 // durée totale (secondes)
+	durs []float64
+}
+
+// At rend le début du morceau où commence un flux continu demandé à from secondes (celui qui contient from).
+func (i HLSInfo) At(from float64) float64 {
+	acc := 0.0
+	for k, d := range i.durs {
+		if k == len(i.durs)-1 || acc+d > from {
+			break
+		}
+		acc += d
+	}
+	return acc
+}
+
+// skip : le premier morceau d'une liste finie à envoyer pour commencer à from secondes (même règle que HLSInfo.At).
+func skip(list []segment, from float64) int {
+	acc := 0.0
+	for k, g := range list {
+		if k == len(list)-1 || acc+g.dur > from {
+			return k
+		}
+		acc += g.dur
+	}
+	return 0
+}
+
+// Probe lit la liste HLS d'une vidéo (et, pour une liste de qualités, celle que prendra le flux continu).
+func (s *Streams) Probe(ctx context.Context, address string, headers map[string]string) (HLSInfo, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second) // la vidéo part sans attendre davantage (comme un direct)
+	defer cancel()
+	src := &source{address: address, headers: headers, client: newClient()}
+	b, at, err := src.fetch(ctx, address, "")
+	if err != nil {
+		return HLSInfo{}, err
+	}
+	if !bytes.HasPrefix(bytes.TrimPrefix(b, []byte("\ufeff")), []byte("#EXTM3U")) {
+		return HLSInfo{}, errPlay
+	}
+	plan := parse(b, at)
+	if video, _ := choose(b, at); video != "" {
+		if plan, err = src.load(ctx, video); err != nil {
+			return HLSInfo{}, err
+		}
+	}
+	i := HLSInfo{VOD: plan.end && len(plan.list) > 0}
+	for _, g := range plan.list {
+		i.Dur += g.dur
+		i.durs = append(i.durs, g.dur)
+	}
+	return i, nil
+}
+
+func newClient() *http.Client {
+	jar, _ := cookiejar.New(nil)
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.ResponseHeaderTimeout = 20 * time.Second
+	return &http.Client{Transport: t, Jar: jar}
+}
+
 // OpenFile sert un fichier que nous savons lire, et pas la télé : celui d'un disque réseau.
 func (s *Streams) OpenFile(open func(context.Context) (io.ReadSeekCloser, error), name string) string {
 	return s.add(&source{file: open, name: name})
@@ -84,16 +156,13 @@ func (s *Streams) OpenEmbedded(open func(context.Context) (io.ReaderAt, func(), 
 }
 
 func (s *Streams) add(src *source) string {
-	jar, _ := cookiejar.New(nil)
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.ResponseHeaderTimeout = 20 * time.Second
 	key := rand.Text()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.open == nil {
 		s.open = map[string]*source{}
 	}
-	src.client = &http.Client{Transport: t, Jar: jar}
+	src.client = newClient()
 	src.failed = s.Failed
 	s.open[key] = src
 	if s.order = append(s.order, key); len(s.order) > 8 {
@@ -535,7 +604,7 @@ func (s *source) pump(ctx context.Context, w io.Writer, plan, sound playlist, sp
 	if !plan.end {
 		next = plan.list[max(0, len(plan.list)-3)].seq // la marge habituelle des lecteurs
 	} else {
-		next = plan.list[0].seq
+		next = plan.list[skip(plan.list, s.from)].seq
 	}
 	init, sent, fails, cut := "", 0, 0, false
 	for ctx.Err() == nil {
