@@ -556,5 +556,8 @@
  "ambiance.clockAmPm": "上午|下午",
  "ambiance.days": "星期日|星期一|星期二|星期三|星期四|星期五|星期六",
  "ambiance.months": "一月|二月|三月|四月|五月|六月|七月|八月|九月|十月|十一月|十二月",
- "addAFolder": "添加文件夹"
+ "addAFolder": "添加文件夹",
+ "ageAll": "适合所有年龄",
+ "ageMin": "不建议 {0} 岁以下观看",
+ "ageRating": "年龄分级：{0}"
 }

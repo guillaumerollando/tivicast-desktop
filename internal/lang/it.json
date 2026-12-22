@@ -564,5 +564,8 @@
  "ambiance.clockAmPm": "AM|PM",
  "ambiance.days": "domenica|lunedì|martedì|mercoledì|giovedì|venerdì|sabato",
  "ambiance.months": "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre",
- "addAFolder": "Aggiungi una cartella"
+ "addAFolder": "Aggiungi una cartella",
+ "ageAll": "Per tutti",
+ "ageMin": "Vietato ai minori di {0} anni",
+ "ageRating": "Classificazione per età: {0}"
 }

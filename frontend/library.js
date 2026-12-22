@@ -391,6 +391,13 @@ function browse(all) {
   return out;
 }
 
+// ageText : ce que veut dire la classification d'âge, au survol (« TP » : tous publics).
+function ageText(a) {
+  if (/^(TP|U|G|0|ALL|AL)$/i.test(a)) return T.ageAll;
+  const n = /^\D{0,3}(\d{1,2})\+?$/.exec(a);
+  return n ? T.ageMin(n[1]) : T.ageRating(a);
+}
+
 // ---------------------------------------------------------------- cartes
 
 function card(t, place) {
@@ -501,7 +508,7 @@ function facts(t, d) {
   const g = (m.genres && m.genres.length ? m.genres : t.genres).slice(0, 3).map(x => T.genres[x]).filter(Boolean).join(", ");
   if (g || t.cats.length) list.push(g || t.cats[0]);
   const stars = m.rating || t.rating;
-  return el("p", { class: "facts" }, stars ? rating(stars) : null, el("span", {}, list.join("  ·  ")), d && d.age ? el("span", { class: "age" }, d.age) : null);
+  return el("p", { class: "facts" }, stars ? rating(stars) : null, el("span", {}, list.join("  ·  ")), d && d.age ? el("span", { class: "age", title: ageText(d.age) }, d.age) : null);
 }
 
 function heading(t, d, tag) {

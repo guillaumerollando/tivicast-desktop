@@ -564,5 +564,8 @@
  "ambiance.clockAmPm": "a. m.|p. m.",
  "ambiance.days": "domingo|lunes|martes|miércoles|jueves|viernes|sábado",
  "ambiance.months": "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre",
- "addAFolder": "Añadir una carpeta"
+ "addAFolder": "Añadir una carpeta",
+ "ageAll": "Todos los públicos",
+ "ageMin": "No recomendada para menores de {0} años",
+ "ageRating": "Calificación por edades: {0}"
 }

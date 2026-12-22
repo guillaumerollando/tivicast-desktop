@@ -564,5 +564,8 @@
  "ambiance.clockAmPm": "AM|PM",
  "ambiance.days": "domingo|segunda-feira|terça-feira|quarta-feira|quinta-feira|sexta-feira|sábado",
  "ambiance.months": "janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro",
- "addAFolder": "Adicionar uma pasta"
+ "addAFolder": "Adicionar uma pasta",
+ "ageAll": "Para todos",
+ "ageMin": "Não recomendado a menores de {0} anos",
+ "ageRating": "Classificação etária: {0}"
 }

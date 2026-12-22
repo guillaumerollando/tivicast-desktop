@@ -562,5 +562,8 @@
  "ambiance.clockAmPm": "a.m.|p.m.",
  "ambiance.days": "zondag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag",
  "ambiance.months": "januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december",
- "addAFolder": "Map toevoegen"
+ "addAFolder": "Map toevoegen",
+ "ageAll": "Alle leeftijden",
+ "ageMin": "Niet geschikt onder {0} jaar",
+ "ageRating": "Leeftijdsclassificatie: {0}"
 }

@@ -562,5 +562,8 @@
  "ambiance.clockAmPm": "AM|PM",
  "ambiance.days": "Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday",
  "ambiance.months": "January|February|March|April|May|June|July|August|September|October|November|December",
- "addAFolder": "Add a folder"
+ "addAFolder": "Add a folder",
+ "ageAll": "All audiences",
+ "ageMin": "Not recommended under {0}",
+ "ageRating": "Age rating: {0}"
 }

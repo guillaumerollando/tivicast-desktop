@@ -574,5 +574,8 @@
  "ambiance.clockAmPm": "dop.|odp.",
  "ambiance.days": "neděle|pondělí|úterý|středa|čtvrtek|pátek|sobota",
  "ambiance.months": "ledna|února|března|dubna|května|června|července|srpna|září|října|listopadu|prosince",
- "addAFolder": "Přidat složku"
+ "addAFolder": "Přidat složku",
+ "ageAll": "Přístupné všem",
+ "ageMin": "Nevhodné do {0} let",
+ "ageRating": "Věková klasifikace: {0}"
 }

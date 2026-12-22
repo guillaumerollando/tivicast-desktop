@@ -568,5 +568,8 @@
  "ambiance.clockAmPm": "a.m.|p.m.",
  "ambiance.days": "duminică|luni|marți|miercuri|joi|vineri|sâmbătă",
  "ambiance.months": "ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie",
- "addAFolder": "Adaugă un dosar"
+ "addAFolder": "Adaugă un dosar",
+ "ageAll": "Pentru toate vârstele",
+ "ageMin": "Interzis sub {0} ani",
+ "ageRating": "Clasificare de vârstă: {0}"
 }

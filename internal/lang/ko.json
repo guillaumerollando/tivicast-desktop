@@ -556,5 +556,8 @@
  "ambiance.clockAmPm": "AM|PM",
  "ambiance.days": "일요일|월요일|화요일|수요일|목요일|금요일|토요일",
  "ambiance.months": "1월|2월|3월|4월|5월|6월|7월|8월|9월|10월|11월|12월",
- "addAFolder": "폴더 추가"
+ "addAFolder": "폴더 추가",
+ "ageAll": "전체 관람가",
+ "ageMin": "{0}세 미만 관람 비권장",
+ "ageRating": "연령 등급: {0}"
 }

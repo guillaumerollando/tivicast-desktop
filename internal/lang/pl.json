@@ -574,5 +574,8 @@
  "ambiance.clockAmPm": "AM|PM",
  "ambiance.days": "niedziela|poniedziałek|wtorek|środa|czwartek|piątek|sobota",
  "ambiance.months": "stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia",
- "addAFolder": "Dodaj folder"
+ "addAFolder": "Dodaj folder",
+ "ageAll": "Bez ograniczeń wiekowych",
+ "ageMin": "Od {0} lat",
+ "ageRating": "Kategoria wiekowa: {0}"
 }

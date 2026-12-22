@@ -564,5 +564,8 @@
  "ambiance.clockAmPm": "AM|PM",
  "ambiance.days": "dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi",
  "ambiance.months": "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre",
- "addAFolder": "Ajouter un dossier"
+ "addAFolder": "Ajouter un dossier",
+ "ageAll": "Tous publics",
+ "ageMin": "Déconseillé aux moins de {0} ans",
+ "ageRating": "Classification d’âge : {0}"
 }

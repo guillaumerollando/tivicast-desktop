@@ -562,5 +562,8 @@
  "ambiance.clockAmPm": "fm|em",
  "ambiance.days": "söndag|måndag|tisdag|onsdag|torsdag|fredag|lördag",
  "ambiance.months": "januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december",
- "addAFolder": "Lägg till en mapp"
+ "addAFolder": "Lägg till en mapp",
+ "ageAll": "Barntillåten",
+ "ageMin": "Från {0} år",
+ "ageRating": "Åldersgräns: {0}"
 }

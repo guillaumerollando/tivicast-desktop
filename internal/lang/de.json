@@ -562,5 +562,8 @@
  "ambiance.clockAmPm": "AM|PM",
  "ambiance.days": "Sonntag|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag",
  "ambiance.months": "Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember",
- "addAFolder": "Ordner hinzufügen"
+ "addAFolder": "Ordner hinzufügen",
+ "ageAll": "Ohne Altersbeschränkung",
+ "ageMin": "Freigegeben ab {0} Jahren",
+ "ageRating": "Altersfreigabe: {0}"
 }

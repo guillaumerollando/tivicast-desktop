@@ -562,5 +562,8 @@
  "ambiance.clockAmPm": "ÖÖ|ÖS",
  "ambiance.days": "Pazar|Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi",
  "ambiance.months": "Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık",
- "addAFolder": "Klasör ekle"
+ "addAFolder": "Klasör ekle",
+ "ageAll": "Genel izleyici",
+ "ageMin": "{0} yaş altına önerilmez",
+ "ageRating": "Yaş sınırı: {0}"
 }
