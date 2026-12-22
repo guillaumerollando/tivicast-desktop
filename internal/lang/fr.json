@@ -669,5 +669,6 @@
  "menu.playOn": "Lire sur {0}",
  "menu.allSeen": "Tout marquer vu",
  "menu.allUnseen": "Tout marquer non vu",
- "resumeEp": "Reprendre S{0} E{1}"
+ "resumeEp": "Reprendre S{0} E{1}",
+ "kindAll": "Tous"
 }

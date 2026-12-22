@@ -688,5 +688,6 @@
  "menu.playOn": "Odtwórz na {0}",
  "menu.allSeen": "Oznacz wszystko jako obejrzane",
  "menu.allUnseen": "Oznacz wszystko jako nieobejrzane",
- "resumeEp": "Wznów S{0} E{1}"
+ "resumeEp": "Wznów S{0} E{1}",
+ "kindAll": "Wszystkie"
 }

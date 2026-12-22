@@ -659,5 +659,6 @@
  "menu.playOn": "Phát trên {0}",
  "menu.allSeen": "Đánh dấu tất cả đã xem",
  "menu.allUnseen": "Đánh dấu tất cả chưa xem",
- "resumeEp": "Tiếp tục M{0} T{1}"
+ "resumeEp": "Tiếp tục M{0} T{1}",
+ "kindAll": "Tất cả"
 }

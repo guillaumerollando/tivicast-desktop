@@ -666,5 +666,6 @@
  "menu.playOn": "{0} üzerinde oynat",
  "menu.allSeen": "Tümünü izlendi olarak işaretle",
  "menu.allUnseen": "Tümünü izlenmedi olarak işaretle",
- "resumeEp": "Devam et S{0} B{1}"
+ "resumeEp": "Devam et S{0} B{1}",
+ "kindAll": "Tümü"
 }

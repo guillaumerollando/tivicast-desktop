@@ -168,6 +168,7 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
 .chip { padding: 7px 16px; background: rgb(34 38 45 / .9); color: var(--soft); }
 .chip[aria-pressed=true] { background: #5b3a12; color: #ffddba; }
 .empty { text-align: center; padding: 80px 24px; }
+.channels-empty p { max-width: 620px; margin: 0 auto 18px; }
 .library { display: flex; flex-direction: column; gap: 22px; }
 .shelf .head { gap: 4px; min-height: 40px; }
 .shelf > .section + .grid { margin-top: 12px; }

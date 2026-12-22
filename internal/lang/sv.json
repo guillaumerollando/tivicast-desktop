@@ -666,5 +666,6 @@
  "menu.playOn": "Spela upp på {0}",
  "menu.allSeen": "Markera alla som sedda",
  "menu.allUnseen": "Markera alla som osedda",
- "resumeEp": "Fortsätt S{0} A{1}"
+ "resumeEp": "Fortsätt S{0} A{1}",
+ "kindAll": "Alla"
 }

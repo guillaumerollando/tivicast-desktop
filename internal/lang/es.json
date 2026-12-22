@@ -669,5 +669,6 @@
  "menu.playOn": "Reproducir en {0}",
  "menu.allSeen": "Marcar todo como visto",
  "menu.allUnseen": "Marcar todo como no visto",
- "resumeEp": "Seguir T{0} E{1}"
+ "resumeEp": "Seguir T{0} E{1}",
+ "kindAll": "Todos"
 }

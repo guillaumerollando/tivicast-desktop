@@ -6,7 +6,7 @@ const L = {
   epoch: "", seq: 0, items: new Map(), metas: new Map(), titlesSeq: 0, titlesKey: "", pending: false, offline: false, lang: "",
   // hideSeen : « Masquer les vus », comme le téléphone (Rechercher et dossiers), retenu d'une fois sur l'autre.
   hideSeen: localStorage.getItem("hideSeen") === "1",
-  query: "", kind: "movies", sort: "added", genre: "", source: null, others: false, movies: [], shows: [], videos: [], byItem: new Map(), dirty: true,
+  query: "", kind: "", sort: "added", genre: "", source: null, others: false, movies: [], shows: [], videos: [], byItem: new Map(), dirty: true,
   online: "", titles: [], files: [], remoteFolders: [], loading: false, histKey: "", hist: new Map(), histList: [],
   list: [], place: null, shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
 };
@@ -223,9 +223,12 @@ const SORTS = {
   year: (a, b) => (b.year || 0) - (a.year || 0) || b.date - a.date,
 };
 
+// ofKind : les titres de la pastille choisie, comme le téléphone : Tous (films et séries), Films ou Séries.
+const ofKind = () => L.kind === "shows" ? L.shows : L.kind === "movies" ? L.movies : [...L.movies, ...L.shows];
+
 // Provenance : montrée seulement s'il y a un choix à faire.
 function sources() {
-  const all = (L.kind === "shows" ? L.shows : L.movies).filter(shown), own = all.some(t => t.source === "mine"), sub = all.some(t => t.sub), free = all.some(t => t.source === "free");
+  const all = ofKind().filter(shown), own = all.some(t => t.source === "mine"), sub = all.some(t => t.sub), free = all.some(t => t.source === "free");
   const list = [own && ["mine", T.mine], sub && ["sub", T.subscription], free && ["free", T.free]].filter(Boolean);
   if (list.length > 1) list.push(["", T.allSources]);
   let now = list.some(o => o[0] === L.source) ? L.source : own && sub ? "" : own ? "mine" : sub ? "sub" : "";
@@ -256,7 +259,7 @@ function arrange(keep) {
     if (!L.list.length && !nodes.length) nodes.push(el("p", { class: "soft empty" }, T.empty));
   } else {
     const src = sources().now, [kind, name] = [L.genre.slice(0, 2), L.genre.slice(2)];
-    L.list = (L.kind === "shows" ? L.shows : L.movies).filter(t => shown(t) && unseen(t) && from(t, src) && (!kind || (kind === "g:" ? t.genres : t.cats).includes(name))).sort(SORTS[L.sort] || SORTS.added);
+    L.list = ofKind().filter(t => shown(t) && unseen(t) && from(t, src) && (!kind || (kind === "g:" ? t.genres : t.cats).includes(name))).sort(SORTS[L.sort] || SORTS.added);
   }
   if ($("filters")) drawTools();
   L.root.replaceChildren(...nodes);
@@ -480,7 +483,7 @@ function card(t, place) {
 
 // row : une rangée de titres ; « Tout voir » ouvre la recherche (ou les dossiers) déjà réglée sur ces titres.
 function row(id, title, list, set) {
-  const all = set && (() => { go(set.view || "search"); Object.assign(L, { others: false, kind: "movies", source: null, genre: "" }, set); arrange(); });
+  const all = set && (() => { go(set.view || "search"); Object.assign(L, { others: false, kind: "", source: null, genre: "" }, set); arrange(); });
   return shelf(id, title, list.slice(0, ROW).map(t => card(t, id)), list.length > ROW || set && set.view ? all : set && all);
 }
 
@@ -863,7 +866,7 @@ const unseen = t => !L.hideSeen || !t.seen;
 // « Au hasard ». Dans les dossiers : les dossiers, ou les vidéos rangées nulle part.
 function drawTools() {
   const listing = view === "search" && !L.query, src = sources();
-  const all = !listing ? [] : (L.kind === "shows" ? L.shows : L.movies).filter(t => shown(t) && from(t, src.now));
+  const all = !listing ? [] : ofKind().filter(t => shown(t) && from(t, src.now));
   const genres = [...new Set(all.flatMap(t => t.genres))].filter(g => T.genres[g]).map(g => ["g:" + g, T.genres[g]]).sort((a, b) => abc().compare(a[1], b[1]));
   const cats = [...new Set(all.flatMap(t => t.cats))].map(c => ["c:" + c, c]).sort((a, b) => abc().compare(a[1], b[1]));
   const kinds = [...genres, ...cats];
@@ -876,7 +879,8 @@ function drawTools() {
   const sorts = [["added", T.byDate], ["title", T.byName], ...(view === "folders" ? [] : [["rating", T.byRating], ["year", T.byYear]])];
   const chip = (text, on, set) => { const b = button(text, () => { set(); arrange(); }, "chip"); b.setAttribute("aria-pressed", on); return b; };
   $("filters").replaceChildren(
-    ...(listing ? [chip(T.movies, L.kind !== "shows", () => { L.kind = "movies"; L.genre = ""; }), chip(T.shows, L.kind === "shows", () => { L.kind = "shows"; L.genre = ""; })] : []),
+    ...(listing ? [["", T.kindAll], ["movies", T.movies], ["shows", T.shows]].filter(([k]) => k !== "shows" || L.shows.some(shown))
+      .map(([k, text]) => chip(text, L.kind === k, () => { L.kind = k; L.genre = ""; })) : []),
     ...(view === "folders" && L.videos.length ? [chip(T.byFolder, !L.others, () => { L.others = false; L.place = null; }), chip(T.others, L.others, () => { L.others = true; })] : []),
     listing && src.list.length > 1 ? pickOne(T.allSources, src.now, src.list, v => { L.source = v; L.genre = ""; }) : "",
     listing && kinds.length > 1 ? pickOne(T.genre, L.genre, [["", T.allGenres], ...kinds], v => { L.genre = v; }) : "",

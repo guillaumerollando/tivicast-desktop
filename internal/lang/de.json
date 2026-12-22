@@ -666,5 +666,6 @@
  "menu.playOn": "Auf {0} abspielen",
  "menu.allSeen": "Alle als gesehen",
  "menu.allUnseen": "Alle als nicht gesehen",
- "resumeEp": "S{0} F{1} fortsetzen"
+ "resumeEp": "S{0} F{1} fortsetzen",
+ "kindAll": "Alle"
 }

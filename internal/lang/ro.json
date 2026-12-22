@@ -673,5 +673,6 @@
  "menu.playOn": "Redă pe {0}",
  "menu.allSeen": "Marchează tot ca văzut",
  "menu.allUnseen": "Marchează tot ca nevăzut",
- "resumeEp": "Reia S{0} E{1}"
+ "resumeEp": "Reia S{0} E{1}",
+ "kindAll": "Toate"
 }

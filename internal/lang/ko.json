@@ -659,5 +659,6 @@
  "menu.playOn": "{0}에서 재생",
  "menu.allSeen": "모두 시청함으로 표시",
  "menu.allUnseen": "모두 시청 안 함으로 표시",
- "resumeEp": "S{0} E{1} 이어 보기"
+ "resumeEp": "S{0} E{1} 이어 보기",
+ "kindAll": "전체"
 }

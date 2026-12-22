@@ -666,5 +666,6 @@
  "menu.playOn": "{0} पर चलाएँ",
  "menu.allSeen": "सभी को देखा हुआ मार्क करें",
  "menu.allUnseen": "सभी को न देखा हुआ मार्क करें",
- "resumeEp": "जारी रखें S{0} E{1}"
+ "resumeEp": "जारी रखें S{0} E{1}",
+ "kindAll": "सभी"
 }

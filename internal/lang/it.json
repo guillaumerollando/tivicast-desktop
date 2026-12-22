@@ -669,5 +669,6 @@
  "menu.playOn": "Riproduci su {0}",
  "menu.allSeen": "Segna tutto visto",
  "menu.allUnseen": "Segna tutto non visto",
- "resumeEp": "Riprendi S{0} E{1}"
+ "resumeEp": "Riprendi S{0} E{1}",
+ "kindAll": "Tutti"
 }

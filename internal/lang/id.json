@@ -659,5 +659,6 @@
  "menu.playOn": "Putar di {0}",
  "menu.allSeen": "Tandai semua sudah ditonton",
  "menu.allUnseen": "Tandai semua belum ditonton",
- "resumeEp": "Lanjutkan S{0} E{1}"
+ "resumeEp": "Lanjutkan S{0} E{1}",
+ "kindAll": "Semua"
 }

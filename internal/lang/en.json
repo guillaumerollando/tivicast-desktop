@@ -666,5 +666,6 @@
  "menu.playOn": "Play on {0}",
  "menu.allSeen": "Mark all watched",
  "menu.allUnseen": "Mark all unwatched",
- "resumeEp": "Resume S{0} E{1}"
+ "resumeEp": "Resume S{0} E{1}",
+ "kindAll": "All"
 }

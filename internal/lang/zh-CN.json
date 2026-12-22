@@ -659,5 +659,6 @@
  "menu.playOn": "在 {0} 上播放",
  "menu.allSeen": "全部标记为已看",
  "menu.allUnseen": "全部标记为未看",
- "resumeEp": "继续 S{0} E{1}"
+ "resumeEp": "继续 S{0} E{1}",
+ "kindAll": "全部"
 }

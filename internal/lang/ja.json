@@ -659,5 +659,6 @@
  "menu.playOn": "{0} で再生",
  "menu.allSeen": "すべて視聴済みにする",
  "menu.allUnseen": "すべて未視聴にする",
- "resumeEp": "S{0} E{1}を再開"
+ "resumeEp": "S{0} E{1}を再開",
+ "kindAll": "すべて"
 }

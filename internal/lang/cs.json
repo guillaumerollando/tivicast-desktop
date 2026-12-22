@@ -684,5 +684,6 @@
  "menu.playOn": "Přehrát na {0}",
  "menu.allSeen": "Označit vše jako zhlédnuté",
  "menu.allUnseen": "Označit vše jako nezhlédnuté",
- "resumeEp": "Pokračovat S{0} E{1}"
+ "resumeEp": "Pokračovat S{0} E{1}",
+ "kindAll": "Vše"
 }

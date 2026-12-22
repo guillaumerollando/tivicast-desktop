@@ -666,5 +666,6 @@
  "menu.playOn": "Afspelen op {0}",
  "menu.allSeen": "Alles markeren als gezien",
  "menu.allUnseen": "Alles markeren als niet gezien",
- "resumeEp": "S{0} A{1} hervatten"
+ "resumeEp": "S{0} A{1} hervatten",
+ "kindAll": "Alle"
 }
