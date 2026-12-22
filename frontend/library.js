@@ -234,8 +234,9 @@ const sourceName = code => (L.svc.avail || []).find(a => a.code === code && a.na
 // badgeOf : le repère de la source sur l'affiche, comme le téléphone (SourceBadge) : le logo du service (Arte, Plex, ARD,
 // ZDF, donné par TMDB), une icône (Libre, Internet Archive, PeerTube) ou, à défaut, son nom ; rien sur mes vidéos.
 const MARK_ICONS = {
-  // Icônes Material : lock_open, account_balance, hub.
-  free: "M12 17c1.100 0 2-.900 2-2s-.900-2-2-2-2 .900-2 2 .900 2 2 2zm6-9h-1V6c0-2.760-2.240-5-5-5S7 3.240 7 6h1.900c0-1.710 1.390-3.100 3.100-3.100 1.710 0 3.100 1.390 3.100 3.100v2H6c-1.100 0-2 .900-2 2v10c0 1.100.900 2 2 2h12c1.100 0 2-.900 2-2V10c0-1.100-.900-2-2-2zm0 12H6V10h12z",
+  // Icônes Material : copyright (retourné), account_balance, hub.
+  // Libre : le symbole du copyleft (« copyright » retourné, voir .flip), pas un cadenas qui fait « verrouillé ».
+  free: "M10.080 10.860c.050-.330.160-.620.300-.870s.340-.460.590-.620c.240-.150.540-.220.910-.230.230.010.440.050.630.130.200.090.380.210.520.360s.250.330.340.530.130.420.140.640h1.790c-.020-.470-.110-.900-.280-1.290s-.400-.730-.700-1.010-.660-.500-1.080-.660-.880-.230-1.390-.230c-.650 0-1.220.110-1.700.340s-.880.530-1.200.920-.560.840-.710 1.360S8 11.290 8 11.870v.270c0 .580.080 1.120.230 1.640s.390.970.710 1.350.720.690 1.200.910c.480.220 1.050.340 1.700.340.470 0 .910-.080 1.320-.230s.770-.360 1.080-.630.560-.580.740-.940.290-.740.300-1.150h-1.790c-.010.210-.060.400-.150.580s-.210.330-.360.460-.320.230-.520.300c-.190.070-.390.090-.600.100-.360-.010-.660-.080-.890-.230-.250-.160-.450-.370-.590-.620s-.250-.550-.300-.880-.080-.670-.080-1v-.270c0-.350.030-.680.080-1.010zM12 2C6.480 2 2 6.480 2 12s4.480 10 10 10 10-4.480 10-10S17.520 2 12 2zm0 18c-4.410 0-8-3.590-8-8s3.590-8 8-8 8 3.590 8 8-3.590 8-8 8z",
   ARCHIVE: "M4 10v7h3v-7zm6 0v7h3v-7zM2 22h19v-3H2zm14-12v7h3v-7zm-4.500-9L2 6v2h19V6z",
   PEERTUBE: "M8.400 18.200c.380.500.600 1.120.600 1.800 0 1.660-1.340 3-3 3s-3-1.340-3-3 1.340-3 3-3c.440 0 .850.090 1.230.260l1.410-1.770c-.920-1.030-1.290-2.390-1.090-3.690l-2.030-.680C4.980 11.950 4.060 12.500 3 12.500c-1.660 0-3-1.340-3-3s1.340-3 3-3 3 1.340 3 3v.200l2.030.680c.640-1.210 1.820-2.090 3.220-2.320V5.910C9.960 5.570 9 4.400 9 3c0-1.660 1.340-3 3-3s3 1.340 3 3c0 1.400-.960 2.570-2.250 2.910v2.160c1.400.230 2.580 1.110 3.220 2.320L18 9.700v-.200c0-1.660 1.340-3 3-3s3 1.340 3 3-1.340 3-3 3c-1.060 0-1.980-.550-2.520-1.370l-2.030.680c.200 1.290-.170 2.660-1.090 3.690l1.410 1.770c.380-.170.790-.260 1.230-.260 1.660 0 3 1.340 3 3s-1.340 3-3 3-3-1.340-3-3c0-.680.220-1.300.600-1.800l-1.410-1.770c-1.350.750-3.010.760-4.370 0z",
 };
@@ -245,12 +246,12 @@ function badgeOf(t) {
     const code = t.open.on[0], svc = (L.svc.avail || []).find(a => a.code === code);
     return { name: sourceName(code), logo: svc && svc.logo, icon: MARK_ICONS[code] };
   }
-  if (t.source === "free") return { name: T.svc.free, icon: MARK_ICONS.free };
+  if (t.source === "free") return { name: T.svc.free, icon: MARK_ICONS.free, flip: true };
   return t.sub ? { name: T.subscription } : null;
 }
 function badgeNode(m) {
   const b = el("span", { class: "from-badge" + (m.logo || m.icon ? " mark" : ""), title: m.name, role: "img" },
-    m.logo ? el("img", { src: m.logo, alt: "", loading: "lazy", decoding: "async" }) : m.icon ? icon(m.icon) : m.name);
+    m.logo ? el("img", { src: m.logo, alt: "", loading: "lazy", decoding: "async" }) : m.icon ? icon(m.icon, m.flip ? "icon flip" : "icon") : m.name);
   b.setAttribute("aria-label", m.name);
   return b;
 }
