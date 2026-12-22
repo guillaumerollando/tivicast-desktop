@@ -456,7 +456,13 @@ for (const f of [fill, fillChannels]) {
   addEventListener("resize", f);
 }
 addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === "f" && $("search")) { e.preventDefault(); $("search").select(); }
+  // Ctrl+F : la barre de recherche de l'écran (Rechercher, Chaînes), sinon l'écran Rechercher (pas dans le navigateur :
+  // la recherche y est celle du site).
+  if ((e.ctrlKey || e.metaKey) && e.key === "f" && !e.defaultPrevented && view !== "browser" && !document.querySelector("dialog[open]")) {
+    e.preventDefault();
+    if ($("search")) $("search").select();
+    else { if (typeof srcClose === "function") srcClose(); go("search"); }
+  }
   if (e.key === "Escape" && TV.menu) closeTVMenu();
 });
 
