@@ -42,7 +42,7 @@
  "journal": "Protokoll öffnen",
  "quit": "Tivicast beenden",
  "quitText": "Die Freigabe stoppt bis zum nächsten Start.",
- "by": "Entwickelt von",
+ "by": "Mit Sorgfalt gemacht von",
  "site": "Entdecke unsere anderen Apps",
  "version": "Version {0}",
  "noticeNetwork": "Dieser PC ist mit keinem Netzwerk verbunden. Verbinde ihn mit dem Router oder WLAN, dann geht die Freigabe von selbst weiter.",
@@ -368,7 +368,7 @@
  "home.slideOn": "Diashow läuft · alle 6 s ein Foto",
  "home.slideOff": "Diashow pausiert",
  "home.stop": "Stopp",
- "home.photosShort": "Fotos als Diashow",
+ "home.photosShort": "Fotos und Videos",
  "home.linkBusy": "Link wird geöffnet …",
  "home.linkError": "Dieser Link lässt sich nicht öffnen. Prüfe die Adresse und deine Verbindung.",
  "home.listLater": "Das ist eine Senderliste: Füge sie in Tivicast auf deinem Handy hinzu, dann erscheinen ihre Sender hier von selbst.",
@@ -665,5 +665,6 @@
  "menu.markUnseen": "Als nicht gesehen",
  "menu.playOn": "Auf {0} abspielen",
  "menu.allSeen": "Alle als gesehen",
- "menu.allUnseen": "Alle als nicht gesehen"
+ "menu.allUnseen": "Alle als nicht gesehen",
+ "resumeEp": "S{0} F{1} fortsetzen"
 }

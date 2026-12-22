@@ -41,7 +41,7 @@
  "journal": "Mở nhật ký",
  "quit": "Thoát Tivicast",
  "quitText": "Việc chia sẻ dừng đến lần chạy sau.",
- "by": "Phát triển bởi",
+ "by": "Được tạo tận tâm bởi",
  "site": "Khám phá các ứng dụng khác của chúng tôi",
  "version": "Phiên bản {0}",
  "noticeNetwork": "Máy tính này chưa kết nối mạng. Hãy kết nối với bộ định tuyến hoặc Wi-Fi, việc chia sẻ sẽ tự tiếp tục.",
@@ -364,7 +364,7 @@
  "home.slideOn": "Đang trình chiếu · 6 giây một ảnh",
  "home.slideOff": "Đã tạm dừng trình chiếu",
  "home.stop": "Dừng",
- "home.photosShort": "Ảnh dạng trình chiếu",
+ "home.photosShort": "Ảnh và video",
  "home.linkBusy": "Đang mở liên kết…",
  "home.linkError": "Không mở được liên kết này. Hãy kiểm tra địa chỉ và kết nối.",
  "home.listLater": "Đây là danh sách kênh: hãy thêm vào Tivicast trên điện thoại, các kênh sẽ tự xuất hiện ở đây.",
@@ -658,5 +658,6 @@
  "menu.markUnseen": "Đánh dấu chưa xem",
  "menu.playOn": "Phát trên {0}",
  "menu.allSeen": "Đánh dấu tất cả đã xem",
- "menu.allUnseen": "Đánh dấu tất cả chưa xem"
+ "menu.allUnseen": "Đánh dấu tất cả chưa xem",
+ "resumeEp": "Tiếp tục M{0} T{1}"
 }

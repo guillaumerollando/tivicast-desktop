@@ -144,7 +144,9 @@ function renderChannels(force) {
       C.timer = setTimeout(() => { C.query = q; arrangeChannels(); }, 120);
     });
     C.root = el("div", { class: "library" });
-    const empty = !S.channels ? el("p", { class: "soft empty" }, T.channelsHint || T.phoneHint) : "";
+    // Pas encore de chaîne : comme le téléphone, on propose tout de suite d'ajouter une liste (Listes TV, sources.js).
+    const empty = !S.channels ? el("div", { class: "empty channels-empty" }, el("p", { class: "soft" }, T.sources.intro),
+      button(T.sources.add, () => openLists(), "main")) : "";
     $("main").replaceChildren(el("div", { class: "page-wide" }, el("div", { class: "tools" }, el("div", { id: "groups", class: "chips" })), empty, C.root));
     arrangeChannels();
     loadHome(true); // les favoris retirés sur ce PC

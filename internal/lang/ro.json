@@ -43,7 +43,7 @@
  "journal": "Deschide jurnalul",
  "quit": "Închide Tivicast",
  "quitText": "Partajarea se oprește până la următoarea pornire.",
- "by": "Creat de",
+ "by": "Creat cu grijă de",
  "site": "Descoperă celelalte aplicații ale noastre",
  "version": "Versiunea {0}",
  "noticeNetwork": "Acest PC nu este conectat la nicio rețea. Conectează-l la router sau la Wi-Fi și partajarea se va relua singură.",
@@ -372,7 +372,7 @@
  "home.slideOn": "Prezentare activă · o fotografie la fiecare 6 s",
  "home.slideOff": "Prezentare întreruptă",
  "home.stop": "Oprește",
- "home.photosShort": "Fotografii în prezentare",
+ "home.photosShort": "Fotografii și videoclipuri",
  "home.linkBusy": "Se deschide linkul…",
  "home.linkError": "Linkul nu poate fi deschis. Verifică adresa și conexiunea.",
  "home.listLater": "Este o listă de canale: adaug-o în Tivicast pe telefon și canalele vor apărea aici singure.",
@@ -672,5 +672,6 @@
  "menu.markUnseen": "Marchează ca nevăzut",
  "menu.playOn": "Redă pe {0}",
  "menu.allSeen": "Marchează tot ca văzut",
- "menu.allUnseen": "Marchează tot ca nevăzut"
+ "menu.allUnseen": "Marchează tot ca nevăzut",
+ "resumeEp": "Reia S{0} E{1}"
 }

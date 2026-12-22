@@ -42,7 +42,7 @@
  "journal": "Öppna loggen",
  "quit": "Avsluta Tivicast",
  "quitText": "Delningen stoppas till nästa start.",
- "by": "Skapad av",
+ "by": "Gjord med omsorg av",
  "site": "Upptäck våra andra appar",
  "version": "Version {0}",
  "noticeNetwork": "Datorn är inte ansluten till något nätverk. Anslut den till routern eller wifi, så fortsätter delningen av sig själv.",
@@ -368,7 +368,7 @@
  "home.slideOn": "Bildspel på · ett foto var 6:e s",
  "home.slideOff": "Bildspel pausat",
  "home.stop": "Stoppa",
- "home.photosShort": "Bilder som bildspel",
+ "home.photosShort": "Foton och videor",
  "home.linkBusy": "Öppnar länken …",
  "home.linkError": "Länken kunde inte öppnas. Kontrollera adressen och din anslutning.",
  "home.listLater": "Det här är en kanallista: lägg till den i Tivicast på telefonen så dyker kanalerna upp här av sig själva.",
@@ -665,5 +665,6 @@
  "menu.markUnseen": "Markera som osedd",
  "menu.playOn": "Spela upp på {0}",
  "menu.allSeen": "Markera alla som sedda",
- "menu.allUnseen": "Markera alla som osedda"
+ "menu.allUnseen": "Markera alla som osedda",
+ "resumeEp": "Fortsätt S{0} A{1}"
 }

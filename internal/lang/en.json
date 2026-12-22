@@ -42,7 +42,7 @@
  "journal": "Open the log",
  "quit": "Quit Tivicast",
  "quitText": "Sharing stops until the next launch.",
- "by": "Made by",
+ "by": "Made with care by",
  "site": "Discover our other apps",
  "version": "Version {0}",
  "noticeNetwork": "This PC isn’t connected to a network. Connect it to your router or Wi-Fi and sharing will resume by itself.",
@@ -368,7 +368,7 @@
  "home.slideOn": "Slideshow on · a photo every 6 s",
  "home.slideOff": "Slideshow paused",
  "home.stop": "Stop",
- "home.photosShort": "Photo slideshows",
+ "home.photosShort": "Photos and videos",
  "home.linkBusy": "Opening the link…",
  "home.linkError": "Couldn’t open this link. Check the address and your connection.",
  "home.listLater": "This is a channel list: add it in Tivicast on your phone and its channels will show up here on their own.",
@@ -665,5 +665,6 @@
  "menu.markUnseen": "Mark unwatched",
  "menu.playOn": "Play on {0}",
  "menu.allSeen": "Mark all watched",
- "menu.allUnseen": "Mark all unwatched"
+ "menu.allUnseen": "Mark all unwatched",
+ "resumeEp": "Resume S{0} E{1}"
 }

@@ -41,7 +41,7 @@
  "journal": "Buka log",
  "quit": "Keluar dari Tivicast",
  "quitText": "Berbagi berhenti sampai dijalankan lagi.",
- "by": "Dibuat oleh",
+ "by": "Dibuat dengan sepenuh hati oleh",
  "site": "Lihat aplikasi kami yang lain",
  "version": "Versi {0}",
  "noticeNetwork": "PC ini tidak terhubung ke jaringan. Hubungkan ke router atau Wi-Fi, berbagi akan berlanjut sendiri.",
@@ -364,7 +364,7 @@
  "home.slideOn": "Slideshow aktif · satu foto setiap 6 dtk",
  "home.slideOff": "Slideshow dijeda",
  "home.stop": "Hentikan",
- "home.photosShort": "Foto dalam tayangan slide",
+ "home.photosShort": "Foto dan video",
  "home.linkBusy": "Membuka tautan…",
  "home.linkError": "Tautan ini tidak dapat dibuka. Periksa alamat dan koneksimu.",
  "home.listLater": "Ini daftar saluran: tambahkan di Tivicast pada ponselmu, salurannya akan muncul di sini dengan sendirinya.",
@@ -658,5 +658,6 @@
  "menu.markUnseen": "Tandai belum ditonton",
  "menu.playOn": "Putar di {0}",
  "menu.allSeen": "Tandai semua sudah ditonton",
- "menu.allUnseen": "Tandai semua belum ditonton"
+ "menu.allUnseen": "Tandai semua belum ditonton",
+ "resumeEp": "Lanjutkan S{0} E{1}"
 }

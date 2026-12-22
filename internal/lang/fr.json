@@ -42,7 +42,7 @@
  "journal": "Ouvrir le journal",
  "quit": "Quitter Tivicast",
  "quitText": "Le partage s’arrête jusqu’au prochain lancement.",
- "by": "Fait par",
+ "by": "Fait avec soin par",
  "site": "Découvrir nos autres applis",
  "version": "Version {0}",
  "noticeNetwork": "Ce PC n’est relié à aucun réseau. Branche-le à ta box ou au Wi-Fi, le partage reprendra tout seul.",
@@ -369,7 +369,7 @@
  "home.slideOn": "Diaporama en cours · une photo toutes les 6 s",
  "home.slideOff": "Diaporama en pause",
  "home.stop": "Arrêter",
- "home.photosShort": "Photos en diaporama",
+ "home.photosShort": "Photos et vidéos",
  "home.linkBusy": "Ouverture du lien…",
  "home.linkError": "Impossible d’ouvrir ce lien. Vérifie l’adresse et ta connexion.",
  "home.listLater": "C’est une liste de chaînes : ajoute-la dans Tivicast sur ton téléphone, ses chaînes arriveront ici toutes seules.",
@@ -668,5 +668,6 @@
  "menu.markUnseen": "Marquer non vu",
  "menu.playOn": "Lire sur {0}",
  "menu.allSeen": "Tout marquer vu",
- "menu.allUnseen": "Tout marquer non vu"
+ "menu.allUnseen": "Tout marquer non vu",
+ "resumeEp": "Reprendre S{0} E{1}"
 }

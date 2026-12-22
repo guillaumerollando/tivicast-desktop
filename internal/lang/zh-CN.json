@@ -41,7 +41,7 @@
  "journal": "打开日志",
  "quit": "退出 Tivicast",
  "quitText": "共享将停止，直到下次启动。",
- "by": "开发者",
+ "by": "用心打造：",
  "site": "看看我们的其他应用",
  "version": "版本 {0}",
  "noticeNetwork": "这台电脑未连接任何网络。连接路由器或 Wi-Fi 后，共享会自动恢复。",
@@ -364,7 +364,7 @@
  "home.slideOn": "幻灯片播放中 · 每 6 秒一张",
  "home.slideOff": "幻灯片已暂停",
  "home.stop": "停止",
- "home.photosShort": "照片幻灯片",
+ "home.photosShort": "照片和视频",
  "home.linkBusy": "正在打开链接…",
  "home.linkError": "无法打开此链接。请检查地址和网络连接。",
  "home.listLater": "这是频道列表：在手机上的 Tivicast 中添加，频道会自动出现在这里。",
@@ -658,5 +658,6 @@
  "menu.markUnseen": "标记为未看",
  "menu.playOn": "在 {0} 上播放",
  "menu.allSeen": "全部标记为已看",
- "menu.allUnseen": "全部标记为未看"
+ "menu.allUnseen": "全部标记为未看",
+ "resumeEp": "继续 S{0} E{1}"
 }

@@ -42,7 +42,7 @@
  "journal": "Abrir el registro",
  "quit": "Salir de Tivicast",
  "quitText": "Se deja de compartir hasta el próximo inicio.",
- "by": "Hecho por",
+ "by": "Hecho con cariño por",
  "site": "Descubre nuestras otras apps",
  "version": "Versión {0}",
  "noticeNetwork": "Este PC no está conectado a ninguna red. Conéctalo al router o al wifi y se volverá a compartir solo.",
@@ -369,7 +369,7 @@
  "home.slideOn": "Presentación activa · una foto cada 6 s",
  "home.slideOff": "Presentación en pausa",
  "home.stop": "Detener",
- "home.photosShort": "Fotos en presentación",
+ "home.photosShort": "Fotos y vídeos",
  "home.linkBusy": "Abriendo el enlace…",
  "home.linkError": "No se pudo abrir este enlace. Revisa la dirección y tu conexión.",
  "home.listLater": "Es una lista de canales: añádela en Tivicast en tu teléfono y sus canales llegarán aquí solos.",
@@ -668,5 +668,6 @@
  "menu.markUnseen": "Marcar como no visto",
  "menu.playOn": "Reproducir en {0}",
  "menu.allSeen": "Marcar todo como visto",
- "menu.allUnseen": "Marcar todo como no visto"
+ "menu.allUnseen": "Marcar todo como no visto",
+ "resumeEp": "Seguir T{0} E{1}"
 }

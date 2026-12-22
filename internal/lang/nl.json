@@ -42,7 +42,7 @@
  "journal": "Logboek openen",
  "quit": "Tivicast afsluiten",
  "quitText": "Het delen stopt tot de volgende start.",
- "by": "Gemaakt door",
+ "by": "Met zorg gemaakt door",
  "site": "Ontdek onze andere apps",
  "version": "Versie {0}",
  "noticeNetwork": "Deze pc is met geen enkel netwerk verbonden. Verbind hem met je router of wifi, dan gaat het delen vanzelf verder.",
@@ -368,7 +368,7 @@
  "home.slideOn": "Diashow aan · elke 6 s een foto",
  "home.slideOff": "Diashow gepauzeerd",
  "home.stop": "Stoppen",
- "home.photosShort": "Foto's als diavoorstelling",
+ "home.photosShort": "Foto’s en video’s",
  "home.linkBusy": "Link openen…",
  "home.linkError": "Deze link kan niet worden geopend. Controleer het adres en je verbinding.",
  "home.listLater": "Dit is een zenderlijst: voeg hem toe in Tivicast op je telefoon, dan verschijnen de zenders hier vanzelf.",
@@ -665,5 +665,6 @@
  "menu.markUnseen": "Markeer niet gezien",
  "menu.playOn": "Afspelen op {0}",
  "menu.allSeen": "Alles markeren als gezien",
- "menu.allUnseen": "Alles markeren als niet gezien"
+ "menu.allUnseen": "Alles markeren als niet gezien",
+ "resumeEp": "S{0} A{1} hervatten"
 }

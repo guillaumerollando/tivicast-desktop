@@ -82,7 +82,8 @@ function picker(label, options, value, change, cls = "") {
     const box = el("div", { class: "options" }, ...items);
     box.setAttribute("role", "listbox");
     box.setAttribute("aria-label", label);
-    document.body.append(box);
+    // Dans une fenêtre ouverte par-dessus (règles de rangement…), la liste va dans cette fenêtre : sinon elle passe dessous.
+    (b.closest("dialog[open]") || document.body).append(box);
     const r = b.getBoundingClientRect(), below = innerHeight - r.bottom - 16, above = r.top - 16;
     const up = below < Math.min(box.scrollHeight, 240) && above > below;
     box.style.maxHeight = Math.min(360, up ? above : below) + "px";
@@ -93,14 +94,16 @@ function picker(label, options, value, change, cls = "") {
     items[now].focus({ preventScroll: true });
     box.scrollTop = items[now].offsetTop - box.clientHeight / 2 + 20;
     const outside = e => { if (!box.contains(e.target) && !b.contains(e.target)) close(); };
+    const scrolled = e => { if (!box.contains(e.target)) close(); }; // la page ou la fenêtre du dessus défile : la liste se ferme
     function close(back) {
       box.remove();
       removeEventListener("pointerdown", outside, true);
       removeEventListener("resize", close);
-      $("main").removeEventListener("scroll", close);
+      removeEventListener("scroll", scrolled, true);
       b.setAttribute("aria-expanded", "false");
       picker.close = picker.owner = null;
       if (back) b.focus({ preventScroll: true });
+      if (render.later) { render.later = false; setTimeout(render); }
     }
     let typed = "", timer;
     box.addEventListener("keydown", e => {
@@ -118,7 +121,7 @@ function picker(label, options, value, change, cls = "") {
     });
     addEventListener("pointerdown", outside, true);
     addEventListener("resize", close);
-    $("main").addEventListener("scroll", close, { passive: true });
+    addEventListener("scroll", scrolled, { capture: true, passive: true });
     b.setAttribute("aria-expanded", "true");
     picker.close = close;
     picker.owner = b;
@@ -195,6 +198,7 @@ function go(v) {
   L.place = null;
   view = v;
   document.body.classList.remove("scrolled");
+  if (moved) $("main").scrollTop = 0; // un autre écran s'ouvre en haut, pas au défilement du précédent
   render(true);
   if (moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
     $("main").animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
@@ -326,7 +330,11 @@ function drawRail() {
     box.replaceChildren(...RAIL.filter(usable).map(([v, d, text]) => entry(v, d, text())), entry("settings", GEAR, T.settings, true));
   }
   const here = view === "sharing" || view === "pair" || view === "paired" ? "" : view;
-  for (const b of box.children) b.setAttribute("aria-current", b.view === here ? "page" : "false");
+  for (const b of box.children) {
+    b.setAttribute("aria-current", b.view === here ? "page" : "false");
+    // Navigateur : le site couvre la bulle du rail (style.css) ; la bulle du système passe au-dessus.
+    if (b.view || b.id === "profile-rail") b.title = view === "browser" ? b.getAttribute("aria-label") : "";
+  }
 }
 // drawLinks : dans l'en-tête, les dossiers partagés et le téléphone relié (redessinés seulement s'ils changent).
 function drawLinks() {
@@ -376,6 +384,8 @@ function render(force) {
   const key = view + JSON.stringify(rest);
   if (key === drawn && !force) return;
   if (!force && view === "settings" && document.activeElement && document.activeElement.type === "text") return;
+  // Une liste de choix ouverte dans la page (profil d'un téléphone, langue…) : redessiner la fermerait sous le curseur.
+  if (!force && picker.close && $("main").contains(picker.owner)) { render.later = true; return; }
   drawn = key;
   if (picker.close) picker.close();
   $("main").replaceChildren(view === "settings" ? settings() : view === "pair" ? pairing() : view === "paired" ? paired() : sharing());

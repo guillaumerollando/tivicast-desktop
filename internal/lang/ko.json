@@ -41,7 +41,7 @@
  "journal": "로그 열기",
  "quit": "Tivicast 종료",
  "quitText": "다음에 실행할 때까지 공유가 중지됩니다.",
- "by": "제작",
+ "by": "정성껏 만든 곳:",
  "site": "다른 앱 둘러보기",
  "version": "버전 {0}",
  "noticeNetwork": "이 PC가 네트워크에 연결되어 있지 않습니다. 공유기나 Wi-Fi에 연결하면 공유가 자동으로 다시 시작됩니다.",
@@ -364,7 +364,7 @@
  "home.slideOn": "슬라이드쇼 재생 중 · 6초마다 사진 전환",
  "home.slideOff": "슬라이드쇼 일시정지됨",
  "home.stop": "정지",
- "home.photosShort": "사진 슬라이드쇼",
+ "home.photosShort": "사진 및 동영상",
  "home.linkBusy": "링크 여는 중…",
  "home.linkError": "이 링크를 열 수 없습니다. 주소와 연결을 확인하세요.",
  "home.listLater": "채널 목록입니다. 휴대폰의 Tivicast에 추가하면 채널이 여기에 자동으로 나타납니다.",
@@ -658,5 +658,6 @@
  "menu.markUnseen": "시청 안 함으로 표시",
  "menu.playOn": "{0}에서 재생",
  "menu.allSeen": "모두 시청함으로 표시",
- "menu.allUnseen": "모두 시청 안 함으로 표시"
+ "menu.allUnseen": "모두 시청 안 함으로 표시",
+ "resumeEp": "S{0} E{1} 이어 보기"
 }

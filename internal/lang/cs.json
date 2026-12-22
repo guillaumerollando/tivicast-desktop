@@ -44,7 +44,7 @@
  "journal": "Otevřít protokol",
  "quit": "Ukončit Tivicast",
  "quitText": "Sdílení se zastaví do dalšího spuštění.",
- "by": "Vytvořilo",
+ "by": "S péčí vytvořilo",
  "site": "Objev naše další aplikace",
  "version": "Verze {0}",
  "noticeNetwork": "Tento počítač není připojen k žádné síti. Připoj ho k routeru nebo Wi-Fi a sdílení se samo obnoví.",
@@ -376,7 +376,7 @@
  "home.slideOn": "Prezentace zapnutá · fotka každých 6 s",
  "home.slideOff": "Prezentace pozastavena",
  "home.stop": "Zastavit",
- "home.photosShort": "Fotky jako prezentace",
+ "home.photosShort": "Fotky a videa",
  "home.linkBusy": "Otevírání odkazu…",
  "home.linkError": "Tento odkaz nelze otevřít. Zkontroluj adresu a připojení.",
  "home.listLater": "Je to seznam kanálů: přidej ho v Tivicastu v telefonu a jeho kanály se tu objeví samy.",
@@ -683,5 +683,6 @@
  "menu.markUnseen": "Označit jako nezhlédnuté",
  "menu.playOn": "Přehrát na {0}",
  "menu.allSeen": "Označit vše jako zhlédnuté",
- "menu.allUnseen": "Označit vše jako nezhlédnuté"
+ "menu.allUnseen": "Označit vše jako nezhlédnuté",
+ "resumeEp": "Pokračovat S{0} E{1}"
 }

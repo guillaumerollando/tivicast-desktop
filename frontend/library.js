@@ -626,9 +626,11 @@ async function openWith(t, it, unsure) {
 const getVlc = () => send("POST", "/api/open/vlc");
 
 function playButton(t, it) {
-  const at = resumeOf(it), show = t.type === "show" && it && it.guess ? T.playEp(it.guess.season, it.guess.episode) : "";
+  const at = resumeOf(it), g = t.type === "show" && it && it.guess;
+  // Comme la fiche du téléphone : « Reprendre S1 E2 », « Reprendre à 12 min », « Lire S1 E3 », « Lire ».
+  const min = () => new Intl.NumberFormat(S.lang, { style: "unit", unit: "minute" }).format(Math.max(1, Math.floor(at / 60)));
   return el("button", { class: "main play", type: "button", disabled: t.off || !it, onclick: () => watchFile(t, it) }, icon(S.tv ? CAST : ICONS.play),
-    show && at ? `${T.continue} · ${show}` : at ? T.continue : show || T.play);
+    g && at ? T.resumeEp(g.season, g.episode) : at ? T.resumeAt(min()) : g ? T.playEp(g.season, g.episode) : T.play);
 }
 const restartButton = (t, it) => resumeOf(it) && !t.off ? button(T.restart, () => watchFile(t, it, true), "glass") : "";
 

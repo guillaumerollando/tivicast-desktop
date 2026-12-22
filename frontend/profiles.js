@@ -161,7 +161,7 @@ function profilesCard() {
   };
   return el("section", { class: "card profiles" },
     titled(T.profiles.title, button(T.profiles.add, () => profileDialog(null), list.length ? "quiet" : "main")),
-    el("p", { class: "small soft" }, list.length ? T.profiles.explain : `${T.profiles.none}. ${T.profiles.explain}`),
+    el("p", { class: "small soft" }, T.profiles.explain), // comme la feuille du téléphone (sans redire « Reprendre » deux fois)
     list.length ? el("div", {}, row(null), ...list.map(row)) : null);
 }
 

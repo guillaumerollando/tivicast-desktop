@@ -24,7 +24,7 @@ function ctxMenu(actions, x, y, from) {
     items.push(b);
     box.append(b);
   }
-  document.body.append(box);
+  (from && from.closest("dialog[open]") || document.body).append(box); // dans une fenêtre du dessus : sinon caché dessous
   // Au curseur, et toujours dans la fenêtre : il s'ouvre vers le haut ou vers la gauche s'il le faut.
   const w = box.offsetWidth, h = Math.min(box.offsetHeight, innerHeight - 16), rtl = document.documentElement.dir === "rtl";
   let left = rtl ? x - w : x;

@@ -41,7 +41,7 @@
  "journal": "開啟記錄檔",
  "quit": "結束 Tivicast",
  "quitText": "分享會停止，直到下次啟動。",
- "by": "開發者",
+ "by": "用心打造：",
  "site": "看看我們的其他應用程式",
  "version": "版本 {0}",
  "noticeNetwork": "這台電腦未連上任何網路。連上路由器或 Wi-Fi 後，分享會自動恢復。",
@@ -364,7 +364,7 @@
  "home.slideOn": "投影片播放中 · 每 6 秒一張",
  "home.slideOff": "投影片已暫停",
  "home.stop": "停止",
- "home.photosShort": "照片幻燈片",
+ "home.photosShort": "相片和影片",
  "home.linkBusy": "正在開啟連結…",
  "home.linkError": "無法開啟此連結。請檢查網址和網路連線。",
  "home.listLater": "這是頻道清單：在手機上的 Tivicast 中加入，頻道會自動出現在這裡。",
@@ -658,5 +658,6 @@
  "menu.markUnseen": "標記為未看",
  "menu.playOn": "在 {0} 上播放",
  "menu.allSeen": "全部標記為已看",
- "menu.allUnseen": "全部標記為未看"
+ "menu.allUnseen": "全部標記為未看",
+ "resumeEp": "繼續 S{0} E{1}"
 }

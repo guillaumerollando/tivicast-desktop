@@ -44,7 +44,7 @@
  "journal": "Otwórz dziennik",
  "quit": "Zamknij Tivicast",
  "quitText": "Udostępnianie zatrzyma się do następnego uruchomienia.",
- "by": "Autor:",
+ "by": "Stworzone z troską przez",
  "site": "Poznaj nasze inne aplikacje",
  "version": "Wersja {0}",
  "noticeNetwork": "Ten komputer nie jest połączony z żadną siecią. Połącz go z routerem lub Wi-Fi, a udostępnianie wznowi się samo.",
@@ -376,7 +376,7 @@
  "home.slideOn": "Pokaz slajdów · zdjęcie co 6 s",
  "home.slideOff": "Pokaz slajdów wstrzymany",
  "home.stop": "Zatrzymaj",
- "home.photosShort": "Zdjęcia jako pokaz slajdów",
+ "home.photosShort": "Zdjęcia i filmy",
  "home.linkBusy": "Otwieranie linku…",
  "home.linkError": "Nie udało się otworzyć tego linku. Sprawdź adres i połączenie.",
  "home.listLater": "To lista kanałów: dodaj ją w Tivicast na telefonie, a jej kanały pojawią się tu same.",
@@ -687,5 +687,6 @@
  "menu.markUnseen": "Oznacz jako nieobejrzane",
  "menu.playOn": "Odtwórz na {0}",
  "menu.allSeen": "Oznacz wszystko jako obejrzane",
- "menu.allUnseen": "Oznacz wszystko jako nieobejrzane"
+ "menu.allUnseen": "Oznacz wszystko jako nieobejrzane",
+ "resumeEp": "Wznów S{0} E{1}"
 }

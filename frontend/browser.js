@@ -383,7 +383,7 @@ function webPlace() {
   if (!W.embedded) return;
   const a = $("webarea");
   const here = view === "browser" && W.st.open && !W.st.problem && a && a.isConnected;
-  const over = here && (document.querySelector("dialog[open], .options") || document.body.classList.contains("playing-open"));
+  const over = here && (document.querySelector("dialog[open], .options, .profile-menu") || document.body.classList.contains("playing-open"));
   if (here && !over) {
     const r = a.getBoundingClientRect();
     webRect({ X: r.left, Y: r.top, W: r.width, H: r.height, Show: true });

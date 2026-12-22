@@ -41,7 +41,7 @@
  "journal": "ログを開く",
  "quit": "Tivicast を終了",
  "quitText": "次に起動するまで共有が止まります。",
- "by": "制作",
+ "by": "心を込めて制作：",
  "site": "ほかのアプリを見る",
  "version": "バージョン {0}",
  "noticeNetwork": "このパソコンはネットワークにつながっていません。ルーターか Wi-Fi につなぐと、共有は自動で再開します。",
@@ -364,7 +364,7 @@
  "home.slideOn": "スライドショー再生中 · 6秒ごとに切り替え",
  "home.slideOff": "スライドショー一時停止中",
  "home.stop": "停止",
- "home.photosShort": "写真をスライドショーで",
+ "home.photosShort": "写真と動画",
  "home.linkBusy": "リンクを開いています…",
  "home.linkError": "このリンクを開けません。アドレスと接続を確認してください。",
  "home.listLater": "これはチャンネルリストです。スマホの Tivicast に追加すると、ここにもチャンネルが自動で表示されます。",
@@ -658,5 +658,6 @@
  "menu.markUnseen": "未視聴にする",
  "menu.playOn": "{0} で再生",
  "menu.allSeen": "すべて視聴済みにする",
- "menu.allUnseen": "すべて未視聴にする"
+ "menu.allUnseen": "すべて未視聴にする",
+ "resumeEp": "S{0} E{1}を再開"
 }

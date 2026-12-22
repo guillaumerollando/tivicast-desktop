@@ -42,7 +42,7 @@
  "journal": "Günlüğü aç",
  "quit": "Tivicast’ten çık",
  "quitText": "Paylaşım bir sonraki açılışa kadar durur.",
- "by": "Yapımcı:",
+ "by": "Özenle geliştiren",
  "site": "Diğer uygulamalarımızı keşfet",
  "version": "Sürüm {0}",
  "noticeNetwork": "Bu bilgisayar hiçbir ağa bağlı değil. Modeme veya Wi-Fi’ye bağla, paylaşım kendiliğinden sürer.",
@@ -368,7 +368,7 @@
  "home.slideOn": "Slayt gösterisi açık · 6 sn'de bir fotoğraf",
  "home.slideOff": "Slayt gösterisi duraklatıldı",
  "home.stop": "Durdur",
- "home.photosShort": "Slayt gösterisi olarak fotoğraflar",
+ "home.photosShort": "Fotoğraflar ve videolar",
  "home.linkBusy": "Bağlantı açılıyor…",
  "home.linkError": "Bu bağlantı açılamadı. Adresi ve bağlantını kontrol et.",
  "home.listLater": "Bu bir kanal listesi: telefonundaki Tivicast’e ekle, kanalları buraya kendiliğinden gelir.",
@@ -665,5 +665,6 @@
  "menu.markUnseen": "İzlenmedi olarak işaretle",
  "menu.playOn": "{0} üzerinde oynat",
  "menu.allSeen": "Tümünü izlendi olarak işaretle",
- "menu.allUnseen": "Tümünü izlenmedi olarak işaretle"
+ "menu.allUnseen": "Tümünü izlenmedi olarak işaretle",
+ "resumeEp": "Devam et S{0} B{1}"
 }
