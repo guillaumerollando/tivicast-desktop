@@ -243,3 +243,31 @@ func TestAjoutParAdresseEnVeille(t *testing.T) {
 		t.Fatal("télé ajoutée par adresse non revenue")
 	}
 }
+
+// Annonces : un lecteur qui s'annonce revient tout de suite, un départ l'éteint tout de suite ; les annonces d'autres
+// services (la Philips en veille annonce « PhotoFrame ») ne comptent pas.
+func TestAnnonces(t *testing.T) {
+	m := &Manager{OnChange: func() {}}
+	m.Known(Device{ID: "salon", Name: "Salon", Location: "http://127.0.0.50:9/dmr.xml"})
+	m.devices["salon"].dlna = &dlna{location: "http://127.0.0.50:9/dmr.xml"}
+	m.checked = true
+	msg := func(nt, nts string) []byte {
+		return []byte("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nNT: " + nt + "\r\nNTS: ssdp:" + nts + "\r\nUSN: uuid:1::" + nt + "\r\n\r\n")
+	}
+	m.notify("127.0.0.50", msg("urn:schemas-tpv-org:service:PhotoFrame:1", "alive"))
+	if m.Awake("salon") {
+		t.Fatal("annonce d'un autre service prise pour la télé allumée")
+	}
+	m.notify("127.0.0.60", msg("urn:schemas-upnp-org:device:MediaRenderer:1", "alive"))
+	if m.Awake("salon") {
+		t.Fatal("annonce d'une autre adresse prise pour la télé")
+	}
+	m.notify("127.0.0.50", msg("urn:schemas-upnp-org:device:MediaRenderer:1", "alive"))
+	if !m.Awake("salon") {
+		t.Fatal("télé qui s'annonce non revenue")
+	}
+	m.notify("127.0.0.50", msg("urn:schemas-upnp-org:service:AVTransport:1", "byebye"))
+	if m.Awake("salon") {
+		t.Fatal("télé partie encore proposée")
+	}
+}

@@ -144,6 +144,9 @@ func (m *Manager) looked() {
 }
 
 func (m *Manager) watch() {
+	stop := make(chan struct{}) // les annonces des télés sont écoutées pendant ce temps (notify.go)
+	m.listen(stop)
+	defer close(stop)
 	for {
 		m.mu.Lock()
 		if time.Since(m.lookedAt) > 75*time.Second {

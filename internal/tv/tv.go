@@ -141,6 +141,7 @@ type Manager struct {
 	castHosts map[string]bool // télés reconnues à leur service Google Cast (fermé en veille)
 	lookedAt  time.Time
 	watching  bool
+	heard     time.Time // dernière revue lancée par une annonce (notify.go)
 	now       *Now
 	playing   player
 	cancel    context.CancelFunc
