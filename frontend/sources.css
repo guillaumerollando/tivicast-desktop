@@ -14,6 +14,8 @@
 button.src-ib:not(.quiet):not(.main) { background: var(--high); }
 .src-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); gap: 20px; align-items: start; }
 .src-columns.src-one { grid-template-columns: minmax(0, 720px); }
+/* Une seule colonne (pas encore de liste) : le titre et elle, centrés ensemble sur un grand écran. */
+.src-page > .src-body:has(> .src-one) { max-width: 720px; }
 @media (max-width: 1080px) { .src-columns { grid-template-columns: minmax(0, 1fr); } }
 .src-rows .row:first-child { border-top: 0; }
 .src-row { padding: 12px 0; }
