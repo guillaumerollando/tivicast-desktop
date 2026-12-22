@@ -610,7 +610,9 @@ func (s *Store) ForCast(key, logo, name string) (Channel, bool) {
 		return c, true
 	}
 	name = strings.TrimSpace(name)
-	same := func(c Channel) bool { return name != "" && (strings.EqualFold(c.Name, name) || strings.EqualFold(c.Label, name)) }
+	same := func(c Channel) bool {
+		return name != "" && (strings.EqualFold(c.Name, name) || strings.EqualFold(c.Label, name))
+	}
 	var byLogo, byName *Channel
 	all := s.All()
 	for i := range all {

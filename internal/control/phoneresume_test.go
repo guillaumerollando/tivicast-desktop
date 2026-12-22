@@ -14,7 +14,9 @@ import (
 // entrent dans « Reprendre » ici, et le lien se lit. Une adresse du téléphone lui-même (127.0.0.1) non.
 func TestReprendreDuTelephone(t *testing.T) {
 	s, c, _ := start(t)
-	s.Stream = func(_, _ string, _ map[string]string, _ system.Relay, _ system.Play) (string, error) { return "VLC", nil }
+	s.Stream = func(_, _ string, _ map[string]string, _ system.Relay, _ system.Play) (string, error) {
+		return "VLC", nil
+	}
 	phone := pairPhone(t, s)
 	now := time.Now().UnixMilli()
 	sent := []history.Entry{

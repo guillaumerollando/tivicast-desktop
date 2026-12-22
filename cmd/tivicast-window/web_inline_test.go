@@ -56,7 +56,7 @@ func TestListeFabriqueeDansLaPage(t *testing.T) {
 
 func TestTailleDesMessages(t *testing.T) {
 	big := make([]byte, 200<<10)
-	if messageSize(`{"do":"found"` + string(big)) || !messageSize(`{"do":"inline"`+string(big)) || messageSize(`{"do":"inline"`+string(make([]byte, 7<<20))) {
+	if messageSize(`{"do":"found"`+string(big)) || !messageSize(`{"do":"inline"`+string(big)) || messageSize(`{"do":"inline"`+string(make([]byte, 7<<20))) {
 		t.Error("tailles")
 	}
 	m := countBlocked(nil, "https://www.pub.test/x")

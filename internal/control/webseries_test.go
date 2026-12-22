@@ -76,7 +76,9 @@ func TestSerieTitres(t *testing.T) {
 // épisodes 1 et 2 que la page montre sont vus ; « Retirer » le sort de « Reprendre ».
 func TestSerieReprendre(t *testing.T) {
 	s, c, _ := start(t)
-	s.Stream = func(_, _ string, _ map[string]string, _ system.Relay, _ system.Play) (string, error) { return "VLC", nil }
+	s.Stream = func(_, _ string, _ map[string]string, _ system.Relay, _ system.Play) (string, error) {
+		return "VLC", nil
+	}
 	links := ""
 	for i := 1; i <= 4; i++ {
 		n := strconv.Itoa(i)

@@ -81,7 +81,7 @@ func TestProfilsFenetre(t *testing.T) {
 	if code, _ := send(t, c, "POST", "/api/devices/tel/offer", `{"create":false}`); code >= 300 || get(t, c, "").Profiles.Phones["tel"].Offer {
 		t.Fatal("refus", code)
 	}
-		// Les âges : sans affiches demandées à TMDB, rien n'est demandé, la réponse est vide.
+	// Les âges : sans affiches demandées à TMDB, rien n'est demandé, la réponse est vide.
 	if code, body := send(t, c, "GET", "/api/profiles/ages", ""); code != http.StatusOK || !strings.Contains(body, `"ages":{}`) {
 		t.Fatal(code, body)
 	}
