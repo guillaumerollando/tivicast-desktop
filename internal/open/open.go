@@ -6,8 +6,9 @@
 //   - PeerTube : les vidéos de la chaîne du Blender Studio (son instance officielle) ;
 //   - Internet Archive : ses collections tenues, domaine public ou Creative Commons.
 //
-// TMDB fait foi : un titre qu'il dit gratuit chez un service y est montré, sans autre vérification. Chaque catalogue est
-// gardé 24 h sur le disque ; un catalogue injoignable garde l'ancien.
+// TMDB fait foi : un titre qu'il dit gratuit chez un service y est montré, sans autre vérification. Chaque catalogue se
+// lit page par page, jusqu'à la fin de la source (pages.go) ; il est gardé 24 h sur le disque, puis relu depuis sa
+// première page ; un catalogue injoignable garde l'ancien.
 package open
 
 import (
@@ -130,12 +131,6 @@ type Title struct {
 	Host     string   `json:"host,omitempty"` // PeerTube : son instance
 }
 
-// list est un catalogue gardé.
-type list struct {
-	At    int64   `json:"at"`
-	Items []Title `json:"items"`
-}
-
 // Store lit les catalogues des sources ouvertes et les garde.
 type Store struct {
 	OnChange func()
@@ -148,7 +143,9 @@ type Store struct {
 	ctx    context.Context
 	stop   context.CancelFunc
 	mu     sync.Mutex
-	lists  map[string]list
+	feeds  map[string]feed  // catalogues lus page par page (pages.go)
+	found  map[string]Title // titres trouvés par une recherche tapée (Search), gardés pour les lancer et les ouvrir
+	order  []string         // ordre d'arrivée de found : les plus anciens partent d'abord
 	busy   map[string]bool
 	failed map[string]time.Time
 	media  map[string]online.Source // vidéos de PeerTube et d'Internet Archive déjà cherchées, par identifiant
@@ -167,15 +164,19 @@ const (
 func New(dir string, log *slog.Logger) *Store {
 	ctx, stop := context.WithCancel(context.Background())
 	s := &Store{OnChange: func() {}, dir: dir, log: log, client: &http.Client{Timeout: 20 * time.Second}, ctx: ctx, stop: stop,
-		lists: map[string]list{}, busy: map[string]bool{}, failed: map[string]time.Time{}, media: map[string]online.Source{}, logos: map[string]string{}, rev: 1}
+		feeds: map[string]feed{}, found: map[string]Title{}, busy: map[string]bool{}, failed: map[string]time.Time{}, media: map[string]online.Source{}, logos: map[string]string{}, rev: 1}
 	var saved struct {
-		Lists map[string]list          `json:"lists"`
+		Feeds map[string]feed          `json:"feeds"` // l'ancien « lists » (catalogues d'une page) est relu une fois, page par page
+		Found []Title                  `json:"found"`
 		Media map[string]online.Source `json:"media"`
 		Logos map[string]string        `json:"logos"`
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, fileName)); err == nil && json.Unmarshal(b, &saved) == nil {
-		if saved.Lists != nil {
-			s.lists = saved.Lists
+		if saved.Feeds != nil {
+			s.feeds = saved.Feeds
+		}
+		for _, t := range saved.Found {
+			s.keep(t)
 		}
 		if saved.Media != nil {
 			s.media = saved.Media
@@ -193,10 +194,11 @@ func (s *Store) Close() { s.stop() }
 // save écrit les catalogues. À appeler avec le verrou.
 func (s *Store) save() {
 	b, err := json.Marshal(struct {
-		Lists map[string]list          `json:"lists"`
+		Feeds map[string]feed          `json:"feeds"`
+		Found []Title                  `json:"found"`
 		Media map[string]online.Source `json:"media"`
 		Logos map[string]string        `json:"logos"`
-	}{s.lists, s.media, s.logos})
+	}{s.feeds, s.foundList(), s.media, s.logos})
 	if err != nil {
 		return
 	}
@@ -210,75 +212,6 @@ func (s *Store) Rev() int64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.rev
-}
-
-// want : les catalogues d'une source, par clé.
-type want struct {
-	key  string
-	load func(ctx context.Context) ([]Title, error)
-}
-
-func (s *Store) wanted(code, country, lang string) []want {
-	if svc, ok := service(code); ok {
-		region := Region(code, country)
-		if region == "" || s.TMDB == nil {
-			return nil
-		}
-		return []want{{"tmdb-" + code + "-" + region + "-" + lang, func(ctx context.Context) ([]Title, error) { return s.tmdbList(ctx, svc, region, lang) }}}
-	}
-	switch code {
-	case PeerTube:
-		// La chaîne des films du Blender Studio, pas tout le serveur (tutoriels, conférences).
-		return []want{{"pt-blender-films", func(ctx context.Context) ([]Title, error) {
-			return s.peertubeChannel(ctx, "video.blender.org", "/api/v1/video-channels/blender_open_movies/videos?sort=-publishedAt&count=40")
-		}}}
-	case Archive:
-		var out []want
-		for _, c := range archiveCollections {
-			out = append(out, want{"ia-" + c, func(ctx context.Context) ([]Title, error) { return s.archiveCollection(ctx, c) }})
-		}
-		return out
-	}
-	return nil
-}
-
-// Titles rend les titres des sources on, et demande en arrière-plan ceux qui manquent ou ont plus de 24 h.
-// Un titre présent chez deux services n'est montré qu'une fois, avec les deux endroits. loading : des catalogues arrivent.
-func (s *Store) Titles(on []string, country, lang string) (out []Title, loading bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	now := time.Now()
-	at := map[string]int{}
-	for _, code := range Sources {
-		if !slices.Contains(on, code) {
-			continue
-		}
-		for _, w := range s.wanted(code, country, lang) {
-			l, ok := s.lists[w.key]
-			if (!ok || now.Sub(time.UnixMilli(l.At)) > fresh) && !s.busy[w.key] && now.Sub(s.failed[w.key]) > retry {
-				s.busy[w.key] = true
-				go s.fetch(w)
-			}
-			loading = loading || s.busy[w.key] && !ok
-			for _, t := range l.Items {
-				if i, dup := at[t.ID]; dup {
-					for _, c := range t.On {
-						if !slices.Contains(out[i].On, c) {
-							out[i].On = append(out[i].On, c)
-						}
-					}
-					continue
-				}
-				t.On = append([]string{}, t.On...)
-				at[t.ID] = len(out)
-				out = append(out, t)
-			}
-		}
-	}
-	if out == nil {
-		out = []Title{}
-	}
-	return out, loading
 }
 
 // Logo rend le logo TMDB d'un service (« /abc.jpg », image https://image.tmdb.org/t/p/w92/abc.jpg), comme le repère
@@ -333,37 +266,6 @@ func (s *Store) fetchLogos(region, key string) {
 	go s.OnChange()
 }
 
-func (s *Store) fetch(w want) {
-	ctx, cancel := context.WithTimeout(s.ctx, 3*time.Minute)
-	defer cancel()
-	items, err := w.load(ctx)
-	s.mu.Lock()
-	delete(s.busy, w.key)
-	if err != nil || len(items) == 0 {
-		s.failed[w.key] = time.Now()
-		s.mu.Unlock()
-		if s.ctx.Err() == nil {
-			s.log.Info("source ouverte injoignable", "catalogue", w.key, "err", err)
-		}
-		return
-	}
-	s.lists[w.key] = list{At: time.Now().UnixMilli(), Items: items}
-	// Les catalogues d'une autre langue ou d'un autre pays ne servent plus : seuls les 40 plus récents restent.
-	if len(s.lists) > 40 {
-		var oldest string
-		for k, l := range s.lists {
-			if oldest == "" || l.At < s.lists[oldest].At {
-				oldest = k
-			}
-		}
-		delete(s.lists, oldest)
-	}
-	s.rev++
-	s.save()
-	s.mu.Unlock()
-	s.OnChange()
-}
-
 // Find rend un titre déjà lu, d'après son identifiant.
 func (s *Store) Find(id string) (Title, bool) {
 	s.mu.Lock()
@@ -374,22 +276,27 @@ func (s *Store) Find(id string) (Title, bool) {
 func (s *Store) find(id string) (Title, bool) {
 	var found Title
 	ok := false
-	for _, l := range s.lists {
-		for _, t := range l.Items {
-			if t.ID != id {
-				continue
-			}
-			if !ok {
-				found, ok = t, true
-				found.On = append([]string{}, t.On...)
-				continue
-			}
-			for _, c := range t.On {
-				if !slices.Contains(found.On, c) {
-					found.On = append(found.On, c)
-				}
+	add := func(t Title) {
+		if !ok {
+			found, ok = t, true
+			found.On = append([]string{}, t.On...)
+			return
+		}
+		for _, c := range t.On {
+			if !slices.Contains(found.On, c) {
+				found.On = append(found.On, c)
 			}
 		}
+	}
+	for _, f := range s.feeds {
+		for _, t := range f.Items {
+			if t.ID == id {
+				add(t)
+			}
+		}
+	}
+	if t, in := s.found[id]; in {
+		add(t)
 	}
 	return found, ok
 }
@@ -435,47 +342,6 @@ type tmdbTitle struct {
 
 // Genre traduit un numéro de genre de TMDB (titles.Genre) ; nil : aucun.
 var Genre func(int) string = func(int) string { return "" }
-
-// tmdbList : les films et les séries gratuits d'un service dans ce pays, les plus connus d'abord (~140 titres).
-func (s *Store) tmdbList(ctx context.Context, svc Service, region, lang string) ([]Title, error) {
-	var out []Title
-	var first error
-	for _, k := range []struct {
-		kind  string
-		pages int
-	}{{"movie", 5}, {"tv", 3}} {
-		for page := 1; page <= k.pages; page++ {
-			q := url.Values{"language": {lang}, "watch_region": {region}, "with_watch_providers": {strconv.Itoa(svc.ID)},
-				"with_watch_monetization_types": {"free|ads"}, "sort_by": {"popularity.desc"}, "include_adult": {"false"}, "page": {strconv.Itoa(page)}}
-			var r struct {
-				Results []tmdbTitle `json:"results"`
-				Pages   int         `json:"total_pages"`
-			}
-			if err := s.TMDB(ctx, "discover/"+k.kind, q, &r); err != nil {
-				first = cmp.Or(first, err)
-				break
-			}
-			for _, t := range r.Results {
-				if x, ok := fromTMDB(t, k.kind == "tv", svc.Code); ok {
-					x.Rank = len(out)
-					out = append(out, x)
-				}
-			}
-			if page >= r.Pages {
-				break
-			}
-		}
-	}
-	if svc.Ads {
-		// Plex loue aussi des films : « ce service + gratuit » ne lie pas les deux. Seul le détail du titre dit chez qui
-		// il est gratuit (les chaînes publiques, elles, ne font rien payer).
-		out = s.onlyFree(ctx, out, svc, region)
-	}
-	if len(out) == 0 {
-		return nil, first
-	}
-	return out, nil
-}
 
 func fromTMDB(t tmdbTitle, series bool, code string) (Title, bool) {
 	name := strings.TrimSpace(t.Title + t.Name)
@@ -649,105 +515,6 @@ func (s *Store) pageTitle(ctx context.Context, address string) (string, int) {
 	_, after, _ = strings.Cut(after, ">")
 	title, _, _ := strings.Cut(after, "</title>")
 	return title, http.StatusOK
-}
-
-// ---------------------------------------------------------------- PeerTube
-
-// peertubeChannel : les vidéos récentes d'une chaîne choisie et sûre (son instance officielle). Les films du Blender
-// Studio vont dans « Animation ».
-// notFilm : ce qui accompagne les films sur la chaîne (making of, bande-annonce, démonstration).
-var notFilm = regexp.MustCompile(`(?i)making of|teaser|trailer|showcase|bande.annonce`)
-
-// L'année de publication sur le serveur n'est pas celle du film : elle n'est pas montrée.
-func (s *Store) peertubeChannel(ctx context.Context, host, path string) ([]Title, error) {
-	var r struct {
-		Data []struct {
-			UUID      string `json:"uuid"`
-			Name      string `json:"name"`
-			Thumbnail string `json:"thumbnailPath"`
-			Preview   string `json:"previewPath"`
-			Duration  int    `json:"duration"`
-			Live      bool   `json:"isLive"`
-		} `json:"data"`
-	}
-	if err := s.get(ctx, "https://"+host+path, &r); err != nil {
-		return nil, err
-	}
-	var out []Title
-	for _, v := range r.Data {
-		name := strings.TrimSpace(v.Name)
-		if v.UUID == "" || name == "" || v.Live || v.Duration < 120 || notFilm.MatchString(name) || unsafeWords.MatchString(name) {
-			continue
-		}
-		t := Title{ID: "pt:" + v.UUID, Type: "movie", Title: name, Genres: []string{"animation"}, On: []string{PeerTube}, Wide: true, Host: host, Rank: len(out), Minutes: v.Duration / 60}
-		if img := cmp.Or(v.Preview, v.Thumbnail); strings.HasPrefix(img, "/") {
-			t.Image, t.HasImage = "https://"+host+img, true
-		}
-		out = append(out, t)
-	}
-	return out, nil
-}
-
-// ---------------------------------------------------------------- Internet Archive
-
-// Les collections tenues par Internet Archive, comme l'accueil du téléphone. Les dessins animés vont dans « Animation » ;
-// le reste n'a pas de genre connu (« Domaine public » sur l'accueil).
-var archiveCollections = []string{"feature_films", "classic_cartoons", "silent_films", "prelinger"}
-
-func (s *Store) archiveCollection(ctx context.Context, collection string) ([]Title, error) {
-	q := "collection:" + collection + " AND mediatype:movies AND (licenseurl:*publicdomain* OR licenseurl:*creativecommons*)"
-	if collection != "feature_films" { // domaine public par nature : beaucoup n'ont pas le champ « licence » rempli
-		q = "collection:" + collection + " AND mediatype:movies"
-	}
-	address := "https://archive.org/advancedsearch.php?" + url.Values{"q": {q}, "fl[]": {"identifier", "title", "year"}, "sort[]": {"downloads desc"},
-		"rows": {"30"}, "output": {"json"}}.Encode()
-	var r struct {
-		Response struct {
-			Docs []struct {
-				ID    string          `json:"identifier"`
-				Title json.RawMessage `json:"title"`
-				Year  json.RawMessage `json:"year"`
-			} `json:"docs"`
-		} `json:"response"`
-	}
-	if err := s.get(ctx, address, &r); err != nil {
-		return nil, err
-	}
-	var out []Title
-	for _, d := range r.Response.Docs {
-		title := strings.TrimSpace(firstText(d.Title))
-		if d.ID == "" || title == "" || unsafeWords.MatchString(title) || !safeID.MatchString(d.ID) {
-			continue
-		}
-		t := Title{ID: "ia:" + d.ID, Type: "movie", Title: title, On: []string{Archive}, Rank: len(out), Image: "https://archive.org/services/img/" + d.ID, HasImage: true}
-		if y := firstText(d.Year); len(y) >= 4 {
-			t.Year, _ = strconv.Atoi(y[:4])
-		}
-		if collection == "classic_cartoons" {
-			t.Genres = []string{"animation"}
-		}
-		out = append(out, t)
-	}
-	return out, nil
-}
-
-var safeID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,120}$`)
-
-// firstText : un champ d'Internet Archive, tantôt texte, tantôt nombre, tantôt liste.
-func firstText(raw json.RawMessage) string {
-	var s string
-	if json.Unmarshal(raw, &s) == nil {
-		return s
-	}
-	var l []string
-	if json.Unmarshal(raw, &l) == nil && len(l) > 0 {
-		return l[0]
-	}
-	var n json.Number
-	if json.Unmarshal(raw, &n) == nil {
-		return n.String()
-	}
-	return ""
 }
 
 // ---------------------------------------------------------------- lecture

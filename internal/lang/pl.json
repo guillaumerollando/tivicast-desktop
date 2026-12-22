@@ -214,7 +214,6 @@
  "sentTo": "„{0}” jest odtwarzany na {1}",
  "foldersHint": "Wybierz folder z filmami: oglądaj je tutaj, na telefonie i na telewizorze.",
  "phoneHint": "Twoje kanały, subskrypcje i miejsce, w którym przerwano oglądanie, pojawią się tu same.",
- "allSources": "Wszystkie źródła",
  "mine": "Moje pliki",
  "subscription": "Subskrypcja",
  "volume": "Głośność",
@@ -838,5 +837,29 @@
  "welcome.keepOn": "Twoje filmy zostają na tym komputerze: telefon widzi je, dopóki komputer jest włączony. Dlatego Tivicast uruchamia się z komputerem (możesz to zmienić w Ustawieniach).",
  "welcome.keepOnOff": "Twoje filmy zostają na tym komputerze: telefon widzi je, dopóki komputer jest włączony, a Tivicast otwarty.",
  "welcome.pairedNoFolder": "Twoje kanały, ulubione i miejsce, w którym skończyłeś, trafią tu same. Możesz zamknąć to okno, Tivicast działa dalej.",
- "welcome.askFolder": "Chcesz oglądać filmy z tego komputera także na telefonie?"
+ "welcome.askFolder": "Chcesz oglądać filmy z tego komputera także na telefonie?",
+ "svc.searchIn": "Szukaj w",
+ "svc.everywhere": "Wszędzie",
+ "svc.nSources": {
+  "one": "1 źródło",
+  "few": "{0} źródła",
+  "many": "{0} źródeł",
+  "other": "{0} źródła"
+ },
+ "svc.loaded": "Wczytano dotąd: {0}",
+ "svc.count": {
+  "zero": "Brak tytułów",
+  "one": "1 tytuł",
+  "few": "{0} tytuły",
+  "many": "{0} tytułów",
+  "other": "{0} tytułu"
+ },
+ "svc.loadingMore": "Wczytywanie kolejnych…",
+ "svc.moreBelow": "Jest ich więcej: wczytują się podczas przewijania w dół.",
+ "svc.loadMore": "Wczytaj więcej",
+ "svc.moreFailed": "Nie udało się wczytać kolejnych.",
+ "svc.end": "Koniec listy.",
+ "svc.searchingAt": "Szukam też w {0}…",
+ "svc.searchedAt": "Szukano też bezpośrednio w {0}.",
+ "svc.searchFailed": "{0}: brak odpowiedzi, przeszukiwane są tylko już wczytane tytuły."
 }

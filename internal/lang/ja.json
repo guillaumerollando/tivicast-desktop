@@ -205,7 +205,6 @@
  "sentTo": "「{0}」を {1} で再生中",
  "foldersHint": "映画のフォルダーを選ぶと、ここでもスマホでもテレビでも見られます。",
  "phoneHint": "チャンネル、契約サービス、続きの位置がここに自動で表示されます。",
- "allSources": "すべてのソース",
  "mine": "自分のファイル",
  "subscription": "契約サービス",
  "volume": "音量",
@@ -809,5 +808,23 @@
  "welcome.keepOn": "動画はこの PC に置いたままです。PC の電源が入っている間、スマホから見られます。そのため Tivicast は PC と一緒に起動します（設定で変更できます）。",
  "welcome.keepOnOff": "動画はこの PC に置いたままです。PC の電源が入っていて Tivicast が開いている間、スマホから見られます。",
  "welcome.pairedNoFolder": "チャンネル、お気に入り、見ていた続きは自動でここに届きます。このウィンドウは閉じても大丈夫、Tivicast は動き続けます。",
- "welcome.askFolder": "この PC の映画をスマホでも見ますか？"
+ "welcome.askFolder": "この PC の映画をスマホでも見ますか？",
+ "svc.searchIn": "検索対象",
+ "svc.everywhere": "すべて",
+ "svc.nSources": {
+  "other": "{0} 件のソース"
+ },
+ "svc.loaded": "読み込み済み：{0}",
+ "svc.count": {
+  "zero": "作品なし",
+  "other": "{0} 作品"
+ },
+ "svc.loadingMore": "続きを読み込み中…",
+ "svc.moreBelow": "まだあります：下にスクロールすると読み込まれます。",
+ "svc.loadMore": "続きを読み込む",
+ "svc.moreFailed": "続きを読み込めませんでした。",
+ "svc.end": "リストの最後です。",
+ "svc.searchingAt": "{0} でも検索中…",
+ "svc.searchedAt": "{0} でも直接検索しました。",
+ "svc.searchFailed": "{0}：応答なし。読み込み済みの作品だけを検索しています。"
 }

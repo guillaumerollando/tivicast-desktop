@@ -208,7 +208,6 @@
  "sentTo": "«{0}» se está viendo en {1}",
  "foldersHint": "Elige la carpeta de tus películas: míralas aquí, en el móvil y en la tele.",
  "phoneHint": "Tus canales, tus suscripciones y el punto donde lo dejaste llegan aquí solos.",
- "allSources": "Todas las fuentes",
  "mine": "Mis archivos",
  "subscription": "Suscripción",
  "volume": "Volumen",
@@ -819,5 +818,25 @@
  "welcome.keepOn": "Tus vídeos se quedan en este PC: tu móvil los ve mientras este PC esté encendido. Por eso Tivicast se inicia con el ordenador (puedes cambiarlo en Ajustes).",
  "welcome.keepOnOff": "Tus vídeos se quedan en este PC: tu móvil los ve mientras este PC esté encendido y Tivicast abierto.",
  "welcome.pairedNoFolder": "Tus canales, tus favoritos y dónde lo dejaste llegan aquí solos. Puedes cerrar esta ventana, Tivicast sigue funcionando.",
- "welcome.askFolder": "¿Quieres ver también las películas de este PC en tu móvil?"
+ "welcome.askFolder": "¿Quieres ver también las películas de este PC en tu móvil?",
+ "svc.searchIn": "Buscar en",
+ "svc.everywhere": "En todas partes",
+ "svc.nSources": {
+  "one": "1 fuente",
+  "other": "{0} fuentes"
+ },
+ "svc.loaded": "Cargados hasta ahora: {0}",
+ "svc.count": {
+  "zero": "Ningún título",
+  "one": "1 título",
+  "other": "{0} títulos"
+ },
+ "svc.loadingMore": "Cargando más…",
+ "svc.moreBelow": "Hay más: se cargan al bajar.",
+ "svc.loadMore": "Cargar más",
+ "svc.moreFailed": "No se pudo cargar más.",
+ "svc.end": "Fin de la lista.",
+ "svc.searchingAt": "Buscando también en {0}…",
+ "svc.searchedAt": "También se buscó directamente en {0}.",
+ "svc.searchFailed": "{0}: sin respuesta, solo se buscan los títulos ya cargados."
 }

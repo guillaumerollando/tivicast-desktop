@@ -211,7 +211,6 @@
  "sentTo": "„{0}” rulează pe {1}",
  "foldersHint": "Alege dosarul cu filmele tale: vezi-le aici, pe telefon și la televizor.",
  "phoneHint": "Canalele, abonamentele și locul în care te-ai oprit apar aici singure.",
- "allSources": "Toate sursele",
  "mine": "Fișierele mele",
  "subscription": "Abonament",
  "volume": "Volum",
@@ -823,5 +822,27 @@
  "welcome.keepOn": "Videoclipurile rămân pe acest PC: telefonul le vede cât timp PC-ul e pornit. De aceea Tivicast pornește odată cu computerul (poți schimba asta în Setări).",
  "welcome.keepOnOff": "Videoclipurile rămân pe acest PC: telefonul le vede cât timp PC-ul e pornit și Tivicast deschis.",
  "welcome.pairedNoFolder": "Canalele, favoritele și locul unde ai rămas ajung aici singure. Poți închide fereastra, Tivicast continuă.",
- "welcome.askFolder": "Vrei să vezi filmele de pe acest PC și pe telefon?"
+ "welcome.askFolder": "Vrei să vezi filmele de pe acest PC și pe telefon?",
+ "svc.searchIn": "Caută în",
+ "svc.everywhere": "Peste tot",
+ "svc.nSources": {
+  "one": "1 sursă",
+  "few": "{0} surse",
+  "other": "{0} de surse"
+ },
+ "svc.loaded": "Încărcate până acum: {0}",
+ "svc.count": {
+  "zero": "Niciun titlu",
+  "one": "1 titlu",
+  "few": "{0} titluri",
+  "other": "{0} de titluri"
+ },
+ "svc.loadingMore": "Se încarcă altele…",
+ "svc.moreBelow": "Mai sunt: se încarcă pe măsură ce derulezi în jos.",
+ "svc.loadMore": "Încarcă altele",
+ "svc.moreFailed": "Nu s-au putut încărca altele.",
+ "svc.end": "Sfârșitul listei.",
+ "svc.searchingAt": "Caută și pe {0}…",
+ "svc.searchedAt": "Căutat și direct pe {0}.",
+ "svc.searchFailed": "{0}: niciun răspuns, se caută doar titlurile deja încărcate."
 }

@@ -327,6 +327,21 @@ dialog.fix[open] { display: grid; gap: 16px; }
 .options [aria-selected=true] { color: var(--amber-pale); font-weight: 600; }
 .options .tick { width: 18px; height: 18px; color: var(--amber); visibility: hidden; }
 .options [aria-selected=true] .tick { visibility: visible; }
+.options-head { margin: 4px 12px 6px; }
+/* « Chercher dans » : plusieurs cases à cocher, comme le téléphone. */
+.options.multi button { justify-content: flex-start; gap: 12px; }
+.options .check { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--soft); border-radius: 4px; }
+.options .check .icon { width: 14px; height: 14px; visibility: hidden; }
+.options [aria-checked=true] .check { background: var(--amber); border-color: var(--amber); color: var(--on-amber); }
+.options [aria-checked=true] .check .icon { visibility: visible; }
+.picker.chip.on { background: var(--amber-deep); color: var(--amber-pale); }
+.picker.chip .icon:first-child { transform: none; }
+/* Sous la grille de Rechercher : la suite qui arrive, ou la fin de la liste. */
+.lib-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 40px; margin: 22px 0 8px; }
+.lib-foot:empty { display: none; }
+.lib-spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--amber); animation: lib-turn .8s linear infinite; }
+@keyframes lib-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lib-spin { animation: none; } }
 /* Le clic droit (menu.js). */
 .ctx-menu { min-width: 220px; z-index: 45; }
 .ctx-menu button { justify-content: flex-start; }

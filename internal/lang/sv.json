@@ -208,7 +208,6 @@
  "sentTo": "”{0}” spelas på {1}",
  "foldersHint": "Välj mappen med dina filmer: se dem här, i mobilen och på tv:n.",
  "phoneHint": "Dina kanaler, dina abonnemang och där du slutade dyker upp här av sig själva.",
- "allSources": "Alla källor",
  "mine": "Mina filer",
  "subscription": "Abonnemang",
  "volume": "Volym",
@@ -816,5 +815,25 @@
  "welcome.keepOn": "Dina videor stannar på den här datorn: mobilen ser dem så länge datorn är på. Därför startar Tivicast med datorn (kan ändras i Inställningar).",
  "welcome.keepOnOff": "Dina videor stannar på den här datorn: mobilen ser dem så länge datorn är på och Tivicast är öppet.",
  "welcome.pairedNoFolder": "Dina kanaler, favoriter och var du slutade kommer hit av sig själva. Du kan stänga fönstret, Tivicast fortsätter.",
- "welcome.askFolder": "Vill du se den här datorns filmer i mobilen också?"
+ "welcome.askFolder": "Vill du se den här datorns filmer i mobilen också?",
+ "svc.searchIn": "Sök i",
+ "svc.everywhere": "Överallt",
+ "svc.nSources": {
+  "one": "1 källa",
+  "other": "{0} källor"
+ },
+ "svc.loaded": "Inlästa hittills: {0}",
+ "svc.count": {
+  "zero": "Inga titlar",
+  "one": "1 titel",
+  "other": "{0} titlar"
+ },
+ "svc.loadingMore": "Läser in fler…",
+ "svc.moreBelow": "Det finns fler: de läses in när du scrollar nedåt.",
+ "svc.loadMore": "Läs in fler",
+ "svc.moreFailed": "Kunde inte läsa in fler.",
+ "svc.end": "Slut på listan.",
+ "svc.searchingAt": "Söker även hos {0}…",
+ "svc.searchedAt": "Sökte även direkt hos {0}.",
+ "svc.searchFailed": "{0}: inget svar, där söks bara redan inlästa titlar."
 }

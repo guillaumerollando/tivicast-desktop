@@ -208,7 +208,6 @@
  "sentTo": "“{0}” is playing on {1}",
  "foldersHint": "Pick the folder with your films: watch them here, on your phone and on your TV.",
  "phoneHint": "Your channels, your subscriptions and where you left off show up here on their own.",
- "allSources": "All sources",
  "mine": "My files",
  "subscription": "Subscription",
  "volume": "Volume",
@@ -816,5 +815,25 @@
  "welcome.keepOn": "Your videos stay on this PC: your phone sees them as long as this PC is on. So Tivicast starts with your computer (you can change this in Settings).",
  "welcome.keepOnOff": "Your videos stay on this PC: your phone sees them as long as this PC is on and Tivicast is open.",
  "welcome.pairedNoFolder": "Your channels, favorites and where you left off arrive here on their own. You can close this window, Tivicast keeps running.",
- "welcome.askFolder": "Want to watch this PC’s movies on your phone too?"
+ "welcome.askFolder": "Want to watch this PC’s movies on your phone too?",
+ "svc.searchIn": "Search in",
+ "svc.everywhere": "Everywhere",
+ "svc.nSources": {
+  "one": "1 source",
+  "other": "{0} sources"
+ },
+ "svc.loaded": "Loaded so far: {0}",
+ "svc.count": {
+  "zero": "No titles",
+  "one": "1 title",
+  "other": "{0} titles"
+ },
+ "svc.loadingMore": "Loading more…",
+ "svc.moreBelow": "There are more: they load as you scroll down.",
+ "svc.loadMore": "Load more",
+ "svc.moreFailed": "Couldn’t load more.",
+ "svc.end": "End of the list.",
+ "svc.searchingAt": "Also searching {0}…",
+ "svc.searchedAt": "Also searched {0} directly.",
+ "svc.searchFailed": "{0}: no answer, only titles already loaded are searched there."
 }

@@ -208,7 +208,6 @@
  "sentTo": "„{0}“ läuft auf {1}",
  "foldersHint": "Wähle den Ordner mit deinen Filmen: Sieh sie hier, auf dem Handy und auf dem Fernseher.",
  "phoneHint": "Deine Sender, deine Abos und die Stelle, an der du aufgehört hast, erscheinen hier von selbst.",
- "allSources": "Alle Quellen",
  "mine": "Meine Dateien",
  "subscription": "Abo",
  "volume": "Lautstärke",
@@ -816,5 +815,25 @@
  "welcome.keepOn": "Deine Videos bleiben auf diesem PC: Dein Handy sieht sie, solange dieser PC an ist. Deshalb startet Tivicast mit dem Computer (änderbar in den Einstellungen).",
  "welcome.keepOnOff": "Deine Videos bleiben auf diesem PC: Dein Handy sieht sie, solange dieser PC an und Tivicast offen ist.",
  "welcome.pairedNoFolder": "Deine Sender, Favoriten und wo du aufgehört hast, kommen von selbst hierher. Du kannst dieses Fenster schließen, Tivicast läuft weiter.",
- "welcome.askFolder": "Willst du die Filme dieses PCs auch auf dem Handy sehen?"
+ "welcome.askFolder": "Willst du die Filme dieses PCs auch auf dem Handy sehen?",
+ "svc.searchIn": "Suchen in",
+ "svc.everywhere": "Überall",
+ "svc.nSources": {
+  "one": "1 Quelle",
+  "other": "{0} Quellen"
+ },
+ "svc.loaded": "Bisher geladen: {0}",
+ "svc.count": {
+  "zero": "Keine Titel",
+  "one": "1 Titel",
+  "other": "{0} Titel"
+ },
+ "svc.loadingMore": "Weitere werden geladen…",
+ "svc.moreBelow": "Es gibt noch mehr: sie laden beim Herunterscrollen.",
+ "svc.loadMore": "Mehr laden",
+ "svc.moreFailed": "Weitere konnten nicht geladen werden.",
+ "svc.end": "Ende der Liste.",
+ "svc.searchingAt": "Suche auch bei {0}…",
+ "svc.searchedAt": "Auch direkt bei {0} gesucht.",
+ "svc.searchFailed": "{0}: keine Antwort, dort werden nur bereits geladene Titel durchsucht."
 }

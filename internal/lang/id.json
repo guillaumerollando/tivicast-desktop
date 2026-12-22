@@ -205,7 +205,6 @@
  "sentTo": "“{0}” diputar di {1}",
  "foldersHint": "Pilih folder film: tonton di sini, di ponsel, dan di TV.",
  "phoneHint": "Saluran, langganan, dan posisi terakhirmu muncul di sini dengan sendirinya.",
- "allSources": "Semua sumber",
  "mine": "File saya",
  "subscription": "Langganan",
  "volume": "Volume",
@@ -809,5 +808,23 @@
  "welcome.keepOn": "Videomu tetap di PC ini: ponsel bisa melihatnya selama PC ini menyala. Karena itu Tivicast berjalan saat komputer dinyalakan (bisa diubah di Pengaturan).",
  "welcome.keepOnOff": "Videomu tetap di PC ini: ponsel bisa melihatnya selama PC ini menyala dan Tivicast terbuka.",
  "welcome.pairedNoFolder": "Saluran, favorit, dan posisi terakhir tontonanmu datang ke sini sendiri. Kamu boleh menutup jendela ini, Tivicast tetap berjalan.",
- "welcome.askFolder": "Mau menonton film dari PC ini di ponsel juga?"
+ "welcome.askFolder": "Mau menonton film dari PC ini di ponsel juga?",
+ "svc.searchIn": "Cari di",
+ "svc.everywhere": "Di mana saja",
+ "svc.nSources": {
+  "other": "{0} sumber"
+ },
+ "svc.loaded": "Dimuat sejauh ini: {0}",
+ "svc.count": {
+  "zero": "Tidak ada judul",
+  "other": "{0} judul"
+ },
+ "svc.loadingMore": "Memuat lainnya…",
+ "svc.moreBelow": "Masih ada lagi: dimuat saat Anda menggulir ke bawah.",
+ "svc.loadMore": "Muat lainnya",
+ "svc.moreFailed": "Tidak dapat memuat lainnya.",
+ "svc.end": "Akhir daftar.",
+ "svc.searchingAt": "Juga mencari di {0}…",
+ "svc.searchedAt": "Juga dicari langsung di {0}.",
+ "svc.searchFailed": "{0}: tidak ada jawaban, hanya judul yang sudah dimuat yang dicari."
 }

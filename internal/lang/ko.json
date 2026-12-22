@@ -205,7 +205,6 @@
  "sentTo": "“{0}”을(를) {1}에서 재생 중",
  "foldersHint": "영화 폴더를 고르세요. 여기, 휴대폰, TV에서 볼 수 있어요.",
  "phoneHint": "채널, 구독, 보던 위치가 여기에 저절로 나타납니다.",
- "allSources": "모든 소스",
  "mine": "내 파일",
  "subscription": "구독",
  "volume": "음량",
@@ -809,5 +808,23 @@
  "welcome.keepOn": "동영상은 이 PC에 그대로 있어요. PC가 켜져 있는 동안 휴대폰에서 볼 수 있어요. 그래서 Tivicast가 컴퓨터와 함께 시작돼요(설정에서 바꿀 수 있어요).",
  "welcome.keepOnOff": "동영상은 이 PC에 그대로 있어요. PC가 켜져 있고 Tivicast가 열려 있는 동안 휴대폰에서 볼 수 있어요.",
  "welcome.pairedNoFolder": "채널, 즐겨찾기, 보던 위치가 알아서 여기로 와요. 이 창을 닫아도 Tivicast는 계속 실행돼요.",
- "welcome.askFolder": "이 PC의 영화를 휴대폰에서도 볼까요?"
+ "welcome.askFolder": "이 PC의 영화를 휴대폰에서도 볼까요?",
+ "svc.searchIn": "검색 범위",
+ "svc.everywhere": "모든 곳",
+ "svc.nSources": {
+  "other": "소스 {0}개"
+ },
+ "svc.loaded": "지금까지 불러온 항목: {0}",
+ "svc.count": {
+  "zero": "작품 없음",
+  "other": "작품 {0}개"
+ },
+ "svc.loadingMore": "더 불러오는 중…",
+ "svc.moreBelow": "더 있습니다: 아래로 스크롤하면 불러옵니다.",
+ "svc.loadMore": "더 불러오기",
+ "svc.moreFailed": "더 불러오지 못했습니다.",
+ "svc.end": "목록의 끝입니다.",
+ "svc.searchingAt": "{0}에서도 검색 중…",
+ "svc.searchedAt": "{0}에서도 직접 검색했습니다.",
+ "svc.searchFailed": "{0}: 응답 없음, 이미 불러온 작품만 검색합니다."
 }

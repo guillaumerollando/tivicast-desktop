@@ -6,12 +6,16 @@ const L = {
   epoch: "", seq: 0, items: new Map(), metas: new Map(), titlesSeq: 0, titlesKey: "", pending: false, offline: false, lang: "",
   // hideSeen : « Masquer les vus », comme le téléphone (Rechercher et dossiers), retenu d'une fois sur l'autre.
   hideSeen: localStorage.getItem("hideSeen") === "1",
-  query: "", kind: "", sort: "added", genre: "", source: null, others: false, movies: [], shows: [], videos: [], byItem: new Map(), dirty: true,
+  // sources : « Chercher dans », plusieurs à la fois comme le téléphone (vide : partout).
+  query: "", kind: "", sort: "added", genre: "", sources: [], others: false, movies: [], shows: [], videos: [], byItem: new Map(), dirty: true,
   online: "", titles: [], files: [], remoteFolders: [], loading: false, histKey: "", hist: new Map(), histList: [],
   list: [], place: null, shown: 0, root: null, busy: false, folders: "", cards: new Map(), sheet: null,
   web: new Map(), webEps: new Map(), // vidéos vues dans le navigateur (buildWeb), épisodes des séries par sid
   // svc : les sources ouvertes (Arte, Plex, ARD, ZDF, PeerTube, Internet Archive), ajoutées ici ou sur le téléphone.
-  services: "", svc: { on: [], avail: [], titles: [], free: false, loading: false, tmdb: true },
+  services: "", svc: { on: [], avail: [], titles: [], free: false, loading: false, tmdb: true, state: [] },
+  // found : la recherche tapée faite directement chez les sources ouvertes (searchOpen) ; more : la page suivante
+  // demandée en bas de la grille (askMore).
+  found: null, more: { busy: false, from: 0, manual: false },
 };
 const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
 const ROW = 20;   // au-delà, « Tout voir »
@@ -109,6 +113,7 @@ async function loadLibrary() {
         const key = S.services;
         L.svc = await get("/api/services");
         L.services = key;
+        moreArrived();
         changed = true;
       }
       L.titlesKey = S.titles;
@@ -202,6 +207,7 @@ function build() {
     if (t.type === "movie") same.set(name + "|" + year, t);
     L.byItem.set(o.id, t);
   }
+  L.same = same;
   buildOpen(same);
   buildWeb();
   for (const list of [L.movies, L.shows, L.videos]) for (const t of list) progress(t);
@@ -211,20 +217,28 @@ function build() {
 // titre et année) n'est pas montré deux fois : le nôtre passe avant. PeerTube et Internet Archive se lancent sur la télé ;
 // Arte, Plex, ARD et ZDF s'ouvrent dans le navigateur (openOn).
 function buildOpen(same) {
+  L.have = new Map([...L.movies, ...L.shows].filter(t => t.meta && t.meta.id).map(t => [(t.meta.series ? "s" : "m") + t.meta.id, t]));
   if (kidNow()) return; // profil enfant : ni abonnements, ni films libres, ni sources ouvertes
-  const have = new Set([...L.movies, ...L.shows].filter(t => t.meta && t.meta.id).map(t => (t.meta.series ? "s" : "m") + t.meta.id));
   for (const o of L.svc.titles || []) {
-    const series = o.type === "show", name = fold(o.title);
-    if (o.tmdb && have.has((series ? "s" : "m") + o.tmdb) || !series && same.has(name + "|" + (o.year || 0))) continue;
-    const meta = o.tmdb ? { id: o.tmdb, series, title: o.title, year: o.year, poster: o.poster, backdrop: o.backdrop, rating: o.rating, genres: o.genres || [] } : null;
-    const items = o.tmdb ? [] : [{ id: o.id, online: true, name: o.title, guess: { season: 0, episode: 0 } }];
-    const t = { key: o.id, type: series ? "show" : "movie", meta, open: o, items, keys: new Set(), date: 0, search: name, source: o.on[0], cats: [],
-      genres: o.genres || [], rating: o.rating || 0, title: o.title, year: o.year || 0, off: false, poster: o.image ? `/api/services/${encodeURIComponent(o.id)}/image` : "" };
-    (series ? L.shows : L.movies).push(t);
-    if (!series) same.set(name + "|" + (o.year || 0), t);
-    for (const it of items) L.byItem.set(it.id, t);
+    if (twinOf(o, same)) continue;
+    const t = openTile(o);
+    (t.type === "show" ? L.shows : L.movies).push(t);
+    if (t.type === "movie") same.set(fold(o.title) + "|" + (o.year || 0), t);
+    for (const it of t.items) L.byItem.set(it.id, t);
     L.byItem.set(o.id, t);
   }
+}
+// twinOf : le titre qu'on a déjà pour ce titre d'une source ouverte (même fiche TMDB, ou film de même titre et année).
+const twinOf = (o, same) => o.tmdb && L.have.get((o.type === "show" ? "s" : "m") + o.tmdb) || o.type !== "show" && same.get(fold(o.title) + "|" + (o.year || 0));
+// openTile : la tuile d'un titre d'une source ouverte, lu dans son catalogue ou trouvé par une recherche tapée.
+function openTile(o) {
+  const series = o.type === "show";
+  const meta = o.tmdb ? { id: o.tmdb, series, title: o.title, year: o.year, poster: o.poster, backdrop: o.backdrop, rating: o.rating, genres: o.genres || [] } : null;
+  const items = o.tmdb ? [] : [{ id: o.id, online: true, name: o.title, guess: { season: 0, episode: 0 } }];
+  const t = { key: o.id, type: series ? "show" : "movie", meta, open: o, items, keys: new Set(), date: 0, search: fold(o.title), source: o.on[0], cats: [],
+    genres: o.genres || [], rating: o.rating || 0, title: o.title, year: o.year || 0, off: false, poster: o.image ? `/api/services/${encodeURIComponent(o.id)}/image` : "" };
+  progress(t);
+  return t;
 }
 
 // Le nom court de chaque source ouverte, celui du repère des affiches.
@@ -335,18 +349,19 @@ const SORTS = {
 // ofKind : les titres de la pastille choisie, comme le téléphone : Tous (films et séries), Films ou Séries.
 const ofKind = () => L.kind === "shows" ? L.shows : L.kind === "movies" ? L.movies : [...L.movies, ...L.shows];
 
-// Provenance : montrée seulement s'il y a un choix à faire. Les sources ouvertes ont chacune la leur.
+// Provenance : « Chercher dans », comme le téléphone, montré seulement s'il y a un choix à faire. Plusieurs sources à la
+// fois ; aucune cochée : partout. Les sources ouvertes ajoutées ont chacune la leur, même avant que leurs titres arrivent.
 function sources() {
-  const all = ofKind().filter(shown), own = all.some(t => t.source === "mine"), sub = all.some(t => t.sub), free = all.some(t => t.source === "free");
-  const open = new Set(all.flatMap(t => t.open ? t.open.on : []));
+  const all = (L.query && view === "search" ? [...L.movies, ...L.shows, ...L.videos] : ofKind()).filter(shown);
+  const own = all.some(t => t.source === "mine"), sub = all.some(t => t.sub), free = all.some(t => t.source === "free");
+  const open = new Set([...all.flatMap(t => t.open ? t.open.on : []), ...kidNow() ? [] : L.svc.on || []]);
   const list = [own && ["mine", T.svc.myVideos], sub && ["sub", T.subscription], free && ["free", T.free],
     ...["ARTE", "PLEX", "ARD", "ZDF", "PEERTUBE", "ARCHIVE"].filter(c => open.has(c)).map(c => [c, sourceName(c)])].filter(Boolean);
-  if (list.length > 1) list.push(["", T.allSources]);
-  let now = list.some(o => o[0] === L.source) ? L.source : "";
-  if (list.length === 1) now = "";
-  return { list, now };
+  let now = list.map(o => o[0]).filter(c => L.sources.includes(c)); // dans l'ordre de la liste
+  if (now.length === list.length) now = []; // toutes cochées : partout
+  return { list: list.length > 1 ? list : [], now };
 }
-const from = (t, s) => !s || (s === "sub" ? t.sub : t.open ? t.open.on.includes(s) : t.source === s);
+const from = (t, set) => !set.length || set.some(s => s === "sub" ? t.sub : t.open ? t.open.on.includes(s) : t.source === s);
 // ofGenre : « g:western », « c:<catégorie d'abonnement> », ou « g:none » : ce qui n'a pas de genre connu (Domaine public).
 const noGenre = t => !t.genres.length && (t.open || t.source === "free");
 const ofGenre = (t, g) => !g || (g === "g:none" ? noGenre(t) : (g.startsWith("g:") ? t.genres : t.cats).includes(g.slice(2)));
@@ -371,9 +386,14 @@ function arrange(keep) {
       .map(it => ({ ...t, file: it }))).sort((a, b) => c.compare(a.file.name, b.file.name));
     if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
   } else if (words.length) {
+    // Ce qui est déjà là (mes vidéos, abonnements, films libres, titres déjà chargés des sources ouvertes), puis ce que les
+    // sources ouvertes ont trouvé elles-mêmes (searchOpen) : la tuile déjà là, sinon une nouvelle. Dans les sources cochées.
     const later = t => t.source === "mine" ? 0 : t.sub ? 1 : 2; // mes vidéos d'abord, puis les abonnements, puis le reste
-    L.list = [...L.movies, ...L.shows, ...L.videos].filter(t => shown(t) && words.every(w => t.search.includes(w))).sort((a, b) => later(a) - later(b) || SORTS.title(a, b));
-    if (!L.list.length) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
+    const src = sources().now, seen = new Set(), f = L.found && L.found.q === L.query && !L.found.busy ? L.found : null;
+    const local = [...L.movies, ...L.shows, ...L.videos].filter(t => words.every(w => t.search.includes(w)));
+    const found = f && !kidNow() ? f.titles.map(o => L.byItem.get(o.id) || twinOf(o, L.same) || openTile(o)) : [];
+    L.list = [...local, ...found].filter(t => shown(t) && from(t, src) && !seen.has(t.key) && seen.add(t.key)).sort((a, b) => later(a) - later(b) || SORTS.title(a, b));
+    if (!L.list.length && !(L.found && L.found.busy)) nodes.push(el("p", { class: "soft empty" }, T.noMatch(L.query)));
   } else if (view === "home") nodes.push(...homeRows());
   else if (view === "folders") {
     if (L.others) L.list = [...L.videos].filter(unseen).sort(SORTS[L.sort] || SORTS.added);
@@ -383,11 +403,19 @@ function arrange(keep) {
     const src = sources().now;
     L.list = ofKind().filter(t => shown(t) && unseen(t) && from(t, src) && ofGenre(t, L.genre)).sort(SORTS[L.sort] || SORTS.added);
   }
+  // Filtres changés : le chargement de la suite repart tout seul (askMore).
+  const filters = JSON.stringify([view, L.query, L.kind, L.genre, L.sources, L.hideSeen]);
+  if (filters !== L.more.key) Object.assign(L.more, { key: filters, manual: false });
+  if (L.more.check) { // une page vient d'arriver : rien de neuf dans cette grille, la suite attend qu'on la demande
+    L.more.check = false;
+    if (L.list.length <= L.more.from) L.more.manual = true;
+  }
   if ($("filters")) drawTools();
   L.root.replaceChildren(...nodes);
   if (L.list.length) do more(); while (L.shown < Math.min(had, L.list.length));
   $("main").scrollTop = keep ? top : 0;
   fill();
+  footer();
 }
 
 // shown : les films libres ne se montrent que si on les a demandés (réglages).
@@ -421,7 +449,7 @@ function homeRows() {
   const known = all.filter(t => t.meta);
   // Mes vidéos (ce PC, les disques réseau) : la source prioritaire, en tête.
   // Seulement s'il y a d'autres sources : sinon Films et Séries le disent déjà.
-  if (all.some(t => t.source !== "mine")) add("mine", T.svc.myVideos, all.filter(t => t.source === "mine").sort(SORTS.added), { source: "mine", sort: "added" });
+  if (all.some(t => t.source !== "mine")) add("mine", T.svc.myVideos, all.filter(t => t.source === "mine").sort(SORTS.added), { sources: ["mine"], sort: "added" });
   // Seulement les vraies dates d'ajout (mes vidéos, abonnements) : ni films libres, ni sources ouvertes. Rien de neuf : pas de rangée.
   const since = Date.now() - RECENT;
   add("recent", T.recent, all.filter(t => (t.source === "mine" || t.sub) && t.date > since && (t.meta || t.sub)).sort(SORTS.added).slice(0, 30), { sort: "added" });
@@ -637,7 +665,7 @@ function card(t, place) {
 
 // row : une rangée de titres ; « Tout voir » ouvre la recherche (ou les dossiers) déjà réglée sur ces titres.
 function row(id, title, list, set) {
-  const all = set && (() => { go(set.view || "search"); Object.assign(L, { others: false, kind: "", source: null, genre: "" }, set); arrange(); });
+  const all = set && (() => { go(set.view || "search"); Object.assign(L, { others: false, kind: "", sources: [], genre: "" }, set); arrange(); });
   // « Tout voir » seulement s'il reste des titres au-delà de la rangée (retour de Guillaume : 4 vidéos, tout est déjà là).
   return shelf(id, title, list.slice(0, ROW).map(t => card(t, id)), list.length > ROW && all);
 }
@@ -699,8 +727,93 @@ function more() {
 
 // fill ajoute des cartes tant que le bas de la page est proche.
 function fill() {
-  const m = $("main");
-  while (LISTS.includes(view) && L.root && L.shown < L.list.length && m.scrollHeight - m.scrollTop - m.clientHeight < 900) more();
+  const m = $("main"), near = () => m.scrollHeight - m.scrollTop - m.clientHeight < 900;
+  while (LISTS.includes(view) && L.root && L.shown < L.list.length && near()) more();
+  // Tout est dessiné et le bas est proche : la page suivante des sources ouvertes de la grille.
+  if (view === "search" && L.root && L.root.isConnected && L.shown >= L.list.length && near()) askMore();
+}
+
+// ---------------------------------------------------------------- suite des sources ouvertes
+
+// openStates : où en sont les sources ouvertes de la grille (cochées dans « Chercher dans », du type choisi) : reste-t-il
+// des pages, une page arrive-t-elle. Rien pendant une recherche tapée.
+function openStates() {
+  if (view !== "search" || L.query || kidNow()) return [];
+  const src = sources().now, type = { movies: "movie", shows: "show" }[L.kind];
+  return (L.svc.state || []).filter(x => (!src.length || src.includes(x.code)) && (!type || x.type === type));
+}
+
+// askMore : la page suivante (≈ 100 titres) de chaque source ouverte de la grille qui en a encore. force : sans attendre
+// (« Charger la suite », « Réessayer »).
+function askMore(force) {
+  if (L.more.busy || L.more.manual && !force) return;
+  const st = openStates().filter(x => x.more && !x.loading && (force || !x.failed));
+  if (!st.length) return;
+  Object.assign(L.more, { busy: true, from: L.list.length, manual: false });
+  footer();
+  const type = { movies: "movie", shows: "show" }[L.kind] || "";
+  send("POST", "/api/services/more", { sources: [...new Set(st.map(x => x.code))], type }).then(r => {
+    if (!r || !r.asked) { L.more.busy = false; footer(); }
+  });
+}
+// moreArrived : l'état des sources vient d'être relu ; plus rien n'arrive, la page demandée est là.
+function moreArrived() {
+  if (L.more.busy && !(L.svc.state || []).some(x => x.loading)) Object.assign(L.more, { busy: false, check: true });
+}
+
+const listOf = codes => new Intl.ListFormat(S.lang, { type: "conjunction" }).format(codes.map(sourceName));
+
+// footer : sous la grille, ce qu'il en est vraiment. Pendant une recherche tapée : où elle a aussi cherché. Sinon : la suite
+// qui arrive, qu'on peut demander, qui n'a pas pu venir, ou la fin de la liste. En haut, le nombre de titres de la grille :
+// le vrai, ou « déjà chargés » tant que des sources en ont d'autres.
+function footer() {
+  const foot = $("lib-foot"), count = $("lib-count");
+  if (!foot) return;
+  const st = openStates(), more = st.some(x => x.more), n = L.list.length;
+  const spin = text => [el("span", { class: "lib-spin" }), el("span", {}, text)];
+  let parts = [], key = "";
+  const f = view === "search" && L.query && L.found && L.found.q === L.query ? L.found : null;
+  if (f) {
+    key = JSON.stringify(["f", f.busy, f.searched, f.failed, S.lang]);
+    parts = f.busy ? spin(T.svc.searchingAt(listOf(f.codes))) : [f.searched.length ? el("span", {}, T.svc.searchedAt(listOf(f.searched))) : "",
+      f.failed.length ? el("span", {}, T.svc.searchFailed(listOf(f.failed))) : ""];
+  } else if (view === "search" && !L.query && st.length) {
+    const loading = L.more.busy || st.some(x => x.loading), failed = st.some(x => x.failed && x.more);
+    const state = loading ? "loading" : failed ? "failed" : more && L.more.manual ? "manual" : more ? "more" : n ? "end" : "";
+    key = JSON.stringify(["l", state, S.lang]);
+    parts = state === "loading" ? spin(T.svc.loadingMore)
+      : state === "failed" ? [el("span", {}, T.svc.moreFailed), button(T.browser.retry, () => askMore(true), "quiet")]
+      : state === "manual" ? [button(T.svc.loadMore, () => askMore(true), "quiet")]
+      : state === "more" ? [el("span", {}, T.svc.moreBelow)] : state === "end" ? [el("span", {}, T.svc.end)] : [];
+  }
+  if (count) count.textContent = view === "search" && n ? more ? T.svc.loaded(n) : T.svc.count(n) : "";
+  if (foot.dataset.key === key) return;
+  foot.dataset.key = key;
+  foot.replaceChildren(...parts);
+}
+
+// searchOpen : la recherche tapée demandée aussi directement aux sources ouvertes qui savent chercher (Internet Archive,
+// PeerTube, et Arte, Plex, ARD, ZDF par la recherche de TMDB), parmi celles cochées dans « Chercher dans » ; ce qu'elles
+// trouvent s'ajoute à ce qui est déjà chargé. Un titre de TMDB n'est montré que chez un service où il est gratuit.
+function searchOpen() {
+  clearTimeout(searchOpen.timer);
+  const q = L.query, src = view === "search" && q ? sources().now : [];
+  const able = ["PEERTUBE", "ARCHIVE", ...L.svc.tmdb ? SERVICES : []];
+  const codes = kidNow() || view !== "search" || [...q].length < 2 ? [] : (L.svc.on || []).filter(c => able.includes(c) && (!src.length || src.includes(c)));
+  if (!codes.length) { L.found = null; return; }
+  const key = q + "|" + codes.join();
+  if (L.found && L.found.key === key) return;
+  const mine = L.found = { key, q, codes, busy: true, titles: [], searched: [], failed: [] };
+  searchOpen.timer = setTimeout(async () => {
+    let r = null;
+    try {
+      const x = await fetch(`/api/services/search?q=${encodeURIComponent(q)}&sources=${codes.join(",")}`);
+      if (x.ok) r = await x.json();
+    } catch { /* dit comme une source qui ne répond pas */ }
+    if (L.found !== mine) return;
+    Object.assign(mine, r || { failed: codes }, { busy: false });
+    if (view === "search") arrange(true);
+  }, 350);
 }
 
 // ---------------------------------------------------------------- titre mis en avant et fiche
@@ -1056,11 +1169,85 @@ function drawTools() {
     ...(listing ? [["", T.kindAll], ["movies", T.movies], ["shows", T.shows]].filter(([k]) => k !== "shows" || L.shows.some(shown))
       .map(([k, text]) => chip(text, L.kind === k, () => { L.kind = k; L.genre = ""; })) : []),
     ...(view === "folders" && L.videos.length ? [chip(T.byFolder, !L.others, () => { L.others = false; L.place = null; }), chip(T.others, L.others, () => { L.others = true; })] : []),
-    listing && src.list.length > 1 ? pickOne(T.allSources, src.now, src.list, v => { L.source = v; L.genre = ""; }) : "",
+    view === "search" && src.list.length ? sourcePicker(src) : "",
     listing && kinds.length > 1 ? pickOne(T.genre, L.genre, [["", T.allGenres], ...kinds], v => { L.genre = v; }) : "",
     listing || view === "folders" && L.others ? pickOne(T.sort, L.sort, sorts, v => { L.sort = v; }) : "",
     listing || view === "folders" ? chip(T.hideSeen, L.hideSeen, () => { L.hideSeen = !L.hideSeen; localStorage.setItem("hideSeen", L.hideSeen ? "1" : ""); }) : "",
     listing && L.list.length > 1 ? el("button", { class: "chip dice", type: "button", onclick: surprise }, icon(ICONS.dice), T.random) : "");
+}
+
+// sourcePicker : « Chercher dans », comme le téléphone : partout, ou une ou plusieurs sources cochées. La liste reste
+// ouverte : chaque case s'applique tout de suite à la grille derrière ; tout cocher revient à « Partout ».
+const TUNE = "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z";
+function sourcePicker(src) {
+  const name = c => (src.list.find(o => o[0] === c) || [c, c])[1];
+  const now = src.now, text = !now.length ? T.svc.everywhere : now.length < 3 ? now.map(name).join(", ") : T.svc.nSources(now.length);
+  const b = el("button", { class: "picker chip" + (now.length ? " on" : ""), type: "button", title: T.svc.searchIn }, icon(TUNE), el("span", { class: "picker-text" }, text), icon("M7 9.500l5 5 5-5z"));
+  b.setAttribute("aria-haspopup", "true");
+  b.setAttribute("aria-label", `${T.svc.searchIn} : ${text}`);
+  b.addEventListener("click", () => {
+    if (picker.close) { const mine = picker.owner === b; picker.close(); if (mine) return; }
+    const tick = "M9.500 16.200 5.300 12l-1.400 1.400 5.600 5.600 12-12-1.400-1.400z";
+    const choices = [["", T.svc.everywhere], ...src.list];
+    const items = choices.map(([c, label]) => {
+      const o = el("button", { type: "button", tabIndex: -1, onclick: () => toggle(c) }, el("span", { class: "check" }, icon(tick)), el("span", { class: "grow" }, label));
+      o.setAttribute("role", "menuitemcheckbox");
+      return o;
+    });
+    const mark = () => {
+      const on = sources().now;
+      choices.forEach(([c], i) => items[i].setAttribute("aria-checked", c ? on.includes(c) : !on.length));
+    };
+    function toggle(c) {
+      const on = sources().now;
+      let next = !c ? [] : on.includes(c) ? on.filter(x => x !== c) : [...on, c];
+      if (next.length === src.list.length) next = []; // toutes cochées : partout
+      L.sources = next;
+      L.genre = "";
+      still = Date.now() + 400; // la grille refaite remonte en haut : la liste reste ouverte
+      searchOpen();
+      arrange();
+      picker.owner = document.querySelector("#filters .picker.chip") || b;
+      mark();
+    }
+    let still = 0;
+    const box = el("div", { class: "options multi" }, el("p", { class: "options-head small soft" }, T.svc.searchIn), ...items);
+    box.setAttribute("role", "menu");
+    box.setAttribute("aria-label", T.svc.searchIn);
+    document.body.append(box);
+    mark();
+    const r = b.getBoundingClientRect();
+    box.style.maxHeight = Math.min(420, innerHeight - r.bottom - 16) + "px";
+    box.style.top = r.bottom + 6 + "px";
+    box.style.left = Math.max(8, Math.min(document.documentElement.dir === "rtl" ? r.right - box.offsetWidth : r.left, innerWidth - box.offsetWidth - 8)) + "px";
+    items[0].focus({ preventScroll: true });
+    const outside = e => { if (!box.contains(e.target) && !(picker.owner && picker.owner.contains(e.target))) close(); };
+    const scrolled = e => { if (Date.now() > still && !box.contains(e.target)) close(); };
+    function close(back) {
+      box.remove();
+      removeEventListener("pointerdown", outside, true);
+      removeEventListener("resize", close);
+      removeEventListener("scroll", scrolled, true);
+      picker.close = picker.owner = null;
+      // La grille a été refaite : le bouton aussi. Le focus revient au nouveau.
+      const now = document.querySelector("#filters .picker.chip");
+      if (back && now) now.focus({ preventScroll: true });
+      if (render.later) { render.later = false; setTimeout(render); }
+    }
+    box.addEventListener("keydown", e => {
+      const i = items.indexOf(document.activeElement), last = items.length - 1;
+      const to = { ArrowDown: Math.min(last, i + 1), ArrowUp: Math.max(0, i - 1), Home: 0, End: last }[e.key];
+      if (to !== undefined) { e.preventDefault(); items[to].focus(); }
+      else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); close(true); }
+    });
+    addEventListener("pointerdown", outside, true);
+    addEventListener("resize", close);
+    addEventListener("scroll", scrolled, { capture: true, passive: true });
+    picker.close = close;
+    picker.owner = b;
+  });
+  b.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); b.click(); } });
+  return b;
 }
 
 // headerSearch : sur Rechercher, Chaînes et Dossiers, l'en-tête devient la barre de recherche, comme pour le navigateur :
@@ -1092,7 +1279,7 @@ function library() {
   const filters = el("div", { id: "filters", class: "chips" });
   const find = q => {
     clearTimeout(L.timer);
-    L.timer = setTimeout(() => { L.query = q; arrange(); }, 120);
+    L.timer = setTimeout(() => { L.query = q; searchOpen(); arrange(); }, 120);
   };
   if (view === "folders") {
     // Dossiers : le titre, « Ajouter un dossier » collé à lui (il vaut pour tout l'écran), puis la recherche dans les dossiers.
@@ -1107,7 +1294,11 @@ function library() {
     add.setAttribute("aria-label", T.svc.title);
     headerSearch(T.head.find, T.search, L.query, find, kidNow() ? "" : add);
   }
-  return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, status), L.root);
+  // Le nombre de titres de la grille, en haut ; sous la grille, la suite des sources ouvertes (footer).
+  const count = el("span", { id: "lib-count", class: "soft small" });
+  const foot = el("div", { id: "lib-foot", class: "lib-foot soft small" });
+  foot.setAttribute("role", "status");
+  return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, count, status), L.root, view === "search" ? foot : "");
 }
 
 function renderLibrary(force) {

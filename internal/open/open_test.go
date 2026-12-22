@@ -76,19 +76,24 @@ func TestCatalogue(t *testing.T) {
 	}
 	changed := make(chan bool, 10)
 	s.OnChange = func() { changed <- true }
-	if l, loading := s.Titles([]string{Arte, Plex}, "FR", "fr-FR"); len(l) != 0 || !loading {
-		t.Fatal("rien avant les catalogues", l, loading)
+	if l, st := s.Titles([]string{Arte, Plex}, "FR", "fr-FR"); len(l) != 0 || !st.Loading {
+		t.Fatal("rien avant les catalogues", l, st)
 	}
-	for range 2 {
+	for range 4 { // films et séries de chacun
 		select {
 		case <-changed:
 		case <-time.After(5 * time.Second):
 			t.Fatal("catalogues pas arrivés")
 		}
 	}
-	l, loading := s.Titles([]string{Arte, Plex}, "FR", "fr-FR")
-	if loading || len(l) != 2 {
+	l, st := s.Titles([]string{Arte, Plex}, "FR", "fr-FR")
+	if st.Loading || len(l) != 2 {
 		t.Fatalf("%d titres : %+v", len(l), l)
+	}
+	for _, x := range st.Sources {
+		if x.More || x.Loading || x.Failed {
+			t.Error("une seule page chez TMDB : rien de plus", x)
+		}
 	}
 	if l[0].ID != "fs:m1" || strings.Join(l[0].On, ",") != "ARTE,PLEX" || l[0].Year != 1968 || strings.Join(l[0].Genres, ",") != "western,drama" || l[0].Poster != "a.jpg" {
 		t.Errorf("film : %+v", l[0])
@@ -100,8 +105,8 @@ func TestCatalogue(t *testing.T) {
 	n := count()
 	s2 := New(s.dir, slog.New(slog.DiscardHandler))
 	s2.TMDB = s.TMDB
-	if l, loading := s2.Titles([]string{Arte}, "FR", "fr-FR"); len(l) != 2 || loading || count() != n {
-		t.Error("catalogue pas gardé", len(l), loading)
+	if l, st := s2.Titles([]string{Arte}, "FR", "fr-FR"); len(l) != 2 || st.Loading || count() != n {
+		t.Error("catalogue pas gardé", len(l), st)
 	}
 	u, err := s.Page(context.Background(), "fs:m1", Arte, "fr")
 	if err != nil || u != "https://www.arte.tv/fr/search/?q=Il+%C3%A9tait+une+fois+dans+l%27Ouest" {

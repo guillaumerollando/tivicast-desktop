@@ -17,8 +17,10 @@ import (
 // Sources ouvertes (internal/open) : Arte, Plex, ARD, ZDF, PeerTube, Internet Archive, ajoutées ici ou sur le
 // téléphone (ordre « open » de /v1/sources). Leurs titres vont dans les rangées de l'accueil comme les autres.
 //
-//	GET  /api/services              → {on, free, avail: [{code, name, site, ads}], titles, loading}
+//	GET  /api/services              → {on, free, avail: [{code, name, site, ads}], titles, loading, state: [{code, type, more, loading, failed}]}
 //	POST /api/services/{code} {on}  → ajoute ou retire une source (FREE : les films libres)
+//	POST /api/services/more {sources, type} → {asked} : la page suivante de ces sources (bas de la grille de Rechercher)
+//	GET  /api/services/search?q=&sources= → {titles, searched, failed} : la recherche tapée, directement chez les sources
 //	POST /api/services/{id}/page {service} → {url} : où regarder ce titre chez ce service (navigateur de l'appli)
 //	GET  /api/services/{id}/image   → l'image d'une vidéo de PeerTube ou d'Internet Archive, réduite et gardée
 
@@ -66,10 +68,10 @@ func (s *Server) servicesRoutes(mux *http.ServeMux, do func(string, func(*http.R
 		on := e.Sources.Open()
 		c := e.Config.Get()
 		tmdb := !c.NoTitles
-		var list []open.Title
-		loading := false
+		// Profil enfant : aucune source ouverte, à aucune page (comme les abonnements et les films libres).
+		list, st := []open.Title{}, open.Status{Sources: []open.State{}}
 		if !s.kid() {
-			list, loading = s.services.Titles(on, s.pcCountry(), s.tmdbLocale())
+			list, st = s.services.Titles(on, s.pcCountry(), s.tmdbLocale())
 		}
 		avail := []shownService{}
 		for _, code := range open.Available(s.pcCountry(), tmdb) {
@@ -84,10 +86,35 @@ func (s *Server) servicesRoutes(mux *http.ServeMux, do func(string, func(*http.R
 			}
 			avail = append(avail, svc)
 		}
-		if list == nil {
-			list = []open.Title{}
+		answer(w, map[string]any{"on": on, "free": c.FreeFilms, "avail": avail, "titles": list, "loading": st.Loading, "state": st.Sources, "tmdb": tmdb})
+	})
+	mux.HandleFunc("POST /api/services/more", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Sources []string
+			Type    string
 		}
-		answer(w, map[string]any{"on": on, "free": c.FreeFilms, "avail": avail, "titles": list, "loading": loading, "tmdb": tmdb})
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&q) != nil || len(q.Sources) > 20 || q.Type != "" && q.Type != "movie" && q.Type != "show" {
+			apierr.Write(w, apierr.BadRequest)
+			return
+		}
+		asked := !s.kid() && s.services.More(q.Sources, e.Sources.Open(), q.Type, s.pcCountry(), s.tmdbLocale())
+		answer(w, map[string]bool{"asked": asked})
+	})
+	mux.HandleFunc("GET /api/services/search", func(w http.ResponseWriter, r *http.Request) {
+		on := e.Sources.Open()
+		if want := r.URL.Query().Get("sources"); want != "" {
+			picked := strings.Split(want, ",")
+			on = slices.DeleteFunc(on, func(c string) bool { return !slices.Contains(picked, c) })
+		}
+		if s.kid() || e.Config.Get().NoTitles {
+			// Profil enfant : rien. Sans TMDB, seuls Internet Archive et PeerTube savent chercher.
+			if s.kid() {
+				on = nil
+			} else {
+				on = slices.DeleteFunc(on, func(c string) bool { return c != open.Archive && c != open.PeerTube })
+			}
+		}
+		answer(w, s.services.Search(r.Context(), r.URL.Query().Get("q"), on, s.pcCountry(), s.tmdbLocale()))
 	})
 	do("POST /api/services/{code}", func(r *http.Request) error {
 		var q struct{ On bool }

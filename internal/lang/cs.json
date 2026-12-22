@@ -214,7 +214,6 @@
  "sentTo": "„{0}“ se přehrává na {1}",
  "foldersHint": "Vyber složku s filmy: podívej se na ně tady, v telefonu i na televizi.",
  "phoneHint": "Tvoje kanály, předplatné i místo, kde jsi přestal(a), se tu objeví samy.",
- "allSources": "Všechny zdroje",
  "mine": "Moje soubory",
  "subscription": "Předplatné",
  "volume": "Hlasitost",
@@ -834,5 +833,27 @@
  "welcome.keepOn": "Tvá videa zůstávají v tomto počítači: telefon je vidí, dokud je počítač zapnutý. Proto se Tivicast spouští s počítačem (lze změnit v Nastavení).",
  "welcome.keepOnOff": "Tvá videa zůstávají v tomto počítači: telefon je vidí, dokud je počítač zapnutý a Tivicast otevřený.",
  "welcome.pairedNoFolder": "Tvé kanály, oblíbené a místo, kde jsi skončil, sem přijdou samy. Okno můžeš zavřít, Tivicast běží dál.",
- "welcome.askFolder": "Chceš filmy z tohoto počítače vidět i v telefonu?"
+ "welcome.askFolder": "Chceš filmy z tohoto počítače vidět i v telefonu?",
+ "svc.searchIn": "Hledat v",
+ "svc.everywhere": "Všude",
+ "svc.nSources": {
+  "one": "1 zdroj",
+  "few": "{0} zdroje",
+  "other": "{0} zdrojů"
+ },
+ "svc.loaded": "Zatím načteno: {0}",
+ "svc.count": {
+  "zero": "Žádné tituly",
+  "one": "1 titul",
+  "few": "{0} tituly",
+  "other": "{0} titulů"
+ },
+ "svc.loadingMore": "Načítání dalších…",
+ "svc.moreBelow": "Je jich víc: načtou se při posouvání dolů.",
+ "svc.loadMore": "Načíst další",
+ "svc.moreFailed": "Další se nepodařilo načíst.",
+ "svc.end": "Konec seznamu.",
+ "svc.searchingAt": "Hledám také v {0}…",
+ "svc.searchedAt": "Hledáno také přímo v {0}.",
+ "svc.searchFailed": "{0}: bez odpovědi, prohledávají se jen již načtené tituly."
 }

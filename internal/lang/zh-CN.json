@@ -205,7 +205,6 @@
  "sentTo": "“{0}”正在 {1} 上播放",
  "foldersHint": "选择你的电影文件夹：可在这里、手机和电视上观看。",
  "phoneHint": "你的频道、订阅和上次观看的位置会自动出现在这里。",
- "allSources": "所有来源",
  "mine": "我的文件",
  "subscription": "订阅",
  "volume": "音量",
@@ -809,5 +808,23 @@
  "welcome.keepOn": "视频仍留在这台电脑上：只要电脑开着，手机就能看到。因此 Tivicast 会随电脑启动（可在设置中更改）。",
  "welcome.keepOnOff": "视频仍留在这台电脑上：只要电脑开着且 Tivicast 打开，手机就能看到。",
  "welcome.pairedNoFolder": "你的频道、收藏和看到的位置会自动出现在这里。可以关闭此窗口，Tivicast 会继续运行。",
- "welcome.askFolder": "也想在手机上看这台电脑里的电影吗？"
+ "welcome.askFolder": "也想在手机上看这台电脑里的电影吗？",
+ "svc.searchIn": "搜索范围",
+ "svc.everywhere": "全部",
+ "svc.nSources": {
+  "other": "{0} 个来源"
+ },
+ "svc.loaded": "已加载：{0}",
+ "svc.count": {
+  "zero": "没有作品",
+  "other": "{0} 部作品"
+ },
+ "svc.loadingMore": "正在加载更多…",
+ "svc.moreBelow": "还有更多：向下滚动即可加载。",
+ "svc.loadMore": "加载更多",
+ "svc.moreFailed": "无法加载更多。",
+ "svc.end": "列表结束。",
+ "svc.searchingAt": "也在 {0} 中搜索…",
+ "svc.searchedAt": "也已直接在 {0} 中搜索。",
+ "svc.searchFailed": "{0}：无响应，只搜索已加载的作品。"
 }

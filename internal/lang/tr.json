@@ -208,7 +208,6 @@
  "sentTo": "“{0}” {1} üzerinde oynatılıyor",
  "foldersHint": "Film klasörünü seç: burada, telefonunda ve televizyonunda izle.",
  "phoneHint": "Kanalların, aboneliklerin ve kaldığın yer burada kendiliğinden görünür.",
- "allSources": "Tüm kaynaklar",
  "mine": "Dosyalarım",
  "subscription": "Abonelik",
  "volume": "Ses düzeyi",
@@ -816,5 +815,23 @@
  "welcome.keepOn": "Videoların bu bilgisayarda kalır: bilgisayar açık olduğu sürece telefonun onları görür. Bu yüzden Tivicast bilgisayarla birlikte açılır (Ayarlar’dan değiştirebilirsin).",
  "welcome.keepOnOff": "Videoların bu bilgisayarda kalır: bilgisayar açık ve Tivicast çalışır olduğu sürece telefonun onları görür.",
  "welcome.pairedNoFolder": "Kanalların, favorilerin ve kaldığın yer buraya kendiliğinden gelir. Bu pencereyi kapatabilirsin, Tivicast çalışmaya devam eder.",
- "welcome.askFolder": "Bu bilgisayardaki filmleri telefonunda da izlemek ister misin?"
+ "welcome.askFolder": "Bu bilgisayardaki filmleri telefonunda da izlemek ister misin?",
+ "svc.searchIn": "Şurada ara",
+ "svc.everywhere": "Her yerde",
+ "svc.nSources": {
+  "other": "{0} kaynak"
+ },
+ "svc.loaded": "Şimdiye kadar yüklenen: {0}",
+ "svc.count": {
+  "zero": "Başlık yok",
+  "other": "{0} başlık"
+ },
+ "svc.loadingMore": "Devamı yükleniyor…",
+ "svc.moreBelow": "Daha fazlası var: aşağı kaydırdıkça yüklenir.",
+ "svc.loadMore": "Devamını yükle",
+ "svc.moreFailed": "Devamı yüklenemedi.",
+ "svc.end": "Listenin sonu.",
+ "svc.searchingAt": "{0} içinde de aranıyor…",
+ "svc.searchedAt": "{0} içinde de doğrudan arandı.",
+ "svc.searchFailed": "{0}: yanıt yok, orada yalnızca yüklenmiş başlıklar aranıyor."
 }

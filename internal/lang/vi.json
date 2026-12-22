@@ -205,7 +205,6 @@
  "sentTo": "“{0}” đang phát trên {1}",
  "foldersHint": "Chọn thư mục phim của bạn: xem tại đây, trên điện thoại và trên TV.",
  "phoneHint": "Các kênh, gói đăng ký và vị trí bạn đang xem dở sẽ tự xuất hiện ở đây.",
- "allSources": "Mọi nguồn",
  "mine": "Tệp của tôi",
  "subscription": "Gói đăng ký",
  "volume": "Âm lượng",
@@ -809,5 +808,23 @@
  "welcome.keepOn": "Video vẫn nằm trên máy tính này: điện thoại thấy chúng khi máy tính còn bật. Vì vậy Tivicast khởi động cùng máy tính (có thể đổi trong Cài đặt).",
  "welcome.keepOnOff": "Video vẫn nằm trên máy tính này: điện thoại thấy chúng khi máy tính còn bật và Tivicast đang mở.",
  "welcome.pairedNoFolder": "Kênh, mục yêu thích và chỗ bạn đang xem dở sẽ tự đến đây. Bạn có thể đóng cửa sổ này, Tivicast vẫn chạy.",
- "welcome.askFolder": "Bạn có muốn xem phim của máy tính này trên điện thoại không?"
+ "welcome.askFolder": "Bạn có muốn xem phim của máy tính này trên điện thoại không?",
+ "svc.searchIn": "Tìm trong",
+ "svc.everywhere": "Mọi nơi",
+ "svc.nSources": {
+  "other": "{0} nguồn"
+ },
+ "svc.loaded": "Đã tải đến giờ: {0}",
+ "svc.count": {
+  "zero": "Không có tựa nào",
+  "other": "{0} tựa"
+ },
+ "svc.loadingMore": "Đang tải thêm…",
+ "svc.moreBelow": "Vẫn còn nữa: sẽ tải khi bạn cuộn xuống.",
+ "svc.loadMore": "Tải thêm",
+ "svc.moreFailed": "Không thể tải thêm.",
+ "svc.end": "Hết danh sách.",
+ "svc.searchingAt": "Đang tìm cả trên {0}…",
+ "svc.searchedAt": "Đã tìm trực tiếp cả trên {0}.",
+ "svc.searchFailed": "{0}: không phản hồi, chỉ tìm trong các tựa đã tải."
 }

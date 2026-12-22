@@ -208,7 +208,6 @@
  "sentTo": "‘{0}’ speelt op {1}",
  "foldersHint": "Kies de map met je films: bekijk ze hier, op je telefoon en op je tv.",
  "phoneHint": "Je zenders, je abonnementen en waar je gebleven was verschijnen hier vanzelf.",
- "allSources": "Alle bronnen",
  "mine": "Mijn bestanden",
  "subscription": "Abonnement",
  "volume": "Volume",
@@ -816,5 +815,25 @@
  "welcome.keepOn": "Je video’s blijven op deze pc: je telefoon ziet ze zolang deze pc aanstaat. Daarom start Tivicast mee met de computer (aan te passen in Instellingen).",
  "welcome.keepOnOff": "Je video’s blijven op deze pc: je telefoon ziet ze zolang deze pc aanstaat en Tivicast open is.",
  "welcome.pairedNoFolder": "Je zenders, favorieten en waar je gebleven was komen hier vanzelf. Je kunt dit venster sluiten, Tivicast blijft werken.",
- "welcome.askFolder": "Wil je de films van deze pc ook op je telefoon zien?"
+ "welcome.askFolder": "Wil je de films van deze pc ook op je telefoon zien?",
+ "svc.searchIn": "Zoeken in",
+ "svc.everywhere": "Overal",
+ "svc.nSources": {
+  "one": "1 bron",
+  "other": "{0} bronnen"
+ },
+ "svc.loaded": "Tot nu toe geladen: {0}",
+ "svc.count": {
+  "zero": "Geen titels",
+  "one": "1 titel",
+  "other": "{0} titels"
+ },
+ "svc.loadingMore": "Meer laden…",
+ "svc.moreBelow": "Er zijn er meer: ze laden als je omlaag scrolt.",
+ "svc.loadMore": "Meer laden",
+ "svc.moreFailed": "Kon niet meer laden.",
+ "svc.end": "Einde van de lijst.",
+ "svc.searchingAt": "Zoekt ook bij {0}…",
+ "svc.searchedAt": "Ook rechtstreeks gezocht bij {0}.",
+ "svc.searchFailed": "{0}: geen antwoord, alleen al geladen titels worden daar doorzocht."
 }
