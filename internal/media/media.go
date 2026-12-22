@@ -31,6 +31,9 @@ const (
 	maxPerPhone = 100
 )
 
+// sidecar : les noms de sous-titres que les télés cherchent à côté d'une vidéo.
+var sidecar = map[string]bool{".srt": true, ".smi": true, ".sami": true, ".ass": true, ".ssa": true, ".sub": true, ".vtt": true, ".txt": true}
+
 // Grant est un lien vers un fichier.
 type Grant struct {
 	Token    string
@@ -43,9 +46,13 @@ type Grant struct {
 	Subtitle string // lien des sous-titres, annoncé aux télés Samsung
 	Expires  time.Time
 
-	last  atomic.Int64           // dernier octet envoyé (ms), 0 si jamais lu
-	shown atomic.Pointer[string] // type annoncé à la télé, s'il diffère de Mime (voir Retype)
+	last    atomic.Int64           // dernier octet envoyé (ms), 0 si jamais lu
+	shown   atomic.Pointer[string] // type annoncé à la télé, s'il diffère de Mime (voir Retype)
+	caption atomic.Pointer[string] // sous-titres annoncés à la télé, choisis pendant la lecture (voir Caption)
 }
+
+// Caption annonce les sous-titres choisis pour cette vidéo (adresse complète, vide : aucun), en en-tête CaptionInfo.sec.
+func (g *Grant) Caption(url string) { g.caption.Store(&url) }
 
 // Retype annonce le fichier sous un autre nom du même format, celui que la télé déclare lire (une Philips attend
 // « video/x-mkv », pas « video/x-matroska ») : la télé compare l'en-tête du fichier à ce qu'on lui a dit.
@@ -82,6 +89,9 @@ type Server struct {
 	OnPlaying func(bool)
 	// OnMissing est appelé si un fichier ne s'ouvre plus : le catalogue est à vérifier.
 	OnMissing func()
+	// Text rend les sous-titres de la vidéo envoyée à la télé (nil : aucun). Beaucoup de télés cherchent un fichier du même
+	// nom à côté de la vidéo (media.srt) : comme le relais du téléphone, on le leur sert.
+	Text func(vtt bool) []byte
 
 	mu      sync.Mutex
 	grants  map[string]*Grant
@@ -219,6 +229,23 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "lien expiré", http.StatusNotFound)
 		return
 	}
+	if ext := strings.ToLower(path.Ext(r.URL.Path)); g.TV && g.Video && s.Text != nil && sidecar[ext] && r.Method != http.MethodOptions {
+		b := s.Text(ext == ".vtt")
+		s.log.Info("la télé cherche des sous-titres", "nom", path.Base(r.URL.Path), "servis", b != nil)
+		if b == nil {
+			http.Error(w, "introuvable", http.StatusNotFound)
+			return
+		}
+		h.Set("Content-Type", "text/srt; charset=utf-8")
+		if ext == ".vtt" {
+			h.Set("Content-Type", "text/vtt; charset=utf-8")
+		}
+		h.Set("Content-Length", fmt.Sprint(len(b)))
+		if r.Method == http.MethodGet {
+			_, _ = w.Write(b)
+		}
+		return
+	}
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
 	case http.MethodOptions:
@@ -259,7 +286,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// certaines télés tiennent aux minuscules.
 	h["transferMode.dlna.org"] = []string{"Streaming"}
 	h["contentFeatures.dlna.org"] = []string{"DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"}
-	if g.Subtitle != "" {
+	if c := g.caption.Load(); c != nil {
+		if *c != "" {
+			h["CaptionInfo.sec"] = []string{*c}
+		}
+	} else if g.Subtitle != "" {
 		h["CaptionInfo.sec"] = []string{g.Subtitle}
 	}
 	if r.Method == http.MethodHead {

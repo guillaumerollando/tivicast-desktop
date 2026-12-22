@@ -152,7 +152,7 @@ async function send(method, path, body, on = {}) {
     const e = await r.json().catch(() => ({}));
     const code = e.error && e.error.code;
     if (on[code]) on[code]();
-    else toast(T.errors[code] || T.error);
+    else if (code !== "tele_echec_montre") toast(T.errors[code] || T.error); // sinon l'écran « En cours » dit pourquoi
   } catch {
     if (T) toast(T.error);
   }

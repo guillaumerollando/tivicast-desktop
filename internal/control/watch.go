@@ -29,6 +29,7 @@ var (
 	tvGone    = apierr.TVGone
 	tvRefused = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_refuse", Message: "La télé ne sait pas lire cette vidéo."}
 	nasGone   = &apierr.Error{Status: http.StatusBadGateway, Code: "source_injoignable", Message: "La source de cette vidéo ne répond pas."}
+	tvShown   = &apierr.Error{Status: http.StatusBadGateway, Code: "tele_echec_montre", Message: "La télé ne lit pas cette vidéo (raison sur l'écran En cours)."}
 	tvPage    = &apierr.Error{Status: http.StatusConflict, Code: "chaine_page", Message: "Cette chaîne n'existe que sur sa page web."}
 )
 
@@ -108,7 +109,8 @@ func (s *Server) watch(ctx context.Context, id string, restart, here bool) (watc
 	s.names[v.key] = [2]string{v.title, v.poster}
 	s.mu.Unlock()
 	if t := s.Engine.Config.Get().TV; t.ID != "" && !here {
-		return watched{TV: t.Name}, s.cast(ctx, t.ID, s.media(v, start))
+		m, g := s.media(v, start)
+		return watched{TV: t.Name}, s.castVideo(ctx, v, m, t.ID, g)
 	}
 	play := system.Play{Start: start, Progress: func(pos, dur float64) { s.progress(v.key, pos, dur, false) }}
 	name := ""
@@ -164,22 +166,16 @@ func (s *Server) stream(v video) string {
 	return s.Engine.Streams.Open(v.src.URL, nil, false, v.src.Name)
 }
 
-// media prépare une vidéo pour la télé, avec ses sous-titres.
-func (s *Server) media(v video, start float64) tv.Media {
+// media prépare une vidéo pour la télé (ses sous-titres : voir castVideo). g : le lien d'une vidéo de ce PC.
+func (s *Server) media(v video, start float64) (tv.Media, *media.Grant) {
 	m := tv.Media{Key: v.key, Title: v.title, Poster: v.poster, Mime: v.mime, Start: start}
 	if v.root == "" {
 		m.Path = s.stream(v)
-		return m
-	}
-	for _, sub := range v.item.Subtitles {
-		if k := catalog.SubtitleMime(sub.Path); strings.HasPrefix(k, "text/srt") {
-			m.Subtitle = s.Engine.Media.Grant(&media.Grant{Root: v.root, Path: sub.Path, Mime: k, Device: engine.OwnDevice}).URLPath()
-			break
-		}
+		return m, nil
 	}
 	g := s.Engine.Media.Grant(&media.Grant{Root: v.root, Path: v.item.Path, Mime: v.mime, Device: engine.OwnDevice, Video: true, TV: true})
 	m.Path, m.Retype = g.URLPath(), g.Retype
-	return m
+	return m, g
 }
 
 // cast envoie une vidéo, ou une photo (Mime image/…), à la télé.
@@ -194,6 +190,9 @@ func (s *Server) cast(ctx context.Context, id string, m tv.Media) error {
 		go s.tv.Search(true) // elle a pu changer d'adresse
 		return tvGone
 	case err != nil && ctx.Err() == nil:
+		if n := s.tv.Now(); n != nil && n.Key == m.Key && n.Error != "" {
+			return tvShown // l'écran « En cours » dit déjà pourquoi
+		}
 		return tvRefused
 	}
 	if d, ok := s.tv.Find(id); ok {

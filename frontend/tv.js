@@ -94,12 +94,13 @@ const order = (what, value) => send("POST", "/api/cast/" + what, { value });
 const poster = c => "/api/cast/poster?" + encodeURIComponent(c.key);
 // Une vidéo de ce PC (clé « pc:<id> ») peut se rouvrir ici ; une chaîne ou un abonnement, non.
 const pcVideo = c => c.key && c.key.startsWith("pc:") ? c.key.slice(3) : "";
-// phase : ce que l'écran montre — l'attente, l'échec, ou les commandes.
-const phase = c => c.state === "loading" || c.state === "failed" ? c.state : "on";
+// phase : ce que l'écran montre — l'attente, l'échec, ou les commandes. Une vidéo renvoyée (sous-titres changés) garde ses
+// commandes pendant qu'elle se recharge.
+const phase = c => c.state === "loading" && !c.again || c.state === "failed" ? c.state : "on";
 
 // castStatus : « En lecture · Télé du salon », ou ce qui se passe.
 function castStatus(c) {
-  if (c.state === "loading") return T.tvLoading;
+  if (c.state === "loading" && !c.again) return T.tvLoading;
   if (c.state === "failed") return T.nowPlaying.failed;
   const t = S.tvs.find(x => x.id === c.tv);
   return [c.state === "paused" ? T.nowPlaying.paused : T.nowPlaying.playing, t && t.name].filter(Boolean).join(" · ");
@@ -161,6 +162,7 @@ function paint(p, c) {
 function tick() {
   const c = S.cast;
   if (!c) return;
+  if (TV.screen) drawSkip(TV.screen, c);
   for (const p of [TV.bar, TV.screen && TV.screen.parts]) {
     if (!p || p.seek.held || p.line.hidden) continue;
     const at = castPosition();
@@ -237,6 +239,8 @@ function openPlaying() {
 function closePlaying() {
   const s = TV.screen;
   if (!s) return;
+  if (s.menu) s.menu.close();
+  if (s.subOpen) send("POST", "/api/cast/subtitle/done"); // un réglage ouvert : la vidéo repart
   TV.screen = null;
   s.node.remove();
   document.body.classList.remove("playing-open");
@@ -261,7 +265,11 @@ function drawPlaying() {
   s.status.textContent = castStatus(c);
   s.line.classList.toggle("failed", c.state === "failed");
   s.beacon.classList.toggle("on", c.state === "playing");
-  if (s.parts) paint(s.parts, c);
+  if (s.parts) {
+    paint(s.parts, c);
+    drawOptions(s, c);
+    drawSkip(s, c);
+  }
 }
 
 // scene : le fond flouté, l'affiche et le titre, gardés tant que la vidéo ne change pas. Les scripts de la page partagent
@@ -325,15 +333,220 @@ function body(s, c) {
     return;
   }
   if (c.state === "failed") {
-    s.body.replaceChildren(el("p", { class: "playing-error" }, icon(WARN), el("span", {}, T.errors.tele_refuse)),
+    // Les mots du téléphone, selon ce que la télé ou la source a répondu.
+    const why = T.errors[c.error], text = typeof why === "function" ? why(c.detail || "") : why || T.errors.tele_refuse;
+    s.body.replaceChildren(el("p", { class: "playing-error" }, icon(WARN), el("span", {}, text)),
       el("div", { class: "playing-actions" }, here("main"), button(T.nowPlaying.close, () => order("stop"), id ? "outline" : "main")));
     return;
   }
   const p = s.parts = controls(c, true);
   p.line.classList.add("big");
-  s.body.replaceChildren(p.line,
+  s.skip = el("div", { class: "playing-skip" });
+  s.next = el("span", { class: "playing-next" });
+  s.opts = el("div", { class: "playing-options" });
+  s.optsKey = s.skipKey = s.nextKey = "";
+  s.body.replaceChildren(el("div", { class: "playing-progress" }, s.skip, p.line),
     el("div", { class: "playing-buttons" }, ...p.buttons, p.stop),
-    el("div", { class: "playing-actions" }, p.sound, here("outline")));
+    el("div", { class: "playing-actions" }, p.sound, here("outline"), s.next), s.opts);
+  drawOptions(s, c);
+  drawSkip(s, c);
+}
+
+// ---------------------------------------------------------------- langue, sous-titres, passages (comme le téléphone)
+
+const NP = {
+  subs: "M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 12h4v2H4zm10 6H4v-2h10zm6 0h-4v-2h4zm0-4H10v-2h10z",
+  language: "m12.870 15.070-2.540-2.510.030-.030A17.500 17.500 0 0 0 14.070 6H17V4h-7V2H8v2H1v2h11.170C11.500 7.920 10.440 9.750 9 11.350 8.070 10.320 7.300 9.190 6.690 8h-2c.730 1.630 1.730 3.170 2.980 4.560l-5.090 5.020L4 19l5-5 3.110 3.110zM18.500 10h-2L12 22h2l1.120-3h4.750L21 22h2zm-2.620 7 1.620-4.330L19.120 17z",
+  next: "M6 18l8.500-6L6 6zM16 6v12h2V6z", skip: "M4 18l8.500-6L4 6zm9-12v12l8.500-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z", remove: "M19 13H5v-2h14z",
+};
+
+// langName : le nom d'une langue dans celle de la fenêtre (« fr » → « Français »).
+function langName(code) {
+  if (!code) return "";
+  try {
+    const n = new Intl.DisplayNames([S.lang], { type: "language" }).of(code);
+    return n ? n[0].toLocaleUpperCase(S.lang) + n.slice(1) : code;
+  } catch { return code; }
+}
+
+// numbered : des noms distincts (« Anglais », « Anglais 2 »), comme le téléphone.
+function numbered(names) {
+  const seen = {};
+  return names.map(n => (seen[n] = (seen[n] || 0) + 1) > 1 ? `${n} ${seen[n]}` : n);
+}
+
+const voiceNames = m => numbered(m.voices.map((v, i) => v.label || langName(v.lang) || "#" + (i + 1)));
+const subNames = m => numbered(m.subs.map((x, i) => x.name || langName(x.lang) || "#" + (i + 1)));
+// delayText : « +0,5 s », « −1,0 s ».
+const delayText = d => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d).toLocaleString(S.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
+
+// optionRow : une ligne « Sous-titres · Français » : toute la largeur ouvre la liste ; trailing : un bouton au bout.
+function optionRow(d, title, value, active, onclick, trailing) {
+  const b = el("button", { class: "option-main", type: "button", onclick },
+    icon(d, "icon" + (active ? " on" : "")), el("span", { class: "option-title" }, title), el("span", { class: "option-value", dir: "auto" }, value));
+  b.setAttribute("aria-label", `${title} : ${value}`);
+  return el("div", { class: "option-row" }, b, trailing || "");
+}
+
+// drawOptions : les cartes « Langue » et « Sous-titres », redessinées seulement quand elles changent.
+function drawOptions(s, c) {
+  const m = S.castMore, key = JSON.stringify([m, S.lang, s.subOpen, s.audioOpen]);
+  if (s.optsKey === key) return;
+  s.optsKey = key;
+  const focus = s.opts.contains(document.activeElement) && document.activeElement.dataset.k;
+  drawNext(s, m);
+  if (!m || c.live) return s.opts.replaceChildren();
+  s.opts.replaceChildren(audioCard(s, m), subtitleCard(s, m));
+  const back = focus && s.opts.querySelector(`[data-k="${focus}"]`);
+  if (back) back.focus({ preventScroll: true });
+}
+
+// Langue : les voix du fichier. Sur la télé, c'est elle qui les propose (télécommande), comme sur le téléphone.
+function audioCard(s, m) {
+  if (m.voices.length < 2) return "";
+  const row = optionRow(NP.language, T.nowPlaying.audio, voiceNames(m).join(", "), false, () => { s.audioOpen = !s.audioOpen; drawPlaying(); });
+  row.firstChild.dataset.k = "audio";
+  row.firstChild.setAttribute("aria-expanded", !!s.audioOpen);
+  return el("div", { class: "option-card" }, row, s.audioOpen ? el("p", { class: "option-note" }, T.nowPlaying.audioNote) : "");
+}
+
+// Sous-titres : la liste en un clic (Aucun, ceux trouvés, « Ajouter un fichier »), le décalage au bout de la ligne.
+function subtitleCard(s, m) {
+  const np = T.nowPlaying, names = subNames(m), inVideo = m.inVideo.length > 0;
+  if (inVideo) { // déjà dans la vidéo : ils se choisissent avec la télécommande de la télé
+    const row = optionRow(NP.subs, np.subs, np.subsInVideo, false, () => { s.subOpen = !s.subOpen; drawPlaying(); });
+    row.firstChild.dataset.k = "subs";
+    row.firstChild.setAttribute("aria-expanded", !!s.subOpen);
+    return el("div", { class: "option-card" }, row, s.subOpen ? el("div", { class: "option-more" },
+      el("p", { class: "option-strong" }, numbered([...new Set(m.inVideo)].map(l => langName(l) || "#")).join(", ")),
+      el("p", { class: "option-note" }, np.subsInVideoNote)) : "");
+  }
+  const chosen = m.sub >= 0;
+  const delay = chosen ? button(m.delay ? delayText(m.delay) : np.subsDelay, () => toggleDelay(s), "quiet option-end") : "";
+  if (delay) { delay.dataset.k = "delay"; delay.setAttribute("aria-expanded", !!s.subOpen); }
+  const row = optionRow(NP.subs, np.subs, chosen ? names[m.sub] : m.searching ? T.tvSearching : np.subsNone, chosen, e => subtitleMenu(s, m, e.currentTarget), delay);
+  row.firstChild.dataset.k = "subs";
+  row.firstChild.addEventListener("contextmenu", e => { e.preventDefault(); addSubtitle(); }); // l'appui long du téléphone
+  return el("div", { class: "option-card" }, row, chosen && s.subOpen ? delayPanel(m) : "");
+}
+
+function toggleDelay(s) {
+  s.subOpen = !s.subOpen;
+  if (!s.subOpen) send("POST", "/api/cast/subtitle/done"); // réglage refermé : la vidéo repart
+  drawPlaying();
+}
+
+// Décalage : − les avance, + les retarde, par pas d'une demi-seconde.
+function delayPanel(m) {
+  const np = T.nowPlaying, shift = v => send("POST", "/api/cast/subtitle/delay", { value: v });
+  const minus = tool(np.subsEarlier, NP.remove, () => shift(-.5), "round small"), plus = tool(np.subsLater, NP.add, () => shift(.5), "round small");
+  minus.dataset.k = "earlier";
+  plus.dataset.k = "later";
+  const value = el("span", { class: "option-delay" }, delayText(m.delay));
+  value.setAttribute("aria-live", "polite");
+  value.setAttribute("aria-label", `${np.subsDelay} : ${delayText(m.delay)}`);
+  return el("div", { class: "option-more" },
+    el("div", { class: "option-shift" }, el("span", { class: "option-strong grow" }, np.subsDelay), minus, value, plus),
+    el("p", { class: "option-note" }, np.subsDelayHint),
+    m.delay ? button(np.subsReset, () => send("POST", "/api/cast/subtitle/delay", { reset: true }), "quiet option-reset") : "",
+    el("p", { class: "small soft" }, np.subsNote));
+}
+
+async function addSubtitle() {
+  try {
+    const r = await fetch("/window/pick-subtitle?title=" + encodeURIComponent(T.nowPlaying.subsAdd), { method: "POST" });
+    const { path } = await r.json();
+    if (path) await send("POST", "/api/cast/subtitle/file", { path });
+  } catch { toast(T.error); }
+}
+
+// subtitleMenu : la liste des sous-titres, sous la ligne. Clavier : flèches, Entrée, Échap.
+function subtitleMenu(s, m, anchor) {
+  if (s.menu) return s.menu.close();
+  const pick = i => async () => {
+    close(true);
+    if (i !== m.sub) await send("POST", "/api/cast/subtitle", { value: i });
+    if (!s.subOpen) send("POST", "/api/cast/subtitle/done"); // pas de réglage ouvert : la vidéo repart
+  };
+  const line = (text, on, click, d) => {
+    const b = el("button", { type: "button", tabIndex: -1, onclick: click }, d ? icon(d) : "", el("span", { class: "grow", dir: "auto" }, text), d ? "" : icon(TICK, "icon tick"));
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", !!on);
+    b.setAttribute("aria-selected", !!on);
+    return b;
+  };
+  const items = [line(T.nowPlaying.subsNone, m.sub < 0, pick(-1)), ...subNames(m).map((n, i) => line(n, i === m.sub, pick(i))),
+    line(T.nowPlaying.subsAdd, false, () => { close(true); addSubtitle(); }, NP.add)];
+  const box = el("div", { class: "options subs" }, ...items);
+  box.setAttribute("role", "menu");
+  box.setAttribute("aria-label", T.nowPlaying.subs);
+  document.body.append(box);
+  const r = anchor.getBoundingClientRect(), below = innerHeight - r.bottom - 16, above = r.top - 16, up = below < Math.min(box.scrollHeight, 260) && above > below;
+  box.style.maxHeight = Math.min(420, up ? above : below) + "px";
+  box.style.minWidth = Math.min(r.width, 340) + "px";
+  box.style[up ? "bottom" : "top"] = (up ? innerHeight - r.top : r.bottom) + 6 + "px";
+  box.style.left = Math.max(8, Math.min(document.documentElement.dir === "rtl" ? r.right - box.offsetWidth : r.left, innerWidth - box.offsetWidth - 8)) + "px";
+  (items[m.sub + 1] || items[0]).focus({ preventScroll: true });
+  const outside = e => { if (!box.contains(e.target) && !anchor.contains(e.target)) close(); };
+  function close(back) {
+    box.remove();
+    removeEventListener("pointerdown", outside, true);
+    removeEventListener("resize", s.menu.close);
+    anchor.setAttribute("aria-expanded", "false");
+    s.menu = null;
+    if (back && anchor.isConnected) anchor.focus({ preventScroll: true });
+  }
+  box.addEventListener("keydown", e => {
+    const i = items.indexOf(document.activeElement), last = items.length - 1;
+    const to = { ArrowDown: Math.min(last, i + 1), ArrowUp: Math.max(0, i - 1), Home: 0, End: last }[e.key];
+    if (to !== undefined) { e.preventDefault(); items[to].focus(); }
+    else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); close(true); }
+  });
+  s.menu = { close: () => close(false) };
+  addEventListener("pointerdown", outside, true);
+  addEventListener("resize", s.menu.close);
+  anchor.setAttribute("aria-expanded", "true");
+}
+
+// drawNext : « Épisode suivant », quand la collection de ce PC le connaît.
+function drawNext(s, m) {
+  const n = m && m.next, key = n ? n.id + S.lang : "";
+  if (s.nextKey === key) return;
+  s.nextKey = key;
+  s.next.replaceChildren(n ? button(T.nowPlaying.next, () => playNext(n), "outline") : "");
+  if (n) { s.next.firstChild.prepend(icon(NP.next)); s.next.firstChild.title = n.title; }
+}
+
+async function playNext(n) {
+  const r = await send("POST", "/api/watch/" + encodeURIComponent(n.id));
+  if (r) toast(r.tv ? T.sentTo(n.title, r.tv) : r.player ? T.openingIn(n.title, r.player) : T.opening(n.title));
+}
+
+// skipOffer : le passage en cours, la règle du téléphone (Skips.current) : montré une demi-seconde avant son début, caché
+// 1,5 s avant sa fin ; jamais pendant un direct ; pas pendant le générique de fin d'un film (rien vers quoi passer).
+function skipOffer(c, m) {
+  if (!m || c.live || phase(c) !== "on") return null;
+  const pos = castPosition(), dur = c.dur;
+  const seg = m.skips.find(g => { const end = g.end || dur; return pos >= g.start - .5 && end > 0 && pos < end - 1.5; });
+  if (!seg) return null;
+  if (seg.kind === "credits" && !m.next && (!seg.end || seg.end >= dur - 5)) return null;
+  return { seg, next: seg.kind === "credits" ? m.next : null };
+}
+
+// drawSkip : « Passer l'intro », « Passer le récap », « Passer le générique » (ou « Épisode suivant » pendant le générique
+// de fin quand on le connaît), juste au-dessus de la barre, au bout.
+function drawSkip(s, c) {
+  if (!s.skip) return;
+  const o = skipOffer(c, S.castMore), np = T.nowPlaying;
+  const key = o ? [o.seg.kind, o.seg.start, o.next && o.next.id, S.lang].join("|") : "";
+  if (s.skipKey === key) return;
+  s.skipKey = key;
+  if (!o) return s.skip.replaceChildren();
+  const label = o.next ? np.next : { intro: np.skipIntro, recap: np.skipRecap }[o.seg.kind] || np.skipCredits;
+  const b = button(label, () => o.next ? playNext(o.next) : order("seek", o.seg.end || c.dur), "main skip");
+  b.prepend(icon(o.next ? NP.next : NP.skip));
+  s.skip.replaceChildren(b);
 }
 
 // watchHere : la vidéo quitte la télé et s'ouvre dans le lecteur de ce PC, là où elle en était.

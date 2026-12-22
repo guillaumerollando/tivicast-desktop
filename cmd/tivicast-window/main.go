@@ -98,6 +98,7 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 	mux.Handle("/api/", proxy)
 	photoPicker(mux, win)
 	musicPicker(mux, win)
+	subtitlePicker(mux, win)
 	frameRoutes(mux, win)
 	mux.HandleFunc("POST /window/pick", func(w http.ResponseWriter, r *http.Request) {
 		// Fenêtre de choix du système : le programme ne voit que le dossier choisi.

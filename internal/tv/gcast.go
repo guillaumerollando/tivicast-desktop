@@ -328,8 +328,18 @@ func (g *gcast) play(ctx context.Context, m Media, base string) error {
 	if m.HLS != "" {
 		address, mime = base+m.HLS, "application/vnd.apple.mpegurl"
 	}
-	load := map[string]any{"type": "LOAD", "autoplay": true, "currentTime": m.Start,
-		"media": map[string]any{"contentId": address, "contentType": mime, "streamType": kind, "metadata": meta}}
+	media := map[string]any{"contentId": address, "contentType": mime, "streamType": kind, "metadata": meta}
+	load := map[string]any{"type": "LOAD", "autoplay": true, "currentTime": m.Start, "media": media}
+	if m.SubtitleVTT != "" && !m.photo() {
+		// Les sous-titres en piste WebVTT, comme le téléphone : le lecteur Cast les affiche lui-même.
+		track := map[string]any{"trackId": 1, "type": "TEXT", "subtype": "SUBTITLES", "trackContentId": base + m.SubtitleVTT,
+			"trackContentType": "text/vtt", "name": m.SubtitleName}
+		if m.SubtitleLang != "" {
+			track["language"] = m.SubtitleLang
+		}
+		media["tracks"] = []map[string]any{track}
+		load["activeTrackIds"] = []int{1}
+	}
 	if m.Live || m.photo() {
 		delete(load, "currentTime")
 	}

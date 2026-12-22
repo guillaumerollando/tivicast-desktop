@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -30,10 +31,16 @@ type Media struct {
 	Key, Title, Poster string
 	Path, Mime         string
 	HLS                string // même chaîne en HLS, pour Google Cast
-	Subtitle           string
+	Subtitle           string // sous-titres en SRT, pour une télé DLNA
+	SubtitleVTT        string // les mêmes en WebVTT, pour Google Cast
+	SubtitleName       string // leur nom (« Français »), montré par le lecteur Google Cast
+	SubtitleLang       string // leur langue (« fr »)
 	Start              float64
 	Live               bool
+	Hold               func() bool       // vrai : la vidéo attend en pause, au bon endroit (réglage des sous-titres en cours)
+	Quiet              bool              // un échec n'est pas montré sur l'écran « En cours » (l'Ambiance dit le sien)
 	Retype             func(mime string) // le fichier doit être servi sous ce nom de format (voir dlna.mime)
+	Caption            func(url string)  // adresse complète des sous-titres, annoncée aussi avec la vidéo (CaptionInfo.sec)
 }
 
 // photo : une image à montrer, pas une vidéo à lire.
@@ -87,6 +94,12 @@ type Now struct {
 	At     int64   `json:"at"` // heure de Pos (ms)
 	Volume int     `json:"volume"`
 	Live   bool    `json:"live"`
+	// Again : la même vidéo est renvoyée (sous-titres changés, décalés) : l'écran garde ses commandes pendant le chargement.
+	Again bool `json:"again,omitempty"`
+	// Error : pourquoi la lecture a échoué (code des phrases errors.*, comme les messages du téléphone), Detail : ce que la
+	// télé ou la source a répondu.
+	Error  string `json:"error,omitempty"`
+	Detail string `json:"detail,omitempty"`
 
 	hold time.Time
 }
@@ -283,6 +296,9 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 	run, cancel := context.WithCancel(context.Background())
 	m.cancel, m.playing = cancel, nil
 	now := &Now{Key: x.Key, TV: id, Title: x.Title, Poster: x.Poster, State: Loading, Pos: x.Start, At: time.Now().UnixMilli(), Volume: -1, Live: x.Live}
+	if old := m.now; old != nil && old.Key == x.Key && old.TV == id && old.Error == "" {
+		now.Again, now.Volume, now.Dur = true, old.Volume, old.Dur // la barre reste pendant le renvoi
+	}
 	m.now = now
 	m.mu.Unlock()
 	m.OnChange()
@@ -316,8 +332,69 @@ func (m *Manager) Play(ctx context.Context, id string, x Media) error {
 			first = err
 		}
 	}
-	m.end(now)
+	if code, detail := reason(first); code != "" && !x.Quiet {
+		m.failed(now, code, detail) // l'écran « En cours » dit pourquoi, avec les mots du téléphone
+	} else {
+		m.end(now)
+	}
 	return gone(first)
+}
+
+// reason : ce que l'écran « En cours » dit d'un envoi refusé. Rien pour une télé injoignable (le message habituel suffit).
+func reason(err error) (code, detail string) {
+	var ne net.Error
+	switch {
+	case err == nil || errors.Is(err, ErrGone) || errors.As(err, &ne) || errors.Is(err, context.Canceled):
+		return "", ""
+	case refused(err): // « la télé refuse SetAVTransportURI : 500 714 Illegal MIME-type »
+		_, d, _ := strings.Cut(err.Error(), " : ")
+		return "tele_refuse_detail", strings.Join(strings.Fields(d), " ")
+	case strings.HasPrefix(err.Error(), "le lecteur Cast"):
+		return "cast_format", ""
+	}
+	return "tele_occupee", "" // liaison coupée sans réponse (EOF) : elle est occupée
+}
+
+// failed garde la vidéo à l'écran, en échec, avec la raison.
+func (m *Manager) failed(now *Now, code, detail string) {
+	m.mu.Lock()
+	if m.now == now {
+		now.State, now.Error, now.Detail, m.playing = Failed, code, detail, nil
+		if m.cancel != nil {
+			m.cancel()
+			m.cancel = nil
+		}
+	}
+	m.mu.Unlock()
+	m.OnChange()
+}
+
+// SourceFailed : la source de la vidéo ou de la chaîne refuse de la donner (code HTTP), ou ne répond pas (code 0). Comme
+// le téléphone : inutile d'insister, la télé échouerait ; on arrête et on dit pourquoi.
+func (m *Manager) SourceFailed(code int) {
+	m.mu.Lock()
+	now, p := m.now, m.playing
+	if now == nil || now.Error != "" || code != 0 && code != 401 && code != 403 && code != 404 && code != 410 {
+		m.mu.Unlock()
+		return
+	}
+	m.mu.Unlock()
+	why, detail := "source_refuse", ""
+	switch {
+	case code == 0:
+		why = "source_hors_ligne"
+	case now.Live:
+		why, detail = "chaine_refuse", strconv.Itoa(code)
+	default:
+		detail = strconv.Itoa(code)
+	}
+	m.Log.Warn("la source refuse la vidéo : arrêt", "code", code)
+	m.failed(now, why, detail)
+	if p != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+		defer cancel()
+		_ = p.stop(ctx)
+	}
 }
 
 // gone : une télé qui ne répond pas du tout n'a pas refusé, elle est injoignable.
@@ -420,7 +497,7 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 			if again || p.play(ctx, x, base) != nil {
 				if ctx.Err() == nil {
 					ended = true
-					m.fail(now)
+					m.failed(now, "tele_ne_demarre_pas", "")
 				}
 				return
 			}
@@ -438,6 +515,17 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 			}
 			jump = 0
 			m.wait(now)
+			if x.Hold != nil && x.Hold() {
+				m.hold(ctx, p, now)
+			}
+			x.Hold = nil
+			continue
+		}
+		if s.State == Playing && x.Hold != nil {
+			if x.Hold() {
+				m.hold(ctx, p, now)
+			}
+			x.Hold = nil
 			continue
 		}
 		if s.State == Stopped {
@@ -489,21 +577,21 @@ func (m *Manager) follow(ctx context.Context, p player, now *Now, x Media, base 
 	}
 }
 
+// hold met en pause une vidéo renvoyée pendant un réglage (sous-titres) : elle attend au bon endroit.
+func (m *Manager) hold(ctx context.Context, p player, now *Now) {
+	if err := p.pause(ctx); err == nil {
+		m.mu.Lock()
+		now.State, now.At = Paused, time.Now().UnixMilli()
+		m.mu.Unlock()
+		m.OnChange()
+	}
+}
+
 // wait : pendant quelques secondes, la place donnée par la télé n'est pas la bonne.
 func (m *Manager) wait(now *Now) {
 	m.mu.Lock()
 	now.hold = time.Now().Add(3 * time.Second)
 	m.mu.Unlock()
-}
-
-// fail garde la barre à l'écran pour dire que la télé ne lit pas cette vidéo.
-func (m *Manager) fail(now *Now) {
-	m.mu.Lock()
-	if m.now == now {
-		now.State, m.playing = Failed, nil
-	}
-	m.mu.Unlock()
-	m.OnChange()
 }
 
 // Now rend ce qui passe sur la télé.

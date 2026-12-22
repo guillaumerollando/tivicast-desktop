@@ -67,6 +67,7 @@ type Server struct {
 	rules    *rules.Service
 	mu       sync.Mutex
 	names    map[string][2]string // titre et affiche des vidéos lancées
+	casting  castState            // ce que l'écran « En cours » propose pour la vidéo envoyée à la télé
 }
 
 // socket : le dossier de session s'il existe (Linux), sinon le dossier de données. Les deux sont réservés à l'utilisateur.
@@ -282,6 +283,7 @@ func (s *Server) handler() http.Handler {
 	s.titleRoutes(mux, do)
 	s.channelRoutes(mux)
 	s.watchRoutes(mux, do)
+	s.castRoutes(do)
 	s.browserRoutes(mux, do)
 	s.websiteRoutes(mux, do)
 	s.photoRoutes(mux, do)

@@ -28,6 +28,9 @@ import (
 // Adresses : /s/{clé}/{nom}. La clé est tirée au hasard ; l'adresse d'origine, qui peut contenir un mot de passe, n'est
 // jamais montrée.
 type Streams struct {
+	// Failed : la source refuse de donner la vidéo à la télé (code HTTP), ou ne répond pas (0).
+	Failed func(code int)
+
 	mu    sync.Mutex
 	open  map[string]*source
 	order []string
@@ -42,6 +45,14 @@ type source struct {
 	name    string
 	once    sync.Once
 	patches []mkv.Patch
+	failed  func(code int)
+}
+
+// refused prévient que la source ne donne pas la vidéo (code HTTP), ou ne répond pas (0) ; pas si la télé a raccroché.
+func (s *source) refused(ctx context.Context, code int) {
+	if s.failed != nil && ctx.Err() == nil {
+		s.failed(code)
+	}
 }
 
 const agent = "VLC/3.0.21 LibVLC/3.0.21" // certains serveurs refusent un lecteur inconnu
@@ -67,6 +78,7 @@ func (s *Streams) add(src *source) string {
 		s.open = map[string]*source{}
 	}
 	src.client = &http.Client{Transport: t, Jar: jar}
+	src.failed = s.Failed
 	s.open[key] = src
 	if s.order = append(s.order, key); len(s.order) > 8 {
 		delete(s.open, s.order[0])
@@ -151,10 +163,16 @@ func (s *Streams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *source) serveFile(w http.ResponseWriter, r *http.Request) {
 	res, err := s.get(r.Context(), s.address, r.Header.Get("Range"))
 	if err != nil {
+		if span := r.Header.Get("Range"); span == "" || span == "bytes=0-" { // au démarrage seulement : un raté en cours de film se rattrape
+			s.refused(r.Context(), 0)
+		}
 		http.Error(w, "source injoignable", http.StatusBadGateway)
 		return
 	}
 	defer res.Body.Close()
+	if res.StatusCode >= 400 {
+		s.refused(r.Context(), res.StatusCode)
+	}
 	h := w.Header()
 	for _, k := range []string{"Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag"} {
 		if v := res.Header.Get(k); v != "" {
@@ -416,6 +434,7 @@ func (s *source) serveLive(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	res, err := s.get(ctx, s.address, "")
 	if err != nil {
+		s.refused(ctx, 0)
 		http.Error(w, "chaîne injoignable", http.StatusBadGateway)
 		return
 	}
@@ -423,6 +442,7 @@ func (s *source) serveLive(w http.ResponseWriter, r *http.Request) {
 	body := bufio.NewReaderSize(res.Body, 64<<10)
 	head, _ := body.Peek(10)
 	if res.StatusCode >= 400 {
+		s.refused(ctx, res.StatusCode)
 		http.Error(w, "chaîne injoignable", http.StatusBadGateway)
 		return
 	}

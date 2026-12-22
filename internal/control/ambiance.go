@@ -46,7 +46,7 @@ func (l ambianceLink) Send(ctx context.Context, ts, hls, title string) error {
 		return errors.New("aucune télé")
 	}
 	e := l.s.Engine
-	m := tv.Media{Key: ambianceKey, Title: title, Live: true}
+	m := tv.Media{Key: ambianceKey, Title: title, Live: true, Quiet: true} // Quiet : un échec de l'ambiance ne prend pas l'écran « En cours »
 	if ts != "" {
 		// DLNA : la télé lit le flux continu, servi par notre serveur de vidéos (elle ne voit pas l'adresse locale).
 		m.Mime, m.Path = "video/mp2t", e.Streams.Open(ts, nil, true, "ambiance.ts")

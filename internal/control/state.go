@@ -73,11 +73,12 @@ type State struct {
 	Paused    bool          `json:"pausedShare"`
 	TVs       []tv.Device   `json:"tvs"`
 	Searching bool          `json:"tvSearching"`
-	TV        string        `json:"tv"`      // télé choisie ; vide : ce PC
-	Cast      *tv.Now       `json:"cast"`    // ce qui passe sur la télé
-	Titles    string        `json:"titles"`  // change quand des affiches sont arrivées
-	Posters   bool          `json:"posters"` // affiches et résumés demandés à TMDB
-	Free      bool          `json:"free"`    // films libres demandés
+	TV        string        `json:"tv"`       // télé choisie ; vide : ce PC
+	Cast      *tv.Now       `json:"cast"`     // ce qui passe sur la télé
+	CastMore  *castMore     `json:"castMore"` // ce que l'écran « En cours » en propose (sous-titres, langue, passages)
+	Titles    string        `json:"titles"`   // change quand des affiches sont arrivées
+	Posters   bool          `json:"posters"`  // affiches et résumés demandés à TMDB
+	Free      bool          `json:"free"`     // films libres demandés
 	Autostart bool          `json:"autostart"`
 	Tray      bool          `json:"tray"`
 	Settings  bool          `json:"settings"` // réglages demandés par le menu de l'icône
@@ -130,9 +131,13 @@ func (s *Server) state() State {
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, c.TV.ID, s.tv.Now()
 	st.TVs, st.Searching = s.tv.List()
 	st.Profiles = s.profilesState()
+	st.CastMore = s.castMore(st.Cast)
 	if st.Cast != nil { // l'adresse d'un abonnement contient un mot de passe : la fenêtre n'en a pas besoin
 		now := *st.Cast
-		now.Key, now.Poster = online.Hash(now.Key), ""
+		now.Poster = ""
+		if !strings.HasPrefix(now.Key, pcKey) { // une vidéo de ce PC garde sa clé : « Lire sur cet ordinateur » la rouvre
+			now.Key = online.Hash(now.Key)
+		}
 		st.Cast = &now
 	}
 	paths := map[string]string{}

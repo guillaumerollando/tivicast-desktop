@@ -341,6 +341,9 @@ func (d *dlna) play(ctx context.Context, m Media, base string) error {
 	if m.Subtitle != "" {
 		subtitle = base + m.Subtitle
 	}
+	if m.Caption != nil {
+		m.Caption(subtitle) // aussi en en-tête de la vidéo (CaptionInfo.sec), comme le relais du téléphone ; vide : aucun
+	}
 	if mime = d.mime(ctx, mime); mime != m.Mime && m.Retype != nil {
 		m.Retype(mime)
 	}

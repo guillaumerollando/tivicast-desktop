@@ -37,6 +37,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
 	"github.com/rollandostudio/tivicast-desktop/internal/relay"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
+	"github.com/rollandostudio/tivicast-desktop/internal/subs"
 	"github.com/rollandostudio/tivicast-desktop/internal/system"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
 )
@@ -82,7 +83,9 @@ type Engine struct {
 	Pack *pack.Store
 	// Streams et Relay : ce qui vient d'Internet, servi aux télés de la maison.
 	Streams *tv.Streams
-	Relay   *relay.Relay
+	// Texts : les sous-titres de la vidéo envoyée à la télé, déjà décalés.
+	Texts *subs.Store
+	Relay *relay.Relay
 	// TV : la lecture sur une télé, lancée par la fenêtre et pilotable aussi par les téléphones.
 	TV  *tv.Manager
 	Log *slog.Logger
@@ -114,7 +117,7 @@ func Start(o Options) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	e := &Engine{Streams: &tv.Streams{}, Relay: &relay.Relay{}, Config: cfg, Log: o.Log, changed: make(chan struct{}), stopSleep: func() {}}
+	e := &Engine{Streams: &tv.Streams{}, Texts: &subs.Store{}, Relay: &relay.Relay{}, Config: cfg, Log: o.Log, changed: make(chan struct{}), stopSleep: func() {}}
 	e.Pairing = pairing.New(cfg, fingerprint)
 	e.Catalog = catalog.Open(o.Dir, o.Log)
 	e.Catalog.OnChange = e.Touch
@@ -152,6 +155,8 @@ func Start(o Options) (*Engine, error) {
 	e.Media.OnMissing = func() { e.Catalog.Verify(0) }
 
 	e.TV = &tv.Manager{Log: o.Log, Base: e.VideoBase, OnChange: e.tvChanged, OnProgress: func(string, float64, float64, bool) {}}
+	e.Streams.Failed = e.TV.SourceFailed
+	e.Media.Text = e.Texts.Current
 	e.API = &api.Server{Config: cfg, Catalog: e.Catalog, Pairing: e.Pairing, Media: e.Media, Channels: e.Channels, Online: e.Online, History: e.History,
 		TV: e.TV, Log: o.Log, OnDevices: e.Touch, Forget: e.RemoveDevice, Sources: e.Sources, Home: e.Home, Pack: e.Pack, Profiles: e.Profiles}
 	e.Sources.OnOrders = e.API.SourcesChanged
@@ -247,6 +252,7 @@ func (e *Engine) listen() error {
 	mux := http.NewServeMux()
 	mux.Handle("/", e.Media)
 	mux.Handle("/s/", e.Streams)
+	mux.Handle("/t/", e.Texts)
 	mux.Handle(RelayPath+"/", http.StripPrefix(RelayPath, e.Relay))
 	video := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute,
 		MaxHeaderBytes: 16 << 10, ErrorLog: quiet}
