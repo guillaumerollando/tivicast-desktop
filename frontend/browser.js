@@ -321,7 +321,7 @@ function updateBrowser() {
     const done = W.codecs === "done";
     notes.push(el("div", { class: "web-note", role: "alert" },
       el("span", { class: "grow" }, done ? t.installed : W.codecs === "failed" ? t.noDecoder + " " + t.installFailed : t.noDecoder),
-      done ? button(t.reloadPage, () => { W.codecs = ""; webDo("reload"); }, "main")
+      done ? button(t.reloadPage, () => { W.codecs = ""; W.st = { ...W.st, broken: false }; webDo("fresh"); drawBrowser(); }, "main")
         : button(W.codecs === "installing" ? t.installing : t.install, installCodecs, "main"),
       list.length && !done ? button(t.playTV, () => webPlay(list[0])) : "",
       webIconButton(WEB_ICONS.close, t.close, () => { W.noteClosed = true; updateBrowser(); })));

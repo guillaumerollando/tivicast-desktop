@@ -78,6 +78,7 @@ var wk struct {
 	settingsOf                func(uintptr) uintptr
 	loadURI                   func(uintptr, string)
 	back, forward, reload     func(uintptr)
+	terminate                 func(uintptr)
 	stop                      func(uintptr)
 	canBack, canForward       func(uintptr) int32
 	uri, title                func(uintptr) *byte
@@ -155,6 +156,7 @@ func loadWebLib() {
 		{web, &wk.back, "webkit_web_view_go_back"},
 		{web, &wk.forward, "webkit_web_view_go_forward"},
 		{web, &wk.reload, "webkit_web_view_reload"},
+		{web, &wk.terminate, "webkit_web_view_terminate_web_process"},
 		{web, &wk.stop, "webkit_web_view_stop_loading"},
 		{web, &wk.canBack, "webkit_web_view_can_go_back"},
 		{web, &wk.canForward, "webkit_web_view_can_go_forward"},
@@ -370,7 +372,10 @@ func (s *siteView) connect(ucm uintptr) {
 	})
 	cbFull = purego.NewCallback(func(_, _ uintptr) uintptr { s.fullscreen(true); return 0 })
 	cbUnfull = purego.NewCallback(func(_, _ uintptr) uintptr { s.fullscreen(false); return 0 })
-	cbCrash = purego.NewCallback(func(_, _, _ uintptr) uintptr {
+	cbCrash = purego.NewCallback(func(_, reason, _ uintptr) uintptr {
+		if reason == webTerminatedByAPI { // « fresh » : arrêt voulu, la page se recharge aussitôt
+			return 0
+		}
 		s.mu.Lock()
 		u := s.st.URL
 		s.mu.Unlock()
@@ -494,6 +499,9 @@ func (s *siteView) fail(address, kind string) {
 	s.place()
 	s.push()
 }
+
+// webTerminatedByAPI : WEBKIT_WEB_PROCESS_TERMINATED_BY_API (le processus de la page arrêté par nous).
+const webTerminatedByAPI = 2
 
 func (s *siteView) fullscreen(on bool) {
 	s.mu.Lock()
@@ -676,6 +684,16 @@ func (s *siteView) do(what string) {
 				wk.loadURI(s.view, p.URL)
 			} else {
 				wk.reload(s.view)
+			}
+		case "fresh": // après l'installation des modules de lecture : un processus neuf, qui les voit (GStreamer
+			// ne relit la liste des modules qu'à son démarrage ; un simple rechargement garde l'ancien processus).
+			s.mu.Lock()
+			s.st.Problem, s.st.Broken = nil, false
+			s.mu.Unlock()
+			u := cstr(wk.uri(s.view))
+			wk.terminate(s.view)
+			if webAddress(u) {
+				wk.loadURI(s.view, u)
 			}
 		case "home": // retour à l'accueil du navigateur, comme le téléphone
 			s.mu.Lock()
