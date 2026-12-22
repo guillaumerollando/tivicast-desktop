@@ -452,6 +452,23 @@ function drawLinks() {
   box.replaceChildren(...(home ? links() : []));
 }
 
+// drawUpdate : une nouvelle version publiée (internal/update), en petit dans le coin ; « Télécharger » ouvre la page du
+// projet, la croix ferme le message, qui ne revient qu'à la version suivante.
+function drawUpdate() {
+  let box = $("update");
+  const key = S.update && [S.update, S.lang].join();
+  if (box && box.key === key) return;
+  if (!S.update) { if (box) box.remove(); return; }
+  if (!box) document.body.append(box = el("div", { id: "update", role: "status" }));
+  box.key = key;
+  const close = el("button", { class: "close", type: "button", title: T.update.close, onclick: () => {
+    box.remove();
+    send("POST", "/api/update/dismiss", { version: S.update });
+  } }, icon(CLOSE));
+  close.setAttribute("aria-label", T.update.close);
+  box.replaceChildren(el("p", {}, T.update.text(S.update)), button(T.update.get, () => send("POST", "/api/open/update"), "main"), close);
+}
+
 function render(force) {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
@@ -480,6 +497,7 @@ function render(force) {
     : S.firewall === "maybe" && S.folders.length && S.devices.length === 0 && S.os !== "windows" ? T.noticeMaybe : "";
   $("notice").hidden = !note;
   $("notice").textContent = note;
+  drawUpdate();
 
   if (picker.close && !picker.owner.isConnected) picker.close();
   if (view !== "channels") C.root = null;
@@ -494,7 +512,7 @@ function render(force) {
   if (view === "ambiance" && typeof renderAmbiance === "function") return renderAmbiance(force);
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
-  const { version, catalog, titles, channels, channelsKey, online, history, tvs, tv, tvSearching, cast, ...rest } = S;
+  const { version, catalog, titles, channels, channelsKey, online, history, tvs, tv, tvSearching, cast, update, ...rest } = S;
   const key = view + JSON.stringify(rest);
   if (key === drawn && !force) return;
   if (!force && view === "settings" && document.activeElement && document.activeElement.type === "text") return;

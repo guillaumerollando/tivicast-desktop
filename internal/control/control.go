@@ -32,6 +32,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/thumbs"
 	"github.com/rollandostudio/tivicast-desktop/internal/titles"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
+	"github.com/rollandostudio/tivicast-desktop/internal/update"
 )
 
 const site = "https://rollandostudio.com"
@@ -72,6 +73,7 @@ type Server struct {
 	mu       sync.Mutex
 	names    map[string][2]string // titre et affiche des vidéos lancées
 	casting  castState            // ce que l'écran « En cours » propose pour la vidéo envoyée à la télé
+	update   *update.Checker      // nouvelle version publiée (update.go)
 }
 
 // socket : le dossier de session s'il existe (Linux), sinon le dossier de données. Les deux sont réservés à l'utilisateur.
@@ -134,6 +136,9 @@ func (s *Server) Serve(dir string) error {
 		s.tv.Known(tv.Device{ID: t.ID, Name: t.Name, Location: t.Location, Cast: t.Cast})
 	}
 	s.startRules(dir)
+	s.update = update.New(dir, engine.Version)
+	s.update.Log, s.update.OnChange = s.Engine.Log, s.Engine.Touch
+	s.update.Start()
 	s.srv = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = s.srv.Serve(l) }()
 	return nil
@@ -152,6 +157,7 @@ func (s *Server) Close() {
 		s.rules.Close()
 		s.titles.Close()
 		s.services.Close()
+		s.update.Close()
 	}
 }
 
@@ -281,6 +287,8 @@ func (s *Server) handler() http.Handler {
 			return system.OpenURL("https://www.videolan.org/vlc/")
 		case "bug":
 			return system.OpenURL(s.bugMail())
+		case "update":
+			return system.OpenURL(update.Page)
 		case "journal":
 			return system.OpenURL((&url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(e.Config.Dir()), "/")}).String())
 		}
@@ -378,6 +386,14 @@ func (s *Server) handler() http.Handler {
 		return apierr.FolderNotFound
 	})
 	do("DELETE /api/view", func(*http.Request) error { s.settings.Store(false); return nil })
+	// Message de nouvelle version fermé : il ne revient qu'à la version suivante.
+	do("POST /api/update/dismiss", func(r *http.Request) error {
+		var q struct{ Version string }
+		if json.NewDecoder(r.Body).Decode(&q) != nil || s.update == nil {
+			return apierr.BadRequest
+		}
+		return s.update.Dismiss(q.Version)
+	})
 	do("POST /api/show", func(*http.Request) error { s.Show(); return nil })
 	do("POST /api/quit", func(*http.Request) error { go s.Quit(); return nil })
 	return mux

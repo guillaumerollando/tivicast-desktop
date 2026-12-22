@@ -855,5 +855,8 @@
  "svc.end": "Konec seznamu.",
  "svc.searchingAt": "Hledám také v {0}…",
  "svc.searchedAt": "Hledáno také přímo v {0}.",
- "svc.searchFailed": "{0}: bez odpovědi, prohledávají se jen již načtené tituly."
+ "svc.searchFailed": "{0}: bez odpovědi, prohledávají se jen již načtené tituly.",
+ "update.text": "Tivicast {0} je k dispozici",
+ "update.get": "Stáhnout",
+ "update.close": "Zavřít"
 }

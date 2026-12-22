@@ -87,6 +87,7 @@ type State struct {
 	Tray      bool          `json:"tray"`
 	Settings  bool          `json:"settings"` // réglages demandés par le menu de l'icône
 	Profiles  ProfilesState `json:"profiles"`
+	Update    string        `json:"update"` // version plus récente publiée, à annoncer ; vide : rien à dire
 }
 
 // lookState : la couleur et le noir intégral choisis, et si le pack soutien est là pour les appliquer.
@@ -144,6 +145,9 @@ func (s *Server) state() State {
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, s.chosenTV().ID, s.tv.Now()
 	st.TVs, st.Searching = s.tv.List(c.TV.ID)
 	st.Profiles = s.profilesState()
+	if s.update != nil {
+		st.Update = s.update.Newer()
+	}
 	st.CastMore = s.castMore(st.Cast)
 	if st.Cast != nil { // l'adresse d'un abonnement contient un mot de passe : la fenêtre n'en a pas besoin
 		now := *st.Cast

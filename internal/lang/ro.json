@@ -844,5 +844,8 @@
  "svc.end": "Sfârșitul listei.",
  "svc.searchingAt": "Caută și pe {0}…",
  "svc.searchedAt": "Căutat și direct pe {0}.",
- "svc.searchFailed": "{0}: niciun răspuns, se caută doar titlurile deja încărcate."
+ "svc.searchFailed": "{0}: niciun răspuns, se caută doar titlurile deja încărcate.",
+ "update.text": "Tivicast {0} este disponibil",
+ "update.get": "Descarcă",
+ "update.close": "Închide"
 }

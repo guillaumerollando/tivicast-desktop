@@ -835,5 +835,8 @@
  "svc.end": "End of the list.",
  "svc.searchingAt": "Also searching {0}…",
  "svc.searchedAt": "Also searched {0} directly.",
- "svc.searchFailed": "{0}: no answer, only titles already loaded are searched there."
+ "svc.searchFailed": "{0}: no answer, only titles already loaded are searched there.",
+ "update.text": "Tivicast {0} is available",
+ "update.get": "Download",
+ "update.close": "Close"
 }

@@ -835,5 +835,8 @@
  "svc.end": "Slut på listan.",
  "svc.searchingAt": "Söker även hos {0}…",
  "svc.searchedAt": "Sökte även direkt hos {0}.",
- "svc.searchFailed": "{0}: inget svar, där söks bara redan inlästa titlar."
+ "svc.searchFailed": "{0}: inget svar, där söks bara redan inlästa titlar.",
+ "update.text": "Tivicast {0} finns nu",
+ "update.get": "Ladda ner",
+ "update.close": "Stäng"
 }

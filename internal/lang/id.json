@@ -826,5 +826,8 @@
  "svc.end": "Akhir daftar.",
  "svc.searchingAt": "Juga mencari di {0}…",
  "svc.searchedAt": "Juga dicari langsung di {0}.",
- "svc.searchFailed": "{0}: tidak ada jawaban, hanya judul yang sudah dimuat yang dicari."
+ "svc.searchFailed": "{0}: tidak ada jawaban, hanya judul yang sudah dimuat yang dicari.",
+ "update.text": "Tivicast {0} sudah tersedia",
+ "update.get": "Unduh",
+ "update.close": "Tutup"
 }

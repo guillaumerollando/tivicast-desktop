@@ -826,5 +826,8 @@
  "svc.end": "列表结束。",
  "svc.searchingAt": "也在 {0} 中搜索…",
  "svc.searchedAt": "也已直接在 {0} 中搜索。",
- "svc.searchFailed": "{0}：无响应，只搜索已加载的作品。"
+ "svc.searchFailed": "{0}：无响应，只搜索已加载的作品。",
+ "update.text": "Tivicast {0} 已发布",
+ "update.get": "下载",
+ "update.close": "关闭"
 }

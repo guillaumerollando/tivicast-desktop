@@ -826,5 +826,8 @@
  "svc.end": "Hết danh sách.",
  "svc.searchingAt": "Đang tìm cả trên {0}…",
  "svc.searchedAt": "Đã tìm trực tiếp cả trên {0}.",
- "svc.searchFailed": "{0}: không phản hồi, chỉ tìm trong các tựa đã tải."
+ "svc.searchFailed": "{0}: không phản hồi, chỉ tìm trong các tựa đã tải.",
+ "update.text": "Đã có Tivicast {0}",
+ "update.get": "Tải xuống",
+ "update.close": "Đóng"
 }

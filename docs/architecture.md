@@ -158,6 +158,13 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   blocs de 2 Mo) et de morceaux en mémoire, sans réencodage. Refait à chaque choix ou décalage de sous-titres. Les
   sous-titres séparés restent annoncés (description, `CaptionInfo.sec`, `<nom>.srt` à côté). MP4 fragmenté, autre
   format, direct ou Google Cast : la vidéo part telle quelle.
+- **Nouvelle version** (`internal/update`, `drawUpdate` de `app.js`) : au plus une fois par jour (au lancement si la
+  dernière demande date de plus d'un jour, puis chaque jour ; une heure après un échec), le partage demande
+  `api.github.com/repos/guillaumerollando/tivicast-desktop/releases/latest` (sans rien d'autre que la version dans
+  `User-Agent`). Jamais pour une version de développement (`0.1.0-dev…`). Une version plus récente paraît dans
+  `GET /api/state` (`update`) : un encart dans le coin de la fenêtre, « Télécharger » ouvre `rollandostudio.com/tivicast/pc/`
+  (`POST /api/open/update`), la croix le ferme (`POST /api/update/dismiss` `{version}`) jusqu'à la version suivante.
+  Retenu dans `nouvelle-version.json` du dossier de données. Rien n'est téléchargé ni installé.
 - **Personnalisation** (réglages `accent`, `oled`) : la couleur et le noir intégral du téléphone (`Look.kt`), réservés au
   pack soutien ; sans lui, `POST /api/settings` les refuse (`pack_soutien`) et la fenêtre reste en ambre d'origine,
   sans effacer le choix. Les mêmes sur le PC et ses téléphones reliés (`POST /v1/look`, `internal/config/look.go`) :
@@ -189,5 +196,5 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 ## Pas encore fait
 - Recherche tapée dans tout TMDB (aujourd'hui : seulement les catalogues chargés) ; liaison directe avec l'appli Tivicast de la télé ; ambiance.
 - macOS : événement de mise en veille, FSEvents à la place de kqueue (gourmand au-delà de quelques milliers de fichiers).
-- Recherche d'une nouvelle version, bouton « Noter » : quand le dépôt et la page du projet existeront.
+- Bouton « Noter » : quand la page du projet aura de quoi noter.
 - V2 : miniatures. V3 : tri depuis le téléphone.

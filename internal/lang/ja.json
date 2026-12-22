@@ -826,5 +826,8 @@
  "svc.end": "リストの最後です。",
  "svc.searchingAt": "{0} でも検索中…",
  "svc.searchedAt": "{0} でも直接検索しました。",
- "svc.searchFailed": "{0}：応答なし。読み込み済みの作品だけを検索しています。"
+ "svc.searchFailed": "{0}：応答なし。読み込み済みの作品だけを検索しています。",
+ "update.text": "Tivicast {0} が利用できます",
+ "update.get": "ダウンロード",
+ "update.close": "閉じる"
 }

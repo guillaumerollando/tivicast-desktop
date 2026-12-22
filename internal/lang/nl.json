@@ -835,5 +835,8 @@
  "svc.end": "Einde van de lijst.",
  "svc.searchingAt": "Zoekt ook bij {0}…",
  "svc.searchedAt": "Ook rechtstreeks gezocht bij {0}.",
- "svc.searchFailed": "{0}: geen antwoord, alleen al geladen titels worden daar doorzocht."
+ "svc.searchFailed": "{0}: geen antwoord, alleen al geladen titels worden daar doorzocht.",
+ "update.text": "Tivicast {0} is beschikbaar",
+ "update.get": "Downloaden",
+ "update.close": "Sluiten"
 }

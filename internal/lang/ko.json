@@ -826,5 +826,8 @@
  "svc.end": "목록의 끝입니다.",
  "svc.searchingAt": "{0}에서도 검색 중…",
  "svc.searchedAt": "{0}에서도 직접 검색했습니다.",
- "svc.searchFailed": "{0}: 응답 없음, 이미 불러온 작품만 검색합니다."
+ "svc.searchFailed": "{0}: 응답 없음, 이미 불러온 작품만 검색합니다.",
+ "update.text": "Tivicast {0} 버전이 나왔습니다",
+ "update.get": "다운로드",
+ "update.close": "닫기"
 }

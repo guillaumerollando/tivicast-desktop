@@ -833,5 +833,8 @@
  "svc.end": "Listenin sonu.",
  "svc.searchingAt": "{0} içinde de aranıyor…",
  "svc.searchedAt": "{0} içinde de doğrudan arandı.",
- "svc.searchFailed": "{0}: yanıt yok, orada yalnızca yüklenmiş başlıklar aranıyor."
+ "svc.searchFailed": "{0}: yanıt yok, orada yalnızca yüklenmiş başlıklar aranıyor.",
+ "update.text": "Tivicast {0} kullanıma sunuldu",
+ "update.get": "İndir",
+ "update.close": "Kapat"
 }
