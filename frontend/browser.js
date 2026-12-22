@@ -316,7 +316,7 @@ function drawWebBar() {
     bar.progress = el("div", { class: "web-progress" });
     bar.more = webIconButton(MORE, t.menu, () => webMenu(bar.more));
     bar.more.setAttribute("aria-haspopup", "menu");
-    bar.append(el("h1", { class: "web-title" }, t.title), bar.nav, bar.form, bar.star, el("div", { class: "web-nav" }, bar.more), bar.progress);
+    bar.append(el("h1", { class: "web-title" }, ...logoTitle(T.head.browser)), bar.nav, bar.form, bar.star, el("div", { class: "web-nav" }, bar.more), bar.progress);
   }
   if (!W.editing) { bar.input.value = open ? webHost(st.problem ? st.problem.url : st.url) : ""; bar.clear.hidden = true; }
   // Accueil du navigateur quand une page est ouverte (comme le téléphone) ; Retour aussi, faute de geste « retour » sur

@@ -355,14 +355,14 @@ function renderChannels(force) {
       C.root = null;
       const bar = $("findbar");
       if (bar) bar.remove();
-      $("main").replaceChildren(el("div", { class: "page-wide" }, el("h1", { class: "page-title" }, T.channels), el("p", { class: "soft empty" }, T.profiles.kidSub)));
+      $("main").replaceChildren(el("div", { class: "page-wide" }, el("h1", { class: "page-title" }, ...logoTitle(T.head.channels)), el("p", { class: "soft empty" }, T.profiles.kidSub)));
     }
     return;
   }
   if (force || drawn !== "channels" + S.lang) {
     drawn = "channels" + S.lang;
     for (const c of C.all) c.groups = channelGroups(c);
-    headerSearch(T.channels, T.searchChannel, C.query, q => {
+    headerSearch(T.head.channels, T.searchChannel, C.query, q => {
       clearTimeout(C.timer);
       C.timer = setTimeout(() => { C.query = q; arrangeChannels(); }, 120);
     });

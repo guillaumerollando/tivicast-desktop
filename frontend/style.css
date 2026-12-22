@@ -158,8 +158,8 @@ input[type=search]:focus { border-color: var(--amber); outline: 0; }
    fenêtre restent à droite. */
 #findbar { display: none; }
 :is([data-view=search], [data-view=channels], [data-view=folders]) #findbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
-/* Sur grand écran, le titre et la barre s'alignent sur le contenu centré dessous (.page-wide, barre de défilement comprise). */
-#findbar { padding-inline-start: max(0px, calc((100vw - var(--rail) - 2 * var(--edge) - 1320px) / 2 - 6px)); }
+/* Le titre est ferré à gauche, au même endroit que « Tivicast » et que le navigateur, quelle que soit la largeur : l'en-tête
+   ne cherche pas à s'aligner sur le contenu centré dessous. */
 :is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) #title { display: none; }
 :is([data-view=search], [data-view=channels], [data-view=folders]):has(#findbar) header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
 /* Fenêtre étroite : la barre garde le titre, ses boutons et la recherche ; c'est le nom de la télé qui se raccourcit, comme

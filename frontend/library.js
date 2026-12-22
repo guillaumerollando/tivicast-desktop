@@ -942,7 +942,7 @@ function headerSearch(title, placeholder, value, change, ...extra) {
   clear.title = T.browser.clear;
   input.addEventListener("input", () => { clear.hidden = !input.value; });
   input.addEventListener("keydown", e => { if (e.key === "Escape" && input.value) { e.preventDefault(); clear.click(); } });
-  const bar = el("div", { id: "findbar" }, el("h1", { class: "web-title" }, title), ...extra,
+  const bar = el("div", { id: "findbar" }, el("h1", { class: "web-title" }, ...logoTitle(title)), ...extra,
     el("label", { class: "web-pill find-pill" }, icon(RAIL[1][1]), input, clear));
   $("title").after(bar);
   requestAnimationFrame(() => input.focus({ preventScroll: true }));
@@ -965,8 +965,8 @@ function library() {
     const add = el("button", { type: "button", class: "quiet head-add", onclick: pickFolder }, icon(PLUS), el("span", {}, T.addAFolder));
     add.title = T.addAFolder;
     add.setAttribute("aria-label", T.addAFolder);
-    headerSearch(T.byFolder, T.searchFolders, L.query, find, add);
-  } else headerSearch(T.find, T.search, L.query, find);
+    headerSearch(T.head.folders, T.searchFolders, L.query, find, add);
+  } else headerSearch(T.head.find, T.search, L.query, find);
   return el("div", { class: "page-wide" }, el("div", { class: "tools" }, filters, status), L.root);
 }
 

@@ -40,6 +40,9 @@ function el(tag, props = {}, ...children) {
   return e;
 }
 const button = (text, onclick, cls = "") => el("button", { class: cls, onclick, type: "button" }, text);
+// logoTitle : le titre d'un écran à la façon du logo, « Tivi » puis « cast » en couleur d'accent (h1 span, style.css).
+// La coupe vient des fichiers de langue (« head.* » : « Recher|cher ») ; sans « | », tout le titre garde la couleur du texte.
+const logoTitle = text => { const [a, ...b] = String(text).split("|"); return b.length ? [a, el("span", {}, b.join(""))] : [a]; };
 
 function toast(text) {
   const t = $("toast");
@@ -227,7 +230,7 @@ function sharing() {
     phoneProfile(d),
     button(T.remove, () => ask(T.confirmPhone(d.name), T.remove, () => send("DELETE", "/api/devices/" + encodeURIComponent(d.id))), "quiet danger")));
   return el("div", { class: "sharing" },
-    el("h1", { class: "page-title" }, T.sharing),
+    el("h1", { class: "page-title" }, ...logoTitle(T.head.sharing)),
     ...S.playing.slice(0, 1).map(n => el("p", { class: "playing" }, T.playing(n))),
     el("div", { class: "columns" },
       el("section", { class: "card" },
@@ -286,7 +289,7 @@ function settings() {
   players().then(p => player.set([["", T.playerAuto], ...p.players.map(x => [x.id, x.name || T.playerSystem])], p.current));
   const share = async () => toast(await copy(T.shareMessage) ? T.shared : T.error);
   return el("div", { class: "settings" },
-    el("h1", { class: "page-title" }, T.settings),
+    el("h1", { class: "page-title" }, ...logoTitle(T.head.settings)),
     profilesCard(),
     lookCard(),
     el("section", { class: "card" },
