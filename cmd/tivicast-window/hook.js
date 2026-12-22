@@ -79,6 +79,36 @@
       });
     };
   } catch (e) {}
+  // Liste HLS montée en mémoire par le lecteur (Blob passé à URL.createObjectURL, variantes en data:) et morceaux
+  // chiffrés par la page elle-même (clé AES donnée au navigateur par crypto.subtle.importKey) : rien ne passe sur le
+  // réseau ; le texte de la liste et la clé sont signalés au repérage, comme le fait le téléphone. Enveloppes (Proxy)
+  // et non remplacements : certains lecteurs vérifient que ces fonctions sont restées d'origine et quittent la vidéo
+  // sinon (xtremestream renvoie vers son accueil). Ce cadre-ci : sniff.js, qui y tourne aussi, donne son adresse.
+  try {
+    if (window.Proxy && window.Reflect && window.URL && URL.createObjectURL) {
+      URL.createObjectURL = new Proxy(URL.createObjectURL, { apply: function (t, self, args) {
+        var b = args[0];
+        try {
+          var ty = (b && b.type) || "";
+          if (b && b.size > 20 && b.size < 4000000 && typeof b.text === "function" && !/^(video|audio|image)\//i.test(ty) && !/javascript|css|html/i.test(ty))
+            b.text().then(function (x) { if (x.lastIndexOf("#EXTM3U", 0) === 0) tell({ inline: x }); }).catch(function () {});
+        } catch (e) {}
+        return Reflect.apply(t, self, args);
+      } });
+      var sub = window.crypto && window.crypto.subtle;
+      if (sub && sub.importKey) sub.importKey = new Proxy(sub.importKey, { apply: function (t, self, args) {
+        try {
+          var f = args[0], k = args[1], a = args[2], n = a && (a.name || a);
+          if (f === "raw" && /^AES-CBC$/i.test(String(n)) && k && k.byteLength === 16) {
+            var by = k instanceof ArrayBuffer ? new Uint8Array(k) : new Uint8Array(k.buffer, k.byteOffset || 0, 16), h = "";
+            for (var i = 0; i < 16; i++) h += ("0" + by[i].toString(16)).slice(-2);
+            tell({ aesKey: h });
+          }
+        } catch (e) {}
+        return Reflect.apply(t, self, args);
+      } });
+    }
+  } catch (e) {}
   // Vidéo protégée (DRM) : la page demande un système de clés. Rien à chercher, comme le dit le téléphone.
   try {
     var keys = navigator.requestMediaKeySystemAccess;

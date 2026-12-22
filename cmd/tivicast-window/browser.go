@@ -129,6 +129,16 @@ func (b *browser) play(v control.WebVideo) (string, string) {
 	return t["browser.failed"], "echec"
 }
 
+// inline : la liste HLS fabriquée dans la page, servie par le relais du programme qui partage (control/inline.go) ;
+// faux tant que la page n'a pas donné sa clé, ou si ce n'est pas une vidéo.
+func (b *browser) inline(q control.InlineList) (control.InlineFound, bool) {
+	var out control.InlineFound
+	if err := b.post("/api/browser/inline", q, &out); err != nil {
+		return control.InlineFound{}, false
+	}
+	return out, out.URL != ""
+}
+
 func (b *browser) phrases() map[string]string {
 	b.mu.Lock()
 	defer b.mu.Unlock()

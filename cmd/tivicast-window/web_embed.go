@@ -36,6 +36,7 @@ func (b *browser) attach(w *application.WebviewWindow) {
 					invoke:  application.InvokeAsync,
 					exec:    w.ExecJS,
 					play:    b.play,
+					inline:  b.inline,
 					outside: func(u string) error { return application.Get().Browser.OpenURL(u) },
 				}
 				buildSite(b, w, p, func(ok bool) {

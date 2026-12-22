@@ -63,6 +63,7 @@ type Server struct {
 	photos   *photos.Store
 	titles   *titles.Store
 	relay    relay.Relay
+	inline   inlineStore // listes HLS fabriquées dans une page (inline.go)
 	tv       *tv.Manager
 	ageBook  *profiles.AgeBook // âge conseillé des titres, pour les profils enfants
 	rules    *rules.Service
@@ -312,6 +313,8 @@ func (s *Server) handler() http.Handler {
 	s.watchRoutes(mux, do)
 	s.castRoutes(do)
 	s.browserRoutes(mux, do)
+	s.inlineRoutes(mux)
+	s.webReportRoutes(do)
 	s.websiteRoutes(mux, do)
 	s.photoRoutes(mux, do)
 	s.homeRoutes(mux, do)

@@ -101,6 +101,7 @@ func webSiteReady(s *siteView) {
 			}
 			s.mu.Lock()
 			s.st.Popup = to
+			s.st.Blocked = countBlocked(s.st.Blocked, to)
 			if s.popupTimer != nil {
 				s.popupTimer.Stop()
 			}

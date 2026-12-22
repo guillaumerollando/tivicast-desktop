@@ -120,6 +120,9 @@
     if (!o || typeof o !== "object") return;
     if (typeof o.url === "string" && o.url.length < 8192) add(o.url, typeof o.dur === "number" ? o.dur : 0, !!o.hls);
     if (o.drm && !drm) { drm = true; send({ do: "drm" }); }
+    if (typeof o.inline === "string" && o.inline.length < 4e6 && o.inline.lastIndexOf("#EXTM3U", 0) === 0 && typeof o.frame === "string")
+      send({ do: "inline", text: o.inline, frame: o.frame, ua: navigator.userAgent });
+    if (typeof o.aesKey === "string" && /^[0-9a-f]{32}$/.test(o.aesKey)) send({ do: "aeskey", key: o.aesKey });
     // Vidéo lancée par l'utilisateur : seulement s'il vient vraiment d'agir sur la page (un site ne peut pas le simuler).
     if (o.played && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) send({ do: "played", url: location.href });
   }
@@ -130,6 +133,10 @@
       var h = d.tivicastHook;
       if (h.drm) up({ drm: true });
       else if (typeof h.url === "string") candidate(h.url, 0, h.hls);
+      // Liste fabriquée dans ce cadre, et clé AES donnée par sa page : avec l'adresse de ce cadre (pas celle que dirait
+      // le site), base de ses adresses, Referer et Origin de ses morceaux.
+      else if (typeof h.inline === "string" && h.inline.length < 4e6) up({ inline: h.inline, frame: location.href });
+      else if (typeof h.aesKey === "string" && /^[0-9a-f]{32}$/.test(h.aesKey)) up({ aesKey: h.aesKey });
     } else if (TOP && d.tivicastFrame) take(d.tivicastFrame);
     else if (!TOP && d.tivicastDo && e.source === window.top) act(d.tivicastDo);
   });

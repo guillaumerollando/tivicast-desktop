@@ -171,9 +171,11 @@ type siteView struct {
 	mu           sync.Mutex
 	st           webState
 	cookie, ua   string
-	meta       control.PageMeta // ce que la page dit de sa série (sniff.js)
-	page         string // adresse sans ancre : une autre page oublie les vidéos de la précédente
-	shown        string // adresse de la vue à la dernière lecture
+	meta         control.PageMeta // ce que la page dit de sa série (sniff.js)
+	feed         inlineFeed       // listes fabriquées dans la page (web_inline.go)
+	jsFound      []webFound       // vidéos repérées par sniff.js (sans celles de feed)
+	page         string           // adresse sans ancre : une autre page oublie les vidéos de la précédente
+	shown        string           // adresse de la vue à la dernière lecture
 	at           rect
 	pushing      bool
 	popupTimer   *time.Timer
@@ -354,6 +356,7 @@ func (s *siteView) decide(decision, kind uintptr) uintptr {
 		}
 		s.mu.Lock()
 		s.st.Popup = to
+		s.st.Blocked = countBlocked(s.st.Blocked, to)
 		if s.popupTimer != nil {
 			s.popupTimer.Stop()
 		}
@@ -384,6 +387,8 @@ func (s *siteView) refresh() {
 	if s.st.Open && u == "about:blank" && webAddress(prev) { // revenu en arrière jusqu'à l'accueil du navigateur
 		s.st = webState{Played: s.st.Played}
 		s.page = ""
+		s.feed.reset()
+		s.jsFound = nil
 	}
 	if s.st.Open && webAddress(u) {
 		s.st.URL = u
@@ -404,7 +409,9 @@ func (s *siteView) refresh() {
 
 // forget : nouvelle page, on oublie ce qui venait de la précédente (s.mu tenu).
 func (s *siteView) forget() {
-	s.st.Found, s.st.DRM, s.st.Icon, s.st.Image = nil, false, "", ""
+	s.st.Found, s.st.DRM, s.st.Icon, s.st.Image, s.st.Blocked = nil, false, "", "", nil
+	s.feed.reset()
+	s.jsFound = nil
 	s.cookie = ""
 	s.meta = control.PageMeta{}
 	wk.eval(s.view, "window.__tivicast&&__tivicast.reset()", -1, world, 0, 0, 0, 0)
@@ -435,21 +442,48 @@ func (s *siteView) fullscreen(on bool) {
 	s.push()
 }
 
+// askInline demande au programme qui partage la liste fabriquée dans la page, et l'ajoute aux vidéos repérées.
+func (s *siteView) askInline(a *inlineAsk) {
+	x, ok := s.b.inline(a.q)
+	if !ok {
+		return
+	}
+	s.mu.Lock()
+	added := s.feed.got(a, x, s.st.Title)
+	if added {
+		s.st.Found = s.feed.with(s.jsFound)
+	}
+	s.mu.Unlock()
+	if added {
+		s.push()
+	}
+}
+
 // message : ce que le repérage envoie (monde isolé de la page ; le site peut tout au plus y proposer des vidéos).
 func (s *siteView) message(msg string) {
-	if len(msg) > 128<<10 {
+	if !messageSize(msg) {
 		return
 	}
 	var q struct {
-		Do, What, Icon, Image, Cookie, UA, URL string
-		Found                                  []webFound
-		Meta                                   control.PageMeta
+		Do, What, Icon, Image, Cookie, UA, URL, Text, Frame, Key string
+		Found                                                    []webFound
+		Meta                                                     control.PageMeta
 	}
 	if json.Unmarshal([]byte(msg), &q) != nil {
 		return
 	}
+	var ask *inlineAsk
+	defer func() {
+		if ask != nil {
+			go s.askInline(ask)
+		}
+	}()
 	s.mu.Lock()
 	switch q.Do {
+	case "inline":
+		ask = s.feed.list(q.Text, q.Frame, q.UA)
+	case "aeskey":
+		ask = s.feed.setKey(q.Key)
 	case "found":
 		var list []webFound
 		for _, f := range q.Found {
@@ -458,7 +492,8 @@ func (s *siteView) message(msg string) {
 				list = append(list, f)
 			}
 		}
-		s.st.Found, s.cookie, s.ua = list, clip(q.Cookie, 8<<10), clip(q.UA, 400)
+		s.jsFound, s.cookie, s.ua = list, clip(q.Cookie, 8<<10), clip(q.UA, 400)
+		s.st.Found = s.feed.with(list)
 	case "page":
 		s.st.Icon, s.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
 		s.meta = pageMeta(q.Meta)
@@ -581,6 +616,8 @@ func (s *siteView) do(what string) {
 			s.mu.Lock()
 			s.st = webState{Played: s.st.Played}
 			s.page = ""
+			s.feed.reset()
+			s.jsFound = nil
 			s.mu.Unlock()
 			wk.stop(s.view)
 			wk.loadURI(s.view, "about:blank")

@@ -94,3 +94,27 @@ func TestMeilleureQualite(t *testing.T) {
 		t.Error("liste de morceaux modifiée")
 	}
 }
+
+// Listes fabriquées dans une page : servies telles quelles, gardées, adresse introuvable sans la bonne clé.
+func TestListesGardees(t *testing.T) {
+	var r Relay
+	u, err := r.Put([]byte("#EXTM3U\n"), "application/vnd.apple.mpegurl", "master.m3u8")
+	if err != nil || !strings.HasPrefix(u, "http://127.0.0.1:") || !strings.HasSuffix(u, "/master.m3u8") {
+		t.Fatal(u, err)
+	}
+	if code, body := get(t, u, nil); code != 200 || body != "#EXTM3U\n" {
+		t.Error(code, body)
+	}
+	if !r.IsInline(u) || r.IsInline(r.Base()+"/x/AUTRE/master.m3u8") || r.IsInline("https://a.test/x/1/m.m3u8") {
+		t.Error("IsInline")
+	}
+	if code, _ := get(t, r.Base()+"/x/AUTRE/master.m3u8", nil); code != 404 {
+		t.Error(code)
+	}
+	for i := 0; i < keptInline; i++ {
+		_, _ = r.Put([]byte("k"), "application/octet-stream", "key.bin")
+	}
+	if code, _ := get(t, u, nil); code != 404 || r.IsInline(u) {
+		t.Error("la plus ancienne reste", code)
+	}
+}

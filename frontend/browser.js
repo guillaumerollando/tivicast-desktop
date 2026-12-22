@@ -12,8 +12,11 @@ const B = { home: null, menu: null };
 // W : la vue du site. st : son état, envoyé par la fenêtre (webState).
 // hold : la page dont une vidéo a été lancée (et mise en pause), pour le bandeau « Où regarder cette vidéo ? » ; closed :
 // fermé par l'utilisateur ; drmClosed : pages dont le message « vidéo protégée » a été fermé (il ne revient pas). player : le lecteur vidéo du PC (/api/players), lu une fois par bandeau.
+// miss : la page où le bandeau dit « Vidéo pas encore repérée » ; missSeen : combien de fois il l'a dit, par page ;
+// muted : sites où l'utilisateur ne veut plus le voir (« Ne plus afficher pour ce site », gardé par le programme) ;
+// search : l'attente d'une vidéo, sans télé choisie ; ytSeen : vidéos YouTube dont on a déjà dit qu'elles ne partent pas.
 const W = { embedded: null, st: { open: false, found: [] }, list: false, editing: false, placed: "", auto: null, done: new Set(), tap: false,
-  hold: "", closed: false, drmClosed: new Set(), player: null, sent: "" };
+  hold: "", closed: false, drmClosed: new Set(), player: null, sent: "", miss: "", missSeen: new Map(), muted: new Set(), search: null, ytSeen: new Set() };
 // Couleurs des tuiles de sites : celles du téléphone, tirées du nom du site (toujours la même pour un site).
 const SITE_COLORS = ["#2e6f8e", "#7a3e9d", "#2f8f6b", "#b5523b", "#3a5ba0", "#8e6a2e", "#9c2f5a"];
 const MORE = "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z";
@@ -78,7 +81,7 @@ function webState(st) {
   if (pageKey(st.url) !== pageKey(before.url)) W.hold = "";
   // Vidéo lancée dans la page (et mise en pause) : avec une télé choisie, elle y part toute seule, comme sur le
   // téléphone, et la barre « En cours » suffit ; sinon, le bandeau « Où regarder cette vidéo ? ».
-  if (st.played > (before.played || 0) && !userPlayed()) holdShow();
+  if (st.played > (before.played || 0)) onPlayed();
   if (st.url !== before.url) W.tap = false;
   if (view === "browser") updateBrowser();
 }
@@ -154,11 +157,78 @@ function userPlayed() {
   armAuto(15000, false);
   return true;
 }
+// onPlayed : une vidéo vient d'être lancée dans la page (et mise en pause). YouTube : rien ne sera repéré, on le dit
+// tout de suite, une fois par vidéo (comme le téléphone). Sinon, avec une télé choisie, elle y part toute seule ; sans
+// télé, le bandeau « Où regarder cette vidéo ? », qui dit au bout de 15 s si rien n'a été trouvé.
+function onPlayed() {
+  const key = pageKey(W.st.url);
+  if (isYouTube(W.st.url)) {
+    if (!W.ytSeen.has(key)) { W.ytSeen.add(key); W.hold = key; W.miss = ""; W.closed = false; updateBrowser(); }
+    return;
+  }
+  if (userPlayed()) return;
+  holdShow();
+  if (!webVideos().length) missWatch(15000, false);
+}
 // holdShow : le bandeau pour la page affichée (rien n'est parti tout seul, ou l'envoi a échoué).
 function holdShow() {
   W.hold = pageKey(W.st.url);
+  W.miss = "";
   W.closed = W.drmClosed.has(W.hold) && W.st.drm && !webVideos().length;
   updateBrowser();
+}
+// missWatch : attend une vidéo repérée (sans rien lancer : le bandeau propose alors ses choix) ; rien à temps : le dire.
+function missWatch(ms, manual) {
+  const key = pageKey(W.st.url), w = W.search = { until: Date.now() + ms };
+  const tick = () => {
+    if (W.search !== w || pageKey(W.st.url) !== key) return;
+    if (webVideos().length) { W.search = null; return updateBrowser(); }
+    if (Date.now() > w.until) { W.search = null; return missShow(manual); }
+    setTimeout(tick, 400);
+  };
+  tick();
+}
+// missShow : « Vidéo pas encore repérée », comme le téléphone : une seule fois par page quand la vidéo est lancée,
+// toujours après « Chercher encore », jamais sur un site où l'utilisateur ne veut plus le voir.
+function missShow(manual) {
+  const key = pageKey(W.st.url), n = W.missSeen.get(key) || 0;
+  W.hold = key;
+  if (missMuted(W.st.url) || (!manual && n)) return updateBrowser();
+  W.missSeen.set(key, n + 1);
+  W.miss = key;
+  W.closed = false;
+  updateBrowser();
+}
+// « Chercher encore » : le lecteur du site démarre, son coupé ; une vidéo trouvée part sur la télé choisie, ou le
+// bandeau propose ses choix.
+function searchAgain() {
+  W.miss = "";
+  updateBrowser();
+  webDo("nudge");
+  for (const ms of [2500, 5000]) setTimeout(() => { if (W.auto || W.search) webDo("nudge"); }, ms);
+  if (S.tv) armAuto(12000, true);
+  else missWatch(12000, true);
+}
+// Le site, pour « Ne plus afficher pour ce site » : son nom sans les sous-domaines (une adresse IP telle quelle).
+const siteOf = u => { const h = hostOf(u); return /^[\d.]+$|:/.test(h) ? h : h.split(".").slice(-2).join("."); };
+const missMuted = u => W.muted.has(siteOf(u));
+async function muteSite() {
+  const site = siteOf(W.st.url);
+  W.closed = true;
+  W.miss = "";
+  if (site) W.muted.add(site);
+  updateBrowser();
+  if (site) send("POST", "/api/browser/mute", { Site: site });
+}
+// « Signaler ce site » : un mail préparé, avec ce que le navigateur a vu sur la page (fenêtres de pub bloquées, vidéo
+// protégée, vidéos repérées), comme le téléphone.
+async function reportSite() {
+  const st = W.st;
+  W.closed = true;
+  updateBrowser();
+  const p = await fetch("/window/web/prefs").then(r => r.ok ? r.json() : null).catch(() => null);
+  send("POST", "/api/browser/report", { URL: st.url, Blocked: st.blocked || {}, Popups: p ? !!p.popups : null, DRM: !!st.drm,
+    Found: (st.found || []).map(f => ({ Host: f.host, HLS: !!f.hls, Dur: f.dur || 0 })) });
 }
 // armAuto : attend une vidéo repérée ; background : épisode suivant ouvert d'ici, la page d'avant ne compte pas.
 function armAuto(ms, manual, from = "", here = undefined) {
@@ -179,9 +249,9 @@ function armAuto(ms, manual, from = "", here = undefined) {
     if (Date.now() > a.until) {
       W.auto = null;
       W.tap = false;
-      // Envoi automatique sans vidéo trouvée : le bandeau (navigateur en repli) ; « Chercher encore » : la fenêtre.
-      if (manual) missDialog();
-      else if (!from) return holdShow();
+      // Envoi automatique sans vidéo trouvée : le bandeau le dit (une fois par page) ; après « Chercher encore », toujours.
+      if (manual) missShow(true);
+      else if (!from) { holdShow(); return missShow(false); }
       return updateBrowser();
     }
     setTimeout(tick, 400);
@@ -212,25 +282,6 @@ function webResume(url, here) {
   for (const d of [2000, 3500, 5000, 7000, 10000, 15000, 20000]) setTimeout(() => { if (W.auto && !webVideos().length) webDo("nudge"); }, d);
 }
 
-// Vidéo lancée mais pas repérée : on le dit, avec une issue (comme le téléphone).
-function missDialog() {
-  const t = T.browser, drm = W.st.drm;
-  const d = el("dialog", { class: "web-miss", onclose: () => d.remove() },
-    icon(WEB_ICONS.movie, "icon big-icon"),
-    el("h2", {}, drm ? t.missDrmTitle : t.missTitle),
-    el("p", { class: "soft" }, drm ? t.missDrm : t.missBody),
-    el("div", { class: "head" }, el("span", { class: "grow" }),
-      drm ? button("OK", () => d.close(), "main") : button(t.missReport, () => { d.close(); send("POST", "/api/open/bug"); }, "quiet"),
-      drm ? "" : button(t.missRetry, () => {
-        d.close();
-        webDo("nudge");
-        armAuto(12000, true);
-        for (const ms of [2500, 5000]) setTimeout(() => { if (W.auto) webDo("nudge"); }, ms);
-      }, "main")));
-  document.body.append(d);
-  d.showModal();
-}
-
 // ---------------------------------------------------------------- où regarder la vidéo lancée
 // Le lecteur vidéo du PC, celui que Tivicast prend pour une adresse (internal/system/stream.go : celui choisi, sinon le
 // premier installé ; jamais le programme par défaut, qui serait le navigateur).
@@ -249,12 +300,23 @@ const openMine = () => webPost("outside", { URL: W.st.url });
 function holdNote(list) {
   const t = T.browser, st = W.st, best = list[0];
   const link = el("button", { type: "button", class: "web-link", onclick: openMine }, t.openMine);
+  const mute = el("button", { type: "button", class: "web-link", onclick: muteSite }, t.missMute);
   const close = webIconButton(WEB_ICONS.close, t.close, () => { W.closed = true; updateBrowser(); });
+  const note = (...rows) => el("div", { class: "web-note", role: "status" }, el("div", { class: "grow" }, ...rows), close);
+  // YouTube : rien ne part d'ici ; la vidéo s'ouvre dans le navigateur du PC (le bouton d'envoi de YouTube y marche).
+  if (isYouTube(st.url)) return note(el("p", {}, el("b", {}, t.youtubeTitle)), el("p", { class: "web-note-body" }, t.youtubeBody),
+    el("div", { class: "web-note-actions" }, button(t.youtubeOpen, () => { W.closed = true; updateBrowser(); openMine(); }, "main")));
+  // Rien de repéré sur un site où l'utilisateur ne veut plus de message : pas de bandeau (il revient avec une vidéo).
+  if (!best && missMuted(st.url)) return "";
   if (st.drm && !best) return el("div", { class: "web-note", role: "status" },
-    el("div", { class: "grow" }, el("p", {}, t.drmBody(webHost(st.url))), link),
+    el("div", { class: "grow" }, el("p", {}, t.drmBody(webHost(st.url))), el("div", { class: "web-note-links" }, link, mute)),
     webIconButton(WEB_ICONS.close, t.close, () => { W.closed = true; W.drmClosed.add(pageKey(st.url)); updateBrowser(); }));
+  // Rien de repéré à temps : chercher encore, nous signaler le site, ou ne plus le dire sur ce site.
+  if (!best && W.miss === pageKey(st.url)) return note(el("p", {}, el("b", {}, t.missTitle)), el("p", { class: "web-note-body" }, t.missBody),
+    el("div", { class: "web-note-actions" }, button(t.missRetry, searchAgain, "main"), button(t.missReport, reportSite)),
+    el("div", { class: "web-note-links" }, link, mute));
   if (!W.player) { W.player = { name: "", none: false, loading: true }; webPlayer(); }
-  const youtube = isYouTube(st.url), pc = best && !youtube && !W.player.none && !W.player.loading;
+  const pc = best && !W.player.none && !W.player.loading;
   const buttons = [];
   if (best) {
     const tv = chosenTV();
@@ -267,7 +329,7 @@ function holdNote(list) {
   return el("div", { class: "web-note", role: "status" },
     el("div", { class: "grow" }, el("p", {}, t.holdTitle),
       buttons.length ? el("div", { class: "web-note-actions" }, ...buttons) : "",
-      !best || youtube || W.player.none ? link : ""),
+      !best || W.player.none ? link : ""),
     close);
 }
 
@@ -368,6 +430,7 @@ async function loadBrowserHome() {
   const h = await send("GET", "/api/browser/home");
   if (!h) return;
   B.home = h;
+  W.muted = new Set(h.muted || []);
   if (view === "browser") W.st.open ? drawWebBar() : drawBrowser();
 }
 

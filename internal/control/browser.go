@@ -116,7 +116,12 @@ func (s *Server) favorites() []Favorite { return home.Sites(s.Engine.Config.Dir(
 // watchWeb lit une vidéo d'une page sur la télé choisie, sinon dans un lecteur de ce PC.
 func (s *Server) watchWeb(ctx context.Context, q WebVideo) (watched, error) {
 	u := webAddress(q.URL)
-	if u == nil {
+	// Liste fabriquée dans la page (inline.go) : servie par le relais de ce PC, avec les en-têtes de son cadre.
+	inline, isInline := s.inline.headersOf(q.URL)
+	if isInline && s.Engine.Relay.IsInline(q.URL) {
+		u, _ = url.Parse(q.URL)
+		q.HLS = true
+	} else if isInline = false; u == nil {
 		return watched{}, webRefused
 	}
 	q.URL = u.String()
@@ -125,6 +130,9 @@ func (s *Server) watchWeb(ctx context.Context, q WebVideo) (watched, error) {
 		if v := q.Headers[k]; v != "" && len(v) < 8<<10 && !strings.ContainsAny(v, "\r\n") {
 			headers[k] = v
 		}
+	}
+	if isInline {
+		headers = inline
 	}
 	// L'historique retient la page : c'est elle qu'on retrouve, l'adresse de la vidéo change souvent.
 	key := q.URL

@@ -41,21 +41,22 @@ type webFound struct {
 
 // webState : ce que la page de l'appli montre du site (frontend/browser.js).
 type webState struct {
-	Open     bool        `json:"open"` // une page est ouverte (sinon l'accueil du navigateur)
-	URL      string      `json:"url"`
-	Title    string      `json:"title"`
-	Progress float64     `json:"progress"`
-	Loading  bool        `json:"loading"`
-	Back     bool        `json:"back"`
-	Forward  bool        `json:"forward"`
-	Found    []webFound  `json:"found"`
-	Problem  *webProblem `json:"problem"`
-	Popup    string      `json:"popup"` // fenêtre surgissante bloquée
-	DRM      bool        `json:"drm"`
-	Played   int         `json:"played"` // augmente à chaque vidéo lancée (et aussitôt mise en pause) dans la page
-	Icon     string      `json:"icon"`
-	Image    string      `json:"image"`
-	Full     bool        `json:"full"` // vidéo du site en plein écran
+	Open     bool           `json:"open"` // une page est ouverte (sinon l'accueil du navigateur)
+	URL      string         `json:"url"`
+	Title    string         `json:"title"`
+	Progress float64        `json:"progress"`
+	Loading  bool           `json:"loading"`
+	Back     bool           `json:"back"`
+	Forward  bool           `json:"forward"`
+	Found    []webFound     `json:"found"`
+	Problem  *webProblem    `json:"problem"`
+	Popup    string         `json:"popup"`   // fenêtre surgissante bloquée
+	Blocked  map[string]int `json:"blocked"` // fenêtres de pub bloquées sur la page, par site (pour « Signaler ce site »)
+	DRM      bool           `json:"drm"`
+	Played   int            `json:"played"` // augmente à chaque vidéo lancée (et aussitôt mise en pause) dans la page
+	Icon     string         `json:"icon"`
+	Image    string         `json:"image"`
+	Full     bool           `json:"full"` // vidéo du site en plein écran
 }
 
 type webProblem struct {
@@ -140,17 +141,20 @@ type webEngine interface {
 // pane : la vue du site et son état, vus de la page de l'appli.
 type pane struct {
 	e       webEngine
-	invoke  func(func())                            // fil de l'interface
-	exec    func(js string)                         // script dans la page de l'appli
-	play    func(control.WebVideo) (string, string) // lire une vidéo de la liste (browser.play) : phrase, code d'erreur
-	outside func(string) error                      // ouvrir dans le navigateur du système
+	invoke  func(func())                                         // fil de l'interface
+	exec    func(js string)                                      // script dans la page de l'appli
+	play    func(control.WebVideo) (string, string)              // lire une vidéo de la liste (browser.play) : phrase, code d'erreur
+	outside func(string) error                                   // ouvrir dans le navigateur du système
+	inline  func(control.InlineList) (control.InlineFound, bool) // liste fabriquée dans la page (web_inline.go)
 
 	mu         sync.Mutex
 	st         webState
 	cookie, ua string
 	meta       control.PageMeta // ce que la page dit de sa série (sniff.js)
-	page       string // adresse sans ancre : une autre page oublie les vidéos de la précédente
-	shown      string // adresse de la vue à la dernière lecture
+	feed       inlineFeed       // listes fabriquées dans la page
+	jsFound    []webFound       // vidéos repérées par sniff.js (sans celles de feed)
+	page       string           // adresse sans ancre : une autre page oublie les vidéos de la précédente
+	shown      string           // adresse de la vue à la dernière lecture
 	at         rect
 	pushing    bool
 	popupTimer *time.Timer
@@ -179,6 +183,8 @@ func (p *pane) refresh() {
 	if p.st.Open && (i.URL == "about:blank" || i.URL == "") && webAddress(prev) { // revenu jusqu'à l'accueil du navigateur
 		p.st = webState{Played: p.st.Played}
 		p.page = ""
+		p.feed.reset()
+		p.jsFound = nil
 	}
 	if p.st.Open && webAddress(i.URL) {
 		p.st.URL = i.URL
@@ -199,7 +205,9 @@ func (p *pane) refresh() {
 
 // forget : nouvelle page, on oublie ce qui venait de la précédente (p.mu tenu).
 func (p *pane) forget() {
-	p.st.Found, p.st.DRM, p.st.Icon, p.st.Image = nil, false, "", ""
+	p.st.Found, p.st.DRM, p.st.Icon, p.st.Image, p.st.Blocked = nil, false, "", "", nil
+	p.feed.reset()
+	p.jsFound = nil
 	p.cookie = ""
 	p.meta = control.PageMeta{}
 	p.e.run("window.__tivicast&&__tivicast.reset()")
@@ -251,6 +259,7 @@ func (p *pane) newWindow(to string, clicked bool) {
 	}
 	p.mu.Lock()
 	p.st.Popup = to
+	p.st.Blocked = countBlocked(p.st.Blocked, to)
 	if p.popupTimer != nil {
 		p.popupTimer.Stop()
 	}
@@ -266,19 +275,29 @@ func (p *pane) newWindow(to string, clicked bool) {
 
 // message : ce que le repérage envoie (le site peut tout au plus y proposer des vidéos).
 func (p *pane) message(msg string) {
-	if len(msg) > 128<<10 {
+	if !messageSize(msg) {
 		return
 	}
 	var q struct {
-		Do, What, Icon, Image, Cookie, UA, URL string
-		Found                                  []webFound
-		Meta                                   control.PageMeta
+		Do, What, Icon, Image, Cookie, UA, URL, Text, Frame, Key string
+		Found                                                    []webFound
+		Meta                                                     control.PageMeta
 	}
 	if json.Unmarshal([]byte(msg), &q) != nil {
 		return
 	}
+	var ask *inlineAsk
+	defer func() {
+		if ask != nil {
+			go p.askInline(ask)
+		}
+	}()
 	p.mu.Lock()
 	switch q.Do {
+	case "inline":
+		ask = p.feed.list(q.Text, q.Frame, q.UA)
+	case "aeskey":
+		ask = p.feed.setKey(q.Key)
 	case "found":
 		var list []webFound
 		for _, f := range q.Found {
@@ -287,7 +306,8 @@ func (p *pane) message(msg string) {
 				list = append(list, f)
 			}
 		}
-		p.st.Found, p.cookie, p.ua = list, clip(q.Cookie, 8<<10), clip(q.UA, 400)
+		p.jsFound, p.cookie, p.ua = list, clip(q.Cookie, 8<<10), clip(q.UA, 400)
+		p.st.Found = p.feed.with(list)
 	case "page":
 		p.st.Icon, p.st.Image = webOrEmpty(q.Icon), webOrEmpty(q.Image)
 		p.meta = pageMeta(q.Meta)
@@ -323,6 +343,26 @@ func (p *pane) message(msg string) {
 	p.mu.Unlock()
 	p.place()
 	p.push()
+}
+
+// askInline demande au programme qui partage la liste fabriquée dans la page, et l'ajoute aux vidéos repérées.
+func (p *pane) askInline(a *inlineAsk) {
+	if p.inline == nil {
+		return
+	}
+	x, ok := p.inline(a.q)
+	if !ok {
+		return
+	}
+	p.mu.Lock()
+	added := p.feed.got(a, x, p.st.Title)
+	if added {
+		p.st.Found = p.feed.with(p.jsFound)
+	}
+	p.mu.Unlock()
+	if added {
+		p.push()
+	}
 }
 
 // push envoie l'état à la page de l'appli, regroupé (une page qui charge change d'état sans arrêt).
@@ -396,6 +436,8 @@ func (p *pane) do(what string) {
 			p.mu.Lock()
 			p.st = webState{Played: p.st.Played}
 			p.page = ""
+			p.feed.reset()
+			p.jsFound = nil
 			p.mu.Unlock()
 			p.e.stop()
 			p.e.load("about:blank")

@@ -79,7 +79,7 @@ var dismissMu sync.Mutex
 
 func (s *Server) websiteRoutes(mux *http.ServeMux, do func(string, func(*http.Request) error)) {
 	mux.HandleFunc("GET /api/browser/home", func(w http.ResponseWriter, _ *http.Request) {
-		answer(w, map[string]any{"starters": starters, "favorites": s.favorites(), "dismissed": s.dismissed()})
+		answer(w, map[string]any{"starters": starters, "favorites": s.favorites(), "dismissed": s.dismissed(), "muted": s.muted()})
 	})
 	// « Ne plus proposer » un site de la liste.
 	do("POST /api/browser/dismiss", func(r *http.Request) error {

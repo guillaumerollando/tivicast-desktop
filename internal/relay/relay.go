@@ -34,6 +34,9 @@ type Relay struct {
 	base  string
 	order []string
 	open  map[string]session
+	// Listes et clés fabriquées dans une page (inline.go) : elles n'ont pas d'adresse sur le réseau, le relais les sert.
+	inline map[string]stored
+	kept   []string
 }
 
 type session struct {
@@ -51,20 +54,27 @@ func (r *Relay) Open(address string, headers map[string]string, best bool) (stri
 	if err != nil {
 		return "", err
 	}
+	base, err := r.listen()
+	if err != nil {
+		return "", err
+	}
+	return base + r.add(base, u, headers, best), nil
+}
+
+// listen ouvre le relais sur ce PC seulement (127.0.0.1), une fois, et rend son adresse.
+func (r *Relay) listen() (string, error) {
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.base == "" {
 		l, err := net.Listen("tcp4", "127.0.0.1:0")
 		if err != nil {
-			r.mu.Unlock()
 			return "", err
 		}
 		r.base = "http://" + l.Addr().String()
 		s := &http.Server{Handler: r, ReadHeaderTimeout: 10 * time.Second, ErrorLog: slog.NewLogLogger(slog.DiscardHandler, 0)}
 		go func() { _ = s.Serve(l) }()
 	}
-	base := r.base
-	r.mu.Unlock()
-	return base + r.add(base, u, headers, best), nil
+	return r.base, nil
 }
 
 // OpenAt prépare une chaîne pour un appareil de la maison et rend son chemin. base : l'adresse, chez nous, où ce relais répond ;
@@ -141,6 +151,10 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		return
 	}
 	key := p[1]
+	if key == "x" {
+		r.serveInline(w, q, p)
+		return
+	}
 	r.mu.Lock()
 	s, ok := r.open[key]
 	r.mu.Unlock()
