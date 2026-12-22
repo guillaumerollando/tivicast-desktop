@@ -218,6 +218,8 @@ function buildBar(box, c, key) {
 
 function openPlaying() {
   if (!S.cast || TV.screen) return;
+  // L'Ambiance a son propre écran (ambiance.js), comme sur le téléphone.
+  if (typeof ambianceOnTV === "function" && ambianceOnTV(S.cast)) return openAmbiance();
   closeTVMenu();
   const node = el("div", { class: "playing", tabIndex: -1 });
   node.setAttribute("role", "dialog");

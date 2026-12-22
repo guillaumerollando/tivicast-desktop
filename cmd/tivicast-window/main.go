@@ -88,7 +88,7 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 	files := http.FileServerFS(frontend.Files)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// La page ne peut rien charger d'ailleurs, même si un nom de fichier contenait du code, ni être mise dans un cadre.
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self'; frame-ancestors 'none'")
 		files.ServeHTTP(w, r)
 	})
 	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: "tivicast"})
@@ -97,6 +97,7 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 	mux.Handle("/api/", proxy)
 	photoPicker(mux, win)
 	filePicker(mux, win)
+	musicPicker(mux, win)
 	frameRoutes(mux, win)
 	mux.HandleFunc("POST /window/pick", func(w http.ResponseWriter, r *http.Request) {
 		// Fenêtre de choix du système : le programme ne voit que le dossier choisi.

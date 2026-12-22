@@ -363,6 +363,7 @@ function render(force) {
   closeSheet();
   if (view === "channels") return renderChannels(force);
   if (view === "browser" && typeof renderBrowser === "function") return renderBrowser(force);
+  if (view === "ambiance" && typeof renderAmbiance === "function") return renderAmbiance(force);
 
   // Ne redessine que si quelque chose de visible a changé : pas de clignotement, et la saisie en cours reste.
   const { version, catalog, titles, channels, channelsKey, online, history, tvs, tv, tvSearching, cast, ...rest } = S;
