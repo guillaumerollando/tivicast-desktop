@@ -44,9 +44,10 @@ exe=ffmpeg
 strip=strip
 case "$target" in
 windows-x64)
+  # --enable-d3d11va : l'encodeur h264_mf de FFmpeg 8 en a besoin pour compiler (ID3D11DeviceContext dans mfenc.c).
   encoders="$encoders h264_mf"
   flags="--target-os=mingw32 --arch=x86_64 --cross-prefix=x86_64-w64-mingw32- --enable-cross-compile
-    --enable-w32threads --enable-mediafoundation --extra-ldflags=-static"
+    --enable-w32threads --enable-mediafoundation --enable-d3d11va --extra-ldflags=-static"
   exe=ffmpeg.exe
   strip=x86_64-w64-mingw32-strip
   ;;
