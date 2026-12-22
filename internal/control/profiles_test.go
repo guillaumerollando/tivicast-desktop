@@ -38,17 +38,27 @@ func TestProfilsFenetre(t *testing.T) {
 		t.Fatal(code)
 	}
 	// Le profil d'un téléphone relié ; un téléphone inconnu, non.
-	if code, _ := send(t, c, "POST", "/api/devices/tel/profile", `{"pinned":true,"profile":"`+id+`"}`); code != http.StatusNotFound {
+	if code, _ := send(t, c, "POST", "/api/devices/tel/profile", `{"profile":"`+id+`"}`); code != http.StatusNotFound {
 		t.Fatal("téléphone inconnu", code)
 	}
 	if err := s.Engine.Config.Update(func(d *config.Data) error { d.Devices = append(d.Devices, config.Device{ID: "tel"}); return nil }); err != nil {
 		t.Fatal(err)
 	}
-	if code, body := send(t, c, "POST", "/api/devices/tel/profile", `{"pinned":true,"profile":"`+id+`"}`); code >= 300 {
+	if code, body := send(t, c, "POST", "/api/devices/tel/profile", `{"profile":"`+id+`"}`); code >= 300 {
 		t.Fatal(code, body)
 	}
-	if ph := get(t, c, "").Profiles.Phones["tel"]; !ph.Pinned || ph.Profile != id {
+	if ph := get(t, c, "").Profiles.Phones["tel"]; !ph.Asked || ph.Want != id || ph.Now() != id {
 		t.Fatal(ph)
+	}
+	// Le profil de départ se modifie aussi (nom, couleur, enfant), et ne se supprime pas.
+	if code, body := send(t, c, "POST", "/api/main-profile", `{"name":"Papa","age":16,"color":4283215696}`); code != http.StatusBadRequest {
+		t.Fatal("couleur hors liste", code, body)
+	}
+	if code, body := send(t, c, "POST", "/api/main-profile", `{"name":"Papa","age":16,"color":4283417591}`); code >= 300 {
+		t.Fatal(code, body)
+	}
+	if st = get(t, c, ""); st.Profiles.Main.Name != "Papa" || st.Profiles.Main.Age != 16 || st.Profiles.Main.Color != 4283417591 || len(st.Profiles.Colors) != 7 {
+		t.Fatal("profil de départ", st.Profiles.Main)
 	}
 	// Les âges : sans affiches demandées à TMDB, rien n'est demandé, la réponse est vide.
 	if code, body := send(t, c, "GET", "/api/profiles/ages", ""); code != http.StatusOK || !strings.Contains(body, `"ages":{}`) {
@@ -57,7 +67,7 @@ func TestProfilsFenetre(t *testing.T) {
 	if code, _ := send(t, c, "DELETE", "/api/profiles/"+id, ""); code >= 300 {
 		t.Fatal(code)
 	}
-	if st = get(t, c, ""); len(st.Profiles.List) != 0 || st.Profiles.Current != "" || st.Profiles.Phones["tel"].Pinned {
+	if st = get(t, c, ""); len(st.Profiles.List) != 0 || st.Profiles.Current != "" || st.Profiles.Phones["tel"].Asked {
 		t.Fatal("suppression", st.Profiles)
 	}
 	// Les phrases des profils rejoignent celles de la fenêtre.

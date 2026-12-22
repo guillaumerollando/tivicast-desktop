@@ -187,9 +187,9 @@ paths:
       description: |
         Le téléphone envoie ses relevés ; le PC répond par ceux qui sont plus récents chez lui. Par vidéo, le plus récent
         gagne. À refaire à la liaison, après une lecture, au changement de profil et à l'événement `history_changed`.
-        Chaque profil a son historique : celui du profil `profile` choisi sur le téléphone (vide : celui de départ), sauf
-        si le PC a fixé un profil à ce téléphone (réglage du PC ; voir `/v1/profiles`). Un profil supprimé : rien n'est
-        repris ni rendu. Ce que le PC rend va dans le profil choisi sur le téléphone au moment de l'envoi.
+        Chaque profil a son historique : celui du profil `profile` choisi sur le téléphone (vide : celui de départ). Un
+        profil supprimé : rien n'est repris ni rendu. Ce que le PC rend va dans le profil choisi sur le téléphone au
+        moment de l'envoi.
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/History" } } } }
       responses:
         "200": { description: Relevés plus récents sur le PC., content: { application/json: { schema: { $ref: "#/components/schemas/History" } } } }
@@ -199,10 +199,14 @@ paths:
       summary: Mettre en commun la liste des profils de la famille
       description: |
         Seulement si `features` contient `profiles`. Le téléphone donne toute sa liste (supprimés compris, comme il la
-        recopie sur sa télé) et le profil qu'il a choisi ; le PC rend les deux listes réunies, que le téléphone reprend.
-        Par profil : supprimé d'un côté, supprimé partout ; sinon le plus grand `at` gagne. À refaire à la liaison, à
-        chaque changement de la liste ou du profil choisi, et à l'événement `profiles_changed`. Le profil choisi reste
-        propre à chaque appareil : `profile` dit seulement dans quel profil le PC range l'historique de ce téléphone.
+        recopie sur sa télé), son profil de départ `main` et le profil qu'il a choisi ; le PC rend les deux listes
+        réunies et le profil de départ, que le téléphone reprend. Par profil : supprimé d'un côté, supprimé partout ;
+        sinon le plus grand `at` gagne (le profil de départ aussi : nom, couleur, enfant). À refaire à la liaison, à
+        chaque changement de la liste, du profil de départ ou du profil choisi, et à l'événement `profiles_changed`. Le
+        profil choisi est propre à chaque appareil ; un téléphone, c'est un profil : le PC range son historique dans
+        celui qu'il a choisi (`profile`). Si on a choisi dans la fenêtre du PC un autre profil pour ce téléphone,
+        `switch` le donne : le téléphone passe dessus (et le dit), puis refait l'échange ; la demande est faite quand
+        `current` vaut `switch`.
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Profiles" } } } }
       responses:
         "200": { description: La liste réunie., content: { application/json: { schema: { $ref: "#/components/schemas/ProfilesReply" } } } }
@@ -588,14 +592,25 @@ components:
       required: [profiles]
       properties:
         profiles: { type: array, items: { $ref: "#/components/schemas/Profile" } }
+        main: { $ref: "#/components/schemas/MainProfile" }
         current: { type: string, description: "Le profil choisi sur le téléphone ; vide : celui de départ." }
+    MainProfile:
+      type: object
+      description: "Le profil de départ : `name` vide (« Principal » dans la langue de chacun), `color` 0 (celle de l'appli), `age`, `unknown`, `at` ; `id` vide, jamais supprimé."
+      properties:
+        name: { type: string }
+        age: { type: integer }
+        color: { type: integer, format: int64 }
+        unknown: { type: boolean }
+        at: { type: integer, format: int64 }
     ProfilesReply:
       type: object
       required: [profiles, profile]
       properties:
         profiles: { type: array, items: { $ref: "#/components/schemas/Profile" } }
-        profile: { type: string, description: "Le profil dont le PC échange l'historique avec ce téléphone." }
-        pinned: { type: boolean, description: "Ce profil est fixé à ce téléphone dans les réglages du PC." }
+        main: { $ref: "#/components/schemas/MainProfile" }
+        profile: { type: string, description: "Le profil dont le PC échange l'historique avec ce téléphone : celui qu'il a choisi." }
+        switch: { type: string, description: "Présent : le profil (vide : celui de départ) sur lequel le PC demande à ce téléphone de passer." }
     Look:
       type: object
       required: [accent, oled, at]

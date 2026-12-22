@@ -18,7 +18,10 @@
  "profiles.unknownText": "Własne nagrania, pliki, których aplikacja nie rozpoznaje",
  "profiles.switch": "Zmień profil",
  "profiles.phone": "Profil tego telefonu",
- "profiles.phoneText": "To, co ogląda, trafia do tego profilu, a on dostaje jego „Oglądaj dalej” i obejrzane.",
- "profiles.phoneAuto": "Jak w telefonie ({0})",
- "profiles.now": "Profil: {0}"
+ "profiles.phoneText": "Telefon przełącza się na ten profil: to, co ogląda, trafia tam, a on dostaje jego „Kontynuuj” i obejrzane.",
+ "profiles.now": "Profil: {0}",
+ "profiles.thisPc": "Ten komputer",
+ "profiles.pending": "czeka na telefon",
+ "profiles.color": "Kolor",
+ "profiles.phonesText": "Każdy telefon to profil: wybierz go tutaj, a telefon przełączy się, gdy tylko zostanie otwarty."
 }

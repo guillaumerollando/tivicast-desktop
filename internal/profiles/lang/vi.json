@@ -18,7 +18,10 @@
  "profiles.unknownText": "Video cá nhân, tệp mà ứng dụng không nhận ra",
  "profiles.switch": "Đổi hồ sơ",
  "profiles.phone": "Hồ sơ của điện thoại này",
- "profiles.phoneText": "Nội dung nó xem sẽ vào hồ sơ này, và nó nhận “Xem tiếp” cùng danh sách đã xem của hồ sơ đó.",
- "profiles.phoneAuto": "Như trên điện thoại ({0})",
- "profiles.now": "Hồ sơ: {0}"
+ "profiles.phoneText": "Điện thoại chuyển sang hồ sơ này: những gì nó xem sẽ vào đây, và nó nhận “Xem tiếp” cùng danh sách đã xem của hồ sơ này.",
+ "profiles.now": "Hồ sơ: {0}",
+ "profiles.thisPc": "PC này",
+ "profiles.pending": "đang chờ điện thoại",
+ "profiles.color": "Màu",
+ "profiles.phonesText": "Mỗi điện thoại là một hồ sơ: chọn ở đây, điện thoại sẽ chuyển sang ngay khi được mở."
 }

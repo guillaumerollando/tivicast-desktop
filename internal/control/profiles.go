@@ -18,14 +18,16 @@ import (
 // ProfilesState : ce que la fenêtre montre des profils.
 type ProfilesState struct {
 	List    []profiles.Profile        `json:"list"`    // profils ajoutés ; vide : pas de profils, rien ne change
+	Main    profiles.Profile          `json:"main"`    // le profil de départ (nom vide : « Principal » ; couleur 0 : Tivicast)
+	Colors  []int64                   `json:"colors"`  // couleurs qu'on peut choisir
 	Current string                    `json:"current"` // profil choisi sur ce PC ; vide : celui de départ
 	Ages    string                    `json:"ages"`    // change quand des âges conseillés arrivent
-	Phones  map[string]profiles.Phone `json:"phones"`  // réglage de chaque téléphone relié
+	Phones  map[string]profiles.Phone `json:"phones"`  // profil de chaque téléphone relié (choisi, ou demandé par ce PC)
 }
 
 func (s *Server) profilesState() ProfilesState {
 	p := s.Engine.Profiles
-	return ProfilesState{List: p.List(), Current: p.Current(), Ages: s.ageBook.Rev(), Phones: p.Phones()}
+	return ProfilesState{List: p.List(), Main: p.MainProfile(), Colors: profiles.Colors, Current: p.Current(), Ages: s.ageBook.Rev(), Phones: p.Phones()}
 }
 
 // fillAges demande à TMDB l'âge des titres reconnus qui n'en ont pas, s'il y a un profil enfant (comme le téléphone).
@@ -64,6 +66,7 @@ func (s *Server) profileRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 		Name    string
 		Age     *int // absent : adulte
 		Unknown bool
+		Color   int64 // 0 : la suivante (ajout), la même (modification), celle de Tivicast (profil de départ)
 	}
 	read := func(r *http.Request) (form, int, error) {
 		var q form
@@ -86,7 +89,7 @@ func (s *Server) profileRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 		if err != nil {
 			return err
 		}
-		if _, err := p.Add(q.Name, age, q.Unknown); err != nil {
+		if _, err := p.Add(q.Name, age, q.Unknown, q.Color); err != nil {
 			return profileError(err)
 		}
 		go s.fillAges()
@@ -97,7 +100,19 @@ func (s *Server) profileRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 		if err != nil {
 			return err
 		}
-		if err := p.Edit(r.PathValue("id"), q.Name, age, q.Unknown); err != nil {
+		if err := p.Edit(r.PathValue("id"), q.Name, age, q.Unknown, q.Color); err != nil {
+			return profileError(err)
+		}
+		go s.fillAges()
+		return nil
+	})
+	// Le profil de départ : nom (vide : « Principal »), couleur, enfant ; il ne se supprime pas.
+	do("POST /api/main-profile", func(r *http.Request) error {
+		q, age, err := read(r)
+		if err != nil {
+			return err
+		}
+		if err := p.Edit(profiles.Main, q.Name, age, q.Unknown, q.Color); err != nil {
 			return profileError(err)
 		}
 		go s.fillAges()
@@ -112,19 +127,16 @@ func (s *Server) profileRoutes(mux *http.ServeMux, do func(string, func(*http.Re
 		}
 		return profileError(p.Switch(q.ID))
 	})
-	// « Ce téléphone, c'est le profil X » ; Pinned faux : comme sur le téléphone.
+	// « Ce téléphone, c'est le profil X » : il passe sur ce profil (vide : celui de départ) au prochain échange.
 	do("POST /api/devices/{id}/profile", func(r *http.Request) error {
-		var q struct {
-			Pinned  bool
-			Profile string
-		}
+		var q struct{ Profile string }
 		if json.NewDecoder(r.Body).Decode(&q) != nil {
 			return apierr.BadRequest
 		}
 		id := r.PathValue("id")
 		for _, d := range s.Engine.Config.Get().Devices {
 			if d.ID == id {
-				return profileError(p.Pin(id, q.Pinned, q.Profile))
+				return profileError(p.Ask(id, q.Profile))
 			}
 		}
 		return apierr.NotFound

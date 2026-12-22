@@ -18,7 +18,10 @@
  "profiles.save": "Opslaan",
  "profiles.switch": "Profiel wisselen",
  "profiles.phone": "Profiel van deze telefoon",
- "profiles.phoneText": "Wat hij kijkt gaat naar dit profiel, en hij krijgt diens ‘Verder kijken’ en bekeken-lijst.",
- "profiles.phoneAuto": "Zoals op de telefoon ({0})",
- "profiles.now": "Profiel: {0}"
+ "profiles.phoneText": "De telefoon schakelt naar dit profiel: wat hij kijkt komt daar terecht, en hij krijgt dat ‘Verder kijken’ en de bekeken lijst.",
+ "profiles.now": "Profiel: {0}",
+ "profiles.thisPc": "Deze pc",
+ "profiles.pending": "wacht op de telefoon",
+ "profiles.color": "Kleur",
+ "profiles.phonesText": "Elke telefoon is een profiel: kies het hier en de telefoon schakelt over zodra hij open is."
 }

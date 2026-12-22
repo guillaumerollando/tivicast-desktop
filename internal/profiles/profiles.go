@@ -2,10 +2,11 @@
 // « vu » (son historique, internal/history) ; un profil enfant ne montre que ce qui est de son âge (âge conseillé de
 // TMDB ; inconnu : caché, sauf s'il le permet), sans chaînes ni abonnements ni films libres.
 //
-// Discret : sans profil ajouté, rien ne change (le profil de départ, sans nom, garde l'historique d'avant). La liste est
-// en commun avec les téléphones reliés (POST /v1/profiles), qui la recopient sur leur télé ; le profil choisi reste propre
-// à chaque appareil. Chaque téléphone relié échange l'historique d'un profil : celui qu'il a choisi, ou celui qu'on lui a
-// fixé dans les réglages du PC (« ce téléphone, c'est le profil de Léa »).
+// Discret : sans profil ajouté, rien ne change (le profil de départ, « Principal », garde l'historique d'avant ; on peut
+// lui donner un nom, une couleur, ou en faire un profil enfant, comme aux autres). La liste et le profil de départ sont en
+// commun avec les téléphones reliés (POST /v1/profiles), qui les recopient sur leur télé ; le profil choisi reste propre à
+// chaque appareil. Chaque téléphone relié échange l'historique du profil qu'il a choisi : un téléphone, c'est un profil.
+// Le PC peut le changer (« ce téléphone, c'est Léa ») : le téléphone passe sur ce profil au prochain échange.
 package profiles
 
 import (
@@ -44,6 +45,9 @@ const (
 // Mêmes couleurs que le téléphone, dans le même ordre.
 var colors = []int64{0xFF4FC3F7, 0xFF81C784, 0xFFF06292, 0xFFBA68C8, 0xFFFFD54F, 0xFF4DB6AC}
 
+// Colors : les couleurs qu'on peut choisir pour un profil (celle de Tivicast, puis celles données aux nouveaux).
+var Colors = append([]int64{defColor}, colors...)
+
 // Profile est un profil ajouté, au format du téléphone. Age : âge conseillé maximal d'un profil enfant (-1 : adulte).
 // Unknown : profil enfant, montrer aussi ce dont l'âge est inconnu. Gone : supprimé (gardé pour que la suppression
 // passe partout). At : dernier changement, en millisecondes ; le plus récent gagne.
@@ -60,12 +64,20 @@ type Profile struct {
 // Kid : profil enfant.
 func (p Profile) Kid() bool { return p.Age >= 0 }
 
-// Phone : le réglage d'un téléphone relié. Pinned : ce téléphone va toujours dans Profile ; sinon dans celui qu'il a
-// choisi lui-même (Chosen, dit à chaque échange ; vide : le profil de départ).
+// Phone : un téléphone relié et son profil. Chosen : celui qu'il a choisi (dit à chaque échange ; vide : le profil de
+// départ). Asked : le PC lui a demandé de passer sur Want, il le fera au prochain échange de /v1/profiles.
 type Phone struct {
-	Pinned  bool   `json:"pinned,omitempty"`
-	Profile string `json:"profile,omitempty"`
-	Chosen  string `json:"chosen,omitempty"`
+	Chosen string `json:"chosen,omitempty"`
+	Asked  bool   `json:"asked,omitempty"`
+	Want   string `json:"want,omitempty"`
+}
+
+// Now : le profil de ce téléphone tel que le PC le montre (celui demandé, tant qu'il n'y est pas passé).
+func (p Phone) Now() string {
+	if p.Asked {
+		return p.Want
+	}
+	return p.Chosen
 }
 
 // History : ce que les profils demandent à l'historique.
@@ -76,6 +88,7 @@ type History interface {
 
 type file struct {
 	List    []Profile        `json:"list"`
+	Main    Profile          `json:"main"` // le profil de départ : nom (vide : « Principal »), couleur (0 : celle de Tivicast), enfant
 	Current string           `json:"current"`
 	Phones  map[string]Phone `json:"phones,omitempty"`
 }
@@ -112,6 +125,7 @@ func Open(dir string, log *slog.Logger, h History) *Store {
 		var f file
 		if json.Unmarshal(b, &f) == nil {
 			f.List = clean(f.List)
+			f.Main = cleanMain(f.Main)
 			s.f = f
 		} else {
 			log.Warn("profils illisibles, mis de côté")
@@ -121,6 +135,7 @@ func Open(dir string, log *slog.Logger, h History) *Store {
 	if s.f.Phones == nil {
 		s.f.Phones = map[string]Phone{}
 	}
+	s.f.Main = cleanMain(s.f.Main)
 	if !s.exists(s.f.Current) {
 		s.f.Current = Main
 	}
@@ -158,6 +173,20 @@ func clean(l []Profile) []Profile {
 	return out
 }
 
+// cleanMain : le profil de départ, sans identifiant, jamais supprimé ; sans nom, il s'appelle « Principal ».
+func cleanMain(p Profile) Profile {
+	p.ID, p.Gone = Main, false
+	p.Name = cut(strings.TrimSpace(p.Name))
+	if p.Age < 0 || p.Age > 21 {
+		p.Age = -1
+	}
+	if p.Age == 0 && p.At == 0 && p.Name == "" { // jamais modifié (fichier d'avant) : adulte
+		p.Age = -1
+	}
+	p.Unknown = p.Unknown && p.Kid()
+	return p
+}
+
 func cut(s string) string {
 	if utf8.RuneCountInString(s) <= maxName {
 		return s
@@ -174,6 +203,9 @@ func (s *Store) exists(id string) bool {
 }
 
 func (s *Store) find(id string) (Profile, bool) {
+	if id == Main {
+		return s.f.Main, true
+	}
 	for _, p := range s.f.List {
 		if p.ID == id && !p.Gone {
 			return p, true
@@ -215,14 +247,25 @@ func (s *Store) Current() string {
 	return s.f.Current
 }
 
-// Chosen rend le profil choisi sur ce PC ; ok faux pour le profil de départ.
+// Chosen rend le profil choisi sur ce PC ; ok faux pour le profil de départ (rendu quand même : il peut être enfant).
 func (s *Store) Chosen() (Profile, bool) {
 	if s == nil {
-		return Profile{}, false
+		return cleanMain(Profile{}), false
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.find(s.f.Current)
+	p, _ := s.find(s.f.Current)
+	return p, s.f.Current != Main
+}
+
+// MainProfile rend le profil de départ (nom vide : « Principal » dans la langue de chacun).
+func (s *Store) MainProfile() Profile {
+	if s == nil {
+		return cleanMain(Profile{})
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.f.Main
 }
 
 // Rev change avec les profils et les réglages des téléphones.
@@ -235,9 +278,9 @@ func (s *Store) Rev() string {
 	return strconv.FormatInt(s.rev, 36)
 }
 
-// AnyKid : au moins un profil enfant (les âges conseillés ne sont demandés qu'alors).
+// AnyKid : au moins un profil enfant, celui de départ compris (les âges conseillés ne sont demandés qu'alors).
 func (s *Store) AnyKid() bool {
-	return slices.ContainsFunc(s.List(), Profile.Kid)
+	return s.MainProfile().Kid() || slices.ContainsFunc(s.List(), Profile.Kid)
 }
 
 // Allows dit si un profil peut voir un titre d'âge conseillé age (-1 : inconnu) : tout pour un adulte ; pour un enfant,
@@ -274,8 +317,13 @@ func valid(name string, age int) bool {
 	return strings.TrimSpace(name) != "" && (age == -1 || slices.Contains(Ages, age))
 }
 
-// Add ajoute un profil. age : -1 pour un adulte.
-func (s *Store) Add(name string, age int, unknown bool) (Profile, error) {
+func validColor(c int64) bool { return c == 0 || slices.Contains(Colors, c) }
+
+// Add ajoute un profil. age : -1 pour un adulte. color : 0 pour la suivante de la liste.
+func (s *Store) Add(name string, age int, unknown bool, color int64) (Profile, error) {
+	if !validColor(color) {
+		return Profile{}, ErrInvalid
+	}
 	if !valid(name, age) {
 		return Profile{}, ErrInvalid
 	}
@@ -290,7 +338,10 @@ func (s *Store) Add(name string, age int, unknown bool) (Profile, error) {
 			n++
 		}
 	}
-	p := Profile{ID: config.RandomID(6), Name: cut(strings.TrimSpace(name)), Age: age, Color: colors[n%len(colors)], Unknown: unknown && age >= 0, At: now()}
+	if color == 0 {
+		color = colors[n%len(colors)]
+	}
+	p := Profile{ID: config.RandomID(6), Name: cut(strings.TrimSpace(name)), Age: age, Color: color, Unknown: unknown && age >= 0, At: now()}
 	for s.exists(p.ID) || slices.ContainsFunc(s.f.List, func(x Profile) bool { return x.ID == p.ID }) {
 		p.ID = config.RandomID(6)
 	}
@@ -301,18 +352,28 @@ func (s *Store) Add(name string, age int, unknown bool) (Profile, error) {
 	return p, err
 }
 
-// Edit change le nom ou l'âge d'un profil.
-func (s *Store) Edit(id, name string, age int, unknown bool) error {
-	if !valid(name, age) {
+// Edit change le nom, l'âge ou la couleur d'un profil (color 0 : la même). Le profil de départ (Main) aussi : son nom
+// peut rester vide (« Principal »), et sa couleur revenir à celle de Tivicast (0).
+func (s *Store) Edit(id, name string, age int, unknown bool, color int64) error {
+	if !validColor(color) || (id != Main && !valid(name, age)) || (id == Main && !valid("x", age)) {
 		return ErrInvalid
 	}
 	s.mu.Lock()
-	i := slices.IndexFunc(s.f.List, func(p Profile) bool { return p.ID == id && !p.Gone })
-	if i < 0 {
-		s.mu.Unlock()
-		return ErrUnknown
+	var p *Profile
+	if id == Main {
+		p = &s.f.Main
+		p.Color = color
+	} else {
+		i := slices.IndexFunc(s.f.List, func(p Profile) bool { return p.ID == id && !p.Gone })
+		if i < 0 {
+			s.mu.Unlock()
+			return ErrUnknown
+		}
+		p = &s.f.List[i]
+		if color != 0 {
+			p.Color = color
+		}
 	}
-	p := &s.f.List[i]
 	p.Name, p.Age, p.Unknown, p.At = cut(strings.TrimSpace(name)), age, unknown && age >= 0, now()
 	err := s.saveLocked()
 	s.mu.Unlock()
@@ -337,11 +398,12 @@ func (s *Store) Remove(id string) error {
 	return err
 }
 
-// gone remet sur le profil de départ ce qui allait dans un profil supprimé. Rend vrai si ce PC y était. Avec le verrou.
+// gone oublie les demandes vers un profil supprimé, et remet ce PC sur le profil de départ s'il y était (rend vrai
+// alors). Avec le verrou.
 func (s *Store) gone() bool {
 	for id, ph := range s.f.Phones {
-		if ph.Pinned && !s.exists(ph.Profile) {
-			ph.Pinned, ph.Profile = false, ""
+		if ph.Asked && !s.exists(ph.Want) {
+			ph.Asked, ph.Want = false, ""
 			s.f.Phones[id] = ph
 		}
 	}
@@ -372,13 +434,20 @@ func (s *Store) changed(list bool) {
 	}
 }
 
-// Merge reçoit la liste d'un téléphone : tous les profils des deux, un supprimé l'est partout, sinon le changement le plus
-// récent gagne (à égalité, celui de ce PC). Rend la liste réunie (supprimés compris) et dit si celle du PC a changé.
-func (s *Store) Merge(theirs []Profile) ([]Profile, bool) {
+// Merge reçoit la liste d'un téléphone et son profil de départ (nil : téléphone qui ne le donne pas) : tous les profils des
+// deux, un supprimé l'est partout, sinon le changement le plus récent gagne (à égalité, celui de ce PC). Rend la liste
+// réunie (supprimés compris), le profil de départ, et dit si ceux du PC ont changé.
+func (s *Store) Merge(theirs []Profile, main *Profile) ([]Profile, Profile, bool) {
 	theirs = clean(theirs)
 	s.mu.Lock()
 	out := Combine(s.f.List, theirs)
 	changed := !slices.Equal(out, s.f.List)
+	if main != nil {
+		if m := cleanMain(*main); m.At > s.f.Main.At {
+			s.f.Main = m
+			changed = true
+		}
+	}
 	var dropped []string
 	back := false
 	if changed {
@@ -393,13 +462,13 @@ func (s *Store) Merge(theirs []Profile) ([]Profile, bool) {
 			s.log.Warn("profils non gardés", "err", err)
 		}
 	}
-	res := slices.Clone(s.f.List)
+	res, m := slices.Clone(s.f.List), s.f.Main
 	s.mu.Unlock()
 	if changed {
 		s.after(back, dropped)
 		s.changed(true)
 	}
-	return res, changed
+	return res, m, changed
 }
 
 // Combine réunit deux listes (mêmes règles des deux côtés, comme Profiles.mergeJson du téléphone) : l'ordre de mine,
@@ -425,9 +494,10 @@ func Combine(mine, theirs []Profile) []Profile {
 	return out
 }
 
-// ForPhone dit dans quel profil vont les relevés d'un téléphone relié, qui dit avoir choisi says (vide : celui de départ).
-// ok faux : il est sur un profil supprimé, ses relevés ne vont nulle part (il revient au profil de départ à la prochaine
-// recopie de la liste). Un profil que ce PC ne connaît pas encore (la liste arrive en même temps) est pris tel quel.
+// ForPhone retient le profil choisi par un téléphone relié (says ; vide : celui de départ) et dit où vont ses relevés :
+// dans ce profil. ok faux : il est sur un profil supprimé, ses relevés ne vont nulle part (il revient au profil de départ à
+// la prochaine recopie de la liste). Un profil que ce PC ne connaît pas encore (la liste arrive en même temps) est pris tel
+// quel. Passé sur le profil que le PC lui demandait : la demande est faite.
 func (s *Store) ForPhone(device, says string) (string, bool) {
 	if s == nil {
 		return Main, true
@@ -437,8 +507,11 @@ func (s *Store) ForPhone(device, says string) (string, bool) {
 	}
 	s.mu.Lock()
 	ph := s.f.Phones[device]
-	if ph.Chosen != says {
+	if ph.Chosen != says || (ph.Asked && ph.Want == says) {
 		ph.Chosen = says
+		if ph.Want == says {
+			ph.Asked, ph.Want = false, ""
+		}
 		s.f.Phones[device] = ph
 		if err := s.saveLocked(); err != nil {
 			s.log.Warn("profils non gardés", "err", err)
@@ -446,13 +519,21 @@ func (s *Store) ForPhone(device, says string) (string, bool) {
 		defer s.OnChange()
 	}
 	defer s.mu.Unlock()
-	if ph.Pinned && s.exists(ph.Profile) {
-		return ph.Profile, true
-	}
 	if slices.ContainsFunc(s.f.List, func(p Profile) bool { return p.ID == says && p.Gone }) {
 		return "", false
 	}
 	return says, true
+}
+
+// Asked rend le profil sur lequel ce PC a demandé à un téléphone de passer ; ok faux : pas de demande.
+func (s *Store) Asked(device string) (string, bool) {
+	if s == nil {
+		return "", false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ph := s.f.Phones[device]
+	return ph.Want, ph.Asked
 }
 
 // Phones rend le réglage de chaque téléphone.
@@ -466,22 +547,24 @@ func (s *Store) Phones() map[string]Phone {
 	return out
 }
 
-// Pin fixe le profil d'un téléphone relié ; pinned faux : il suit celui qu'il a choisi.
-func (s *Store) Pin(device string, pinned bool, profile string) error {
+// Ask demande à un téléphone relié de passer sur un profil (« ce téléphone, c'est Léa ») : il le fait au prochain échange
+// de /v1/profiles, que l'événement profiles_changed lui fait faire tout de suite s'il est ouvert. Déjà sur ce profil : la
+// demande en attente est oubliée.
+func (s *Store) Ask(device, profile string) error {
 	s.mu.Lock()
-	if pinned && !s.exists(profile) {
+	if !s.exists(profile) {
 		s.mu.Unlock()
 		return ErrUnknown
 	}
 	ph := s.f.Phones[device]
-	ph.Pinned, ph.Profile = pinned, profile
-	if !pinned {
-		ph.Profile = ""
+	ph.Asked, ph.Want = profile != ph.Chosen, profile
+	if !ph.Asked {
+		ph.Want = ""
 	}
 	s.f.Phones[device] = ph
 	err := s.saveLocked()
 	s.mu.Unlock()
-	s.OnChange()
+	s.changed(true)
 	return err
 }
 

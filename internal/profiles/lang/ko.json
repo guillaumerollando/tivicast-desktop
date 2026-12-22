@@ -18,7 +18,10 @@
  "profiles.unknownText": "개인 동영상, 앱이 인식하지 못하는 파일",
  "profiles.switch": "프로필 전환",
  "profiles.phone": "이 휴대폰의 프로필",
- "profiles.phoneText": "이 휴대폰에서 본 것은 이 프로필로 들어가고, 이 프로필의 ‘이어 보기’와 시청 목록을 받습니다.",
- "profiles.phoneAuto": "휴대폰과 같게 ({0})",
- "profiles.now": "프로필: {0}"
+ "profiles.phoneText": "휴대폰이 이 프로필로 바뀝니다. 시청한 내용은 이 프로필에 들어가고, 이 프로필의 ‘이어 보기’와 시청한 목록을 받습니다.",
+ "profiles.now": "프로필: {0}",
+ "profiles.thisPc": "이 PC",
+ "profiles.pending": "휴대폰 기다리는 중",
+ "profiles.color": "색상",
+ "profiles.phonesText": "휴대폰마다 프로필이 하나입니다. 여기서 고르면 휴대폰이 열리는 즉시 그 프로필로 바뀝니다."
 }

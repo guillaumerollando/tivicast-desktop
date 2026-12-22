@@ -92,9 +92,13 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   téléphone (`id`, `name`, `age` -1 ou 6/10/12/16, `color` ARGB, `unknown`, `gone`), plus `at` (dernier changement) pour
   que le plus récent gagne quand le PC et le téléphone changent tous deux un profil ; un supprimé l'est partout. Le
   téléphone l'échange à la liaison, à chaque changement et à `profiles_changed`, puis la recopie sur sa télé. Le profil
-  choisi reste propre à chaque appareil (`profils.json`, `current`, pour ce PC). L'historique d'un téléphone va dans le
-  profil qu'il dit avoir choisi, ou dans celui fixé dans les réglages du PC (« ce téléphone, c'est Léa ») ; un téléphone
-  d'avant les profils : celui de départ. Le téléphone n'échange l'historique d'un autre profil qu'avec un PC qui a
+  de départ (`main` : nom vide = « Principal », couleur 0 = celle de l'appli, enfant ou pas) se modifie comme les autres,
+  ne se supprime pas, et s'échange de même (le plus grand `at` gagne). Le profil choisi reste propre à chaque appareil
+  (`profils.json`, `current`, pour ce PC). Un téléphone, c'est un profil : son historique va dans le profil qu'il dit
+  avoir choisi ; un téléphone d'avant les profils : celui de départ. Les réglages du PC montrent sous chaque profil qui
+  l'utilise (ce PC, chaque téléphone) et peuvent changer celui d'un téléphone : la demande (`phones.<id>.asked/want`)
+  part dans `switch` de `/v1/profiles` (les téléphones sont prévenus par `profiles_changed`), le téléphone y passe et le
+  dit ; elle est faite quand il annonce ce profil. Le téléphone n'échange l'historique d'un autre profil qu'avec un PC qui a
   répondu à `/v1/profiles` (un ancien PC le mêlerait au sien). Profil enfant : la fenêtre ne montre que les titres de
   la maison (dossiers, disques réseau) dont l'âge conseillé TMDB (le plus strict du pays et des États-Unis, demandé
   seulement s'il y a un profil enfant, `affiches/ages.json`) est connu et pas au-dessus, l'inconnu s'il l'a permis ;

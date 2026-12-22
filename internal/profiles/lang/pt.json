@@ -18,7 +18,10 @@
  "profiles.save": "Salvar",
  "profiles.switch": "Trocar de perfil",
  "profiles.phone": "Perfil deste celular",
- "profiles.phoneText": "O que ele assiste vai para este perfil, e ele recebe o “Continuar” e os vistos dele.",
- "profiles.phoneAuto": "Como no celular ({0})",
- "profiles.now": "Perfil: {0}"
+ "profiles.phoneText": "O celular muda para este perfil: o que ele assiste vai para lá, e ele recebe o “Continuar” e os vistos desse perfil.",
+ "profiles.now": "Perfil: {0}",
+ "profiles.thisPc": "Este PC",
+ "profiles.pending": "aguardando o celular",
+ "profiles.color": "Cor",
+ "profiles.phonesText": "Cada celular é um perfil: escolha aqui e o celular muda assim que for aberto."
 }

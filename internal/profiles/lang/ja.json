@@ -18,7 +18,10 @@
  "profiles.unknownText": "ホームビデオ、アプリが認識できないファイル",
  "profiles.switch": "プロフィールを切り替え",
  "profiles.phone": "このスマホのプロフィール",
- "profiles.phoneText": "このスマホで見たものはこのプロフィールに入り、そのプロフィールの「続きを見る」と視聴済みを受け取ります。",
- "profiles.phoneAuto": "スマホと同じ（{0}）",
- "profiles.now": "プロフィール：{0}"
+ "profiles.phoneText": "スマホはこのプロフィールに切り替わります。見たものはこのプロフィールに入り、その「続きを見る」と視聴済みを受け取ります。",
+ "profiles.now": "プロフィール：{0}",
+ "profiles.thisPc": "このPC",
+ "profiles.pending": "スマホを待っています",
+ "profiles.color": "色",
+ "profiles.phonesText": "スマホごとにプロフィールがあります。ここで選ぶと、スマホは開いたときにそのプロフィールに切り替わります。"
 }

@@ -18,7 +18,10 @@
  "profiles.unknownText": "个人视频、应用无法识别的文件",
  "profiles.switch": "切换个人资料",
  "profiles.phone": "这部手机的个人资料",
- "profiles.phoneText": "它观看的内容会记入此个人资料，并获得该资料的“继续观看”和已看列表。",
- "profiles.phoneAuto": "与手机相同（{0}）",
- "profiles.now": "个人资料：{0}"
+ "profiles.phoneText": "手机切换到这个档案：它观看的内容记入此档案，并获得此档案的“继续观看”和已看列表。",
+ "profiles.now": "个人资料：{0}",
+ "profiles.thisPc": "这台电脑",
+ "profiles.pending": "等待手机",
+ "profiles.color": "颜色",
+ "profiles.phonesText": "每部手机对应一个档案：在这里选择，手机一打开就会切换过去。"
 }

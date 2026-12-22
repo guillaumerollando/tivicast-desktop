@@ -18,7 +18,10 @@
  "profiles.unknownText": "個人影片、應用程式無法辨識的檔案",
  "profiles.switch": "切換個人檔案",
  "profiles.phone": "這支手機的個人檔案",
- "profiles.phoneText": "它觀看的內容會記入此個人檔案，並取得該檔案的「繼續觀看」和已看清單。",
- "profiles.phoneAuto": "與手機相同（{0}）",
- "profiles.now": "個人檔案：{0}"
+ "profiles.phoneText": "手機切換到這個設定檔：它觀看的內容記入此設定檔，並取得此設定檔的「繼續觀看」和已看清單。",
+ "profiles.now": "個人檔案：{0}",
+ "profiles.thisPc": "這台電腦",
+ "profiles.pending": "等待手機",
+ "profiles.color": "顏色",
+ "profiles.phonesText": "每支手機對應一個設定檔：在這裡選擇，手機一開啟就會切換過去。"
 }

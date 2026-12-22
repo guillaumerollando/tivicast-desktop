@@ -18,7 +18,10 @@
  "profiles.unknownText": "Kişisel videolar, uygulamanın tanımadığı dosyalar",
  "profiles.switch": "Profili değiştir",
  "profiles.phone": "Bu telefonun profili",
- "profiles.phoneText": "İzledikleri bu profile gider ve o profilin “Devam et” ve izlenenler listesini alır.",
- "profiles.phoneAuto": "Telefondaki gibi ({0})",
- "profiles.now": "Profil: {0}"
+ "profiles.phoneText": "Telefon bu profile geçer: izledikleri oraya gider ve o profilin “Devam et” ve izlenenlerini alır.",
+ "profiles.now": "Profil: {0}",
+ "profiles.thisPc": "Bu bilgisayar",
+ "profiles.pending": "telefon bekleniyor",
+ "profiles.color": "Renk",
+ "profiles.phonesText": "Her telefon bir profildir: burada seçin, telefon açılır açılmaz ona geçer."
 }

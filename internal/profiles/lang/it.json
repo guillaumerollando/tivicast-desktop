@@ -18,7 +18,10 @@
  "profiles.save": "Salva",
  "profiles.switch": "Cambia profilo",
  "profiles.phone": "Profilo di questo telefono",
- "profiles.phoneText": "Ciò che guarda va in questo profilo, e ne riceve «Continua» e i visti.",
- "profiles.phoneAuto": "Come sul telefono ({0})",
- "profiles.now": "Profilo: {0}"
+ "profiles.phoneText": "Il telefono passa a questo profilo: ciò che guarda va lì e riceve il suo «Riprendi» e i visti.",
+ "profiles.now": "Profilo: {0}",
+ "profiles.thisPc": "Questo PC",
+ "profiles.pending": "in attesa del telefono",
+ "profiles.color": "Colore",
+ "profiles.phonesText": "Ogni telefono è un profilo: sceglilo qui e il telefono passa a quel profilo appena viene aperto."
 }

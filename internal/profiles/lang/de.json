@@ -18,7 +18,10 @@
  "profiles.save": "Speichern",
  "profiles.switch": "Profil wechseln",
  "profiles.phone": "Profil dieses Telefons",
- "profiles.phoneText": "Was es ansieht, landet in diesem Profil, und es bekommt dessen „Weiterschauen“ und Gesehen-Liste.",
- "profiles.phoneAuto": "Wie auf dem Telefon ({0})",
- "profiles.now": "Profil: {0}"
+ "profiles.phoneText": "Das Telefon wechselt zu diesem Profil: Was es ansieht, landet dort, und es bekommt dessen „Weiterschauen“ und Gesehen-Liste.",
+ "profiles.now": "Profil: {0}",
+ "profiles.thisPc": "Dieser PC",
+ "profiles.pending": "wartet auf das Telefon",
+ "profiles.color": "Farbe",
+ "profiles.phonesText": "Jedes Telefon ist ein Profil: hier auswählen, das Telefon wechselt, sobald es geöffnet ist."
 }

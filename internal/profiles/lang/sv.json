@@ -18,7 +18,10 @@
  "profiles.unknownText": "Egna videor, filer som appen inte känner igen",
  "profiles.switch": "Byt profil",
  "profiles.phone": "Den här telefonens profil",
- "profiles.phoneText": "Det den tittar på hamnar i den här profilen, och den får profilens ”Fortsätt titta” och sedda.",
- "profiles.phoneAuto": "Som på telefonen ({0})",
- "profiles.now": "Profil: {0}"
+ "profiles.phoneText": "Telefonen byter till den här profilen: det den tittar på hamnar där, och den får profilens ”Fortsätt titta” och sedda.",
+ "profiles.now": "Profil: {0}",
+ "profiles.thisPc": "Den här datorn",
+ "profiles.pending": "väntar på telefonen",
+ "profiles.color": "Färg",
+ "profiles.phonesText": "Varje telefon är en profil: välj den här så byter telefonen så snart den öppnas."
 }

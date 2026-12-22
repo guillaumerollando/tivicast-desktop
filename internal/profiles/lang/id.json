@@ -18,7 +18,10 @@
  "profiles.unknownText": "Video pribadi, file yang tidak dikenali aplikasi",
  "profiles.switch": "Ganti profil",
  "profiles.phone": "Profil ponsel ini",
- "profiles.phoneText": "Yang ditontonnya masuk ke profil ini, dan ia menerima “Lanjutkan” serta daftar ditonton profil itu.",
- "profiles.phoneAuto": "Sama seperti di ponsel ({0})",
- "profiles.now": "Profil: {0}"
+ "profiles.phoneText": "Ponsel pindah ke profil ini: yang ditontonnya masuk ke sana, dan ponsel mendapat “Lanjutkan” dan daftar tontonan profil itu.",
+ "profiles.now": "Profil: {0}",
+ "profiles.thisPc": "PC ini",
+ "profiles.pending": "menunggu ponsel",
+ "profiles.color": "Warna",
+ "profiles.phonesText": "Setiap ponsel adalah profil: pilih di sini dan ponsel pindah begitu dibuka."
 }

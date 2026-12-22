@@ -44,3 +44,22 @@
 .phone-profile { display: flex; align-items: center; gap: 8px; flex: none; }
 .phone-profile .picker { max-width: 260px; }
 .profile-rail[hidden] { display: none; }
+
+/* Sous chaque profil, qui l'utilise : ce PC, chaque téléphone relié (en attente : il y passera dès qu'il est ouvert). */
+.profile-users { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.profile-user { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--high); font-size: 13px; color: var(--soft); }
+.profile-user.here { color: var(--amber); }
+.profile-user.pending { border: 1px dashed var(--line); background: none; }
+.profile-user .icon { width: 15px; height: 15px; flex: none; }
+
+/* Le profil de chaque téléphone, sous les profils. */
+.profile-phones { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.profile-phones > p { margin-bottom: 2px; }
+.profiles .profile-phones .row:first-of-type { border-top: 0; }
+
+/* Couleur du profil (sa pastille). */
+.profile-dialog .profile-color-row { cursor: default; flex-wrap: wrap; gap: 10px; }
+.profile-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-color { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; transition: box-shadow .15s; }
+.profile-color.main { background: var(--amber-deep); }
+.profile-color[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bg, #000), 0 0 0 4px var(--text); }

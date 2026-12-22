@@ -2,7 +2,9 @@
 // Les profils de la famille, comme sur le téléphone : chacun son « Reprendre » et ses « vu » ; un profil enfant ne montre
 // que les films et séries de son âge (âge conseillé de TMDB ; inconnu : caché sauf s'il le permet), sans chaînes ni
 // abonnements ni films libres. Discret : sans profil ajouté, rien ne change (ni pastille dans le menu de gauche).
-// Le profil choisi est propre à ce PC ; la liste est en commun avec les téléphones reliés.
+// Le profil de départ (« Principal ») se modifie comme les autres : nom, couleur, enfant ; il ne se supprime pas.
+// Le profil choisi est propre à ce PC ; la liste est en commun avec les téléphones reliés. Un téléphone, c'est un profil :
+// les réglages montrent qui est sur chaque profil (ce PC, chaque téléphone), et le PC peut changer celui d'un téléphone.
 
 const PF = { current: null, kids: "", ages: new Map(), agesKey: "", busy: false, menu: null };
 const PROFILE_AGES = [6, 10, 12, 16];
@@ -10,12 +12,19 @@ const EDIT = "M3 17.250V21h3.750L17.810 9.940l-3.750-3.750zM20.710 7.040a1 1 0 0
 const PLUS = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z";
 
 const profileList = () => S && S.profiles ? S.profiles.list : [];
-const profileNow = () => profileList().find(p => p.id === S.profiles.current) || null;
+// profileMain : le profil de départ (identifiant vide ; nom vide : « Principal » ; couleur 0 : celle de Tivicast).
+const profileMain = () => Object.assign({ name: "", age: -1, color: 0, unknown: false }, S && S.profiles && S.profiles.main, { id: "" });
+const profileById = id => profileList().find(p => p.id === id) || (id ? null : profileMain());
+const profileNow = () => profileById(S.profiles.current) || profileMain();
+// profilesOn : des profils à montrer (un profil ajouté, ou celui de départ modifié).
+const profilesOn = () => { const m = profileMain(); return profileList().length > 0 || !!m.name || m.age >= 0 || !!m.color; };
 // kidProfile : le profil enfant choisi sur ce PC, sinon rien.
 const kidProfile = () => { const p = profileNow(); return p && p.age >= 0 ? p : null; };
 const kidNow = () => kidProfile() !== null;
-const profileName = p => p ? p.name : T.profiles.main;
-const profileColor = p => p ? "#" + (p.color & 0xFFFFFF).toString(16).padStart(6, "0") : "";
+const profileName = p => (p && p.name) || T.profiles.main;
+const profileColor = p => p && p.color ? "#" + (p.color & 0xFFFFFF).toString(16).padStart(6, "0") : "";
+// phoneNow : le profil d'un téléphone relié (celui que ce PC lui a demandé, tant qu'il n'y est pas passé).
+const phoneNow = d => { const ph = (S.profiles.phones || {})[d.id] || {}; return { id: ph.asked ? ph.want || "" : ph.chosen || "", pending: !!ph.asked }; };
 
 // allowed : ce qu'un profil peut voir d'un titre de la collection (library.js). Enfant : seulement ce qui vient des
 // dossiers et disques de la maison, de son âge ; l'inconnu (vidéos perso, fichiers non reconnus) s'il l'a permis.
@@ -27,10 +36,11 @@ function allowed(t) {
   return age === undefined || age < 0 ? p.unknown : age <= p.age;
 }
 
-// profileDot : la pastille d'un profil, son initiale sur sa couleur (le profil de départ : celle de Tivicast).
+// profileDot : la pastille d'un profil, son initiale sur sa couleur (sans couleur choisie : celle de Tivicast).
 function profileDot(p, cls = "") {
-  const d = el("span", { class: "profile-dot " + cls + (p ? "" : " main") }, (profileName(p).trim()[0] || "?").toUpperCase());
-  if (p) d.style.background = profileColor(p);
+  const c = profileColor(p);
+  const d = el("span", { class: "profile-dot " + cls + (c ? "" : " main") }, (profileName(p).trim()[0] || "?").toUpperCase());
+  if (c) d.style.background = c;
   return d;
 }
 
@@ -38,7 +48,7 @@ function profileDot(p, cls = "") {
 function drawProfiles() {
   if (!T || !T.profiles || !S.profiles) return;
   railProfile();
-  const now = S.profiles.current, kids = JSON.stringify(profileList().map(p => [p.id, p.age, p.unknown]));
+  const now = S.profiles.current, kids = JSON.stringify([profileMain(), ...profileList()].map(p => [p.id, p.age, p.unknown]));
   const moved = PF.current !== null && PF.current !== now;
   if (moved || kids !== PF.kids) {
     L.dirty = true;
@@ -50,7 +60,7 @@ function drawProfiles() {
   if (moved && view === "channels") render(true);
   PF.current = now;
   PF.kids = kids;
-  if (profileList().some(p => p.age >= 0)) {
+  if (profileMain().age >= 0 || profileList().some(p => p.age >= 0)) {
     const key = S.profiles.ages + "|" + S.titles;
     if (key !== PF.agesKey && !PF.busy) loadAges(key);
   }
@@ -85,7 +95,7 @@ function railProfile() {
   const gear = [...rail.children].find(x => x.view === "settings");
   if (gear && b.nextElementSibling !== gear) rail.insertBefore(b, gear);
   const p = profileNow(), key = JSON.stringify([S.lang, p, profileList().length]);
-  b.hidden = profileList().length === 0;
+  b.hidden = !profilesOn();
   if (b.key === key) return;
   b.key = key;
   const label = `${T.profiles.switch} · ${profileName(p)}`;
@@ -98,11 +108,11 @@ function profileMenu(ev) {
   if (PF.menu) { PF.menu(); return; }
   const anchor = ev.currentTarget, now = S.profiles.current;
   const entry = p => {
-    const id = p ? p.id : "";
+    const id = p.id;
     const o = el("button", { type: "button", class: "profile-entry", onclick: () => { close(); switchProfile(id); } },
       profileDot(p, "small"),
       el("span", { class: "profile-text" }, el("span", { class: "name", dir: "auto" }, profileName(p)),
-        p && p.age >= 0 ? el("span", { class: "small soft" }, T.profiles.kidUntil(p.age)) : null),
+        p.age >= 0 ? el("span", { class: "small soft" }, T.profiles.kidUntil(p.age)) : null),
       id === now ? icon(TICK, "icon tick") : null);
     o.setAttribute("role", "menuitemradio");
     o.setAttribute("aria-checked", id === now);
@@ -110,7 +120,7 @@ function profileMenu(ev) {
   };
   const add = el("button", { type: "button", class: "profile-entry add", onclick: () => { close(); profileDialog(null); } },
     el("span", { class: "profile-dot small add" }, icon(PLUS)), el("span", { class: "profile-text" }, el("span", { class: "name" }, T.profiles.add)));
-  const box = el("div", { class: "profile-menu" }, el("p", { class: "small soft" }, T.profiles.title), entry(null), ...profileList().map(entry), add);
+  const box = el("div", { class: "profile-menu" }, el("p", { class: "small soft" }, T.profiles.title), entry(profileMain()), ...profileList().map(entry), add);
   box.setAttribute("role", "menu");
   document.body.append(box);
   const r = anchor.getBoundingClientRect();
@@ -145,31 +155,58 @@ async function switchProfile(id) {
 
 // ---------------------------------------------------------------- réglages
 
-// profilesCard : les profils dans les réglages, en tête comme sur le téléphone. Un clic choisit, le crayon modifie.
+// profileUsers : qui est sur ce profil — ce PC, et chaque téléphone relié (« en attente » : le PC lui a demandé d'y passer,
+// il le fera dès qu'il est ouvert).
+function profileUsers(id) {
+  const t = T.profiles, who = [];
+  if (id === S.profiles.current) who.push(el("span", { class: "profile-user here" }, icon(PC_ICON), t.thisPc));
+  for (const d of S.devices || []) {
+    const n = phoneNow(d);
+    if (n.id !== id && !(id === "" && !profileById(n.id))) continue; // profil inconnu ici : montré sur celui de départ
+    const u = el("span", { class: "profile-user" + (n.pending ? " pending" : "") }, icon(PHONE_ICON), d.name, n.pending ? el("span", { class: "soft" }, " · " + t.pending) : null);
+    who.push(u);
+  }
+  return who.length ? el("p", { class: "profile-users" }, ...who) : null;
+}
+const PC_ICON = "M20 18c1.100 0 2-.900 2-2V6c0-1.100-.900-2-2-2H4c-1.100 0-2 .900-2 2v10c0 1.100.900 2 2 2H0v2h24v-2zM4 6h16v10H4z";
+const PHONE_ICON = "M17 1.010 7 1c-1.100 0-2 .900-2 2v18c0 1.100.900 2 2 2h10c1.100 0 2-.900 2-2V3c0-1.100-.900-1.990-2-1.990zM17 19H7V5h10z";
+
+// profilesCard : les profils dans les réglages, en tête comme sur le téléphone. Un clic choisit le profil de ce PC, le
+// crayon modifie (le profil de départ aussi) ; sous chaque profil, qui l'utilise ; puis le profil de chaque téléphone.
 function profilesCard() {
-  const list = profileList(), now = S.profiles.current;
+  const list = profileList(), now = S.profiles.current, t = T.profiles;
   const row = p => {
-    const id = p ? p.id : "";
+    const id = p.id;
     const pick = el("button", { type: "button", class: "profile-pick", onclick: () => switchProfile(id) },
       profileDot(p),
-      el("div", {}, el("p", { class: "name", dir: "auto" }, profileName(p)), p && p.age >= 0 ? el("p", { class: "small soft" }, T.profiles.kidUntil(p.age)) : null),
+      el("div", {}, el("p", { class: "name", dir: "auto" }, profileName(p)), p.age >= 0 ? el("p", { class: "small soft" }, t.kidUntil(p.age)) : null,
+        profileUsers(id)),
       id === now ? icon(TICK, "icon tick") : null);
     pick.setAttribute("aria-pressed", id === now);
-    const edit = p ? el("button", { type: "button", class: "quiet icon-button", title: T.profiles.edit, onclick: () => profileDialog(p) }, icon(EDIT)) : null;
-    if (edit) edit.setAttribute("aria-label", T.profiles.edit);
+    const edit = el("button", { type: "button", class: "quiet icon-button", title: t.edit, onclick: () => profileDialog(p) }, icon(EDIT));
+    edit.setAttribute("aria-label", `${t.edit} · ${profileName(p)}`);
     return el("div", { class: "row profile-row" }, pick, edit);
   };
+  const phones = list.length ? (S.devices || []).map(d => el("div", { class: "row profile-phone" },
+    el("div", {}, el("p", { class: "name" }, d.name),
+      d.online ? el("p", { class: "small live" }, T.online) : el("p", { class: "small soft" }, T.seen(ago(d.lastSeen))),
+      phoneNow(d).pending ? el("p", { class: "small soft" }, T.profiles.pending) : null),
+    phoneProfile(d))) : [];
   return el("section", { class: "card profiles" },
-    titled(T.profiles.title, button(T.profiles.add, () => profileDialog(null), list.length ? "quiet" : "main")),
-    el("p", { class: "small soft" }, T.profiles.explain), // comme la feuille du téléphone (sans redire « Reprendre » deux fois)
-    list.length ? el("div", {}, row(null), ...list.map(row)) : null);
+    titled(t.title, button(t.add, () => profileDialog(null), list.length ? "quiet" : "main")),
+    el("p", { class: "small soft" }, t.explain), // comme la feuille du téléphone (sans redire « Reprendre » deux fois)
+    // Sans profil ajouté aussi, le profil de départ : on peut le modifier (nom, couleur, enfant).
+    el("div", {}, row(profileMain()), ...list.map(row)),
+    phones.length ? el("div", { class: "profile-phones" }, el("p", { class: "name" }, T.phones), el("p", { class: "small soft" }, t.phonesText), ...phones) : null);
 }
 
-// profileDialog : ajouter ou modifier un profil (prénom, profil enfant et son âge, l'inconnu), ou le supprimer.
+// profileDialog : ajouter ou modifier un profil (prénom, couleur, profil enfant et son âge, l'inconnu), ou le supprimer.
+// Le profil de départ (p.id vide) : son nom peut rester vide (« Principal »), il ne se supprime pas.
 function profileDialog(p) {
-  const t = T.profiles;
+  const t = T.profiles, main = !!p && p.id === "";
   let age = p && p.age >= 0 ? p.age : 10;
-  const name = el("input", { type: "text", value: p ? p.name : "", maxLength: 30, placeholder: t.name });
+  let color = p ? p.color || 0 : 0;
+  const name = el("input", { type: "text", value: p ? p.name : "", maxLength: 30, placeholder: main ? t.main : t.name });
   name.setAttribute("aria-label", t.name);
   const kid = el("input", { type: "checkbox", checked: !!p && p.age >= 0 });
   const unknown = el("input", { type: "checkbox", checked: !!p && p.unknown });
@@ -179,23 +216,37 @@ function profileDialog(p) {
     c.setAttribute("aria-pressed", a === age);
     return c;
   }));
-  const line = (title, text, control) => el("label", { class: "row" }, el("div", {}, el("p", { class: "name" }, title), el("p", { class: "small soft" }, text)), control);
+  // Couleurs : celle de Tivicast (pour le profil de départ : telle qu'à l'origine), puis celles du téléphone.
+  const choices = main ? [0, ...(S.profiles.colors || []).slice(1)] : (S.profiles.colors || []);
+  if (!p) color = 0; // nouveau profil : la suivante, sauf choix
+  const swatches = el("div", { class: "profile-colors" }, ...choices.map(c => {
+    const b = el("button", { type: "button", class: "profile-color" + (c ? "" : " main"), onclick: () => { color = c; mark(); } });
+    if (c) b.style.background = profileColor({ color: c });
+    b.color = c;
+    b.setAttribute("aria-label", t.color);
+    return b;
+  }));
+  const mark = () => { for (const x of swatches.children) x.setAttribute("aria-pressed", x.color === color); };
+  mark();
+  const line = (title, text, control) => el("label", { class: "row" }, el("div", {}, el("p", { class: "name" }, title), text ? el("p", { class: "small soft" }, text) : null), control);
   const kidOnly = el("div", { class: "profile-kid" }, chips, line(t.unknown, t.unknownText, unknown));
   const show = () => { kidOnly.hidden = !kid.checked; };
   kid.addEventListener("change", show);
   show();
   const save = button(t.save, async () => {
-    const body = { name: name.value.trim(), age: kid.checked ? age : undefined, unknown: kid.checked && unknown.checked };
-    if (await send("POST", "/api/profiles" + (p ? "/" + encodeURIComponent(p.id) : ""), body)) d.close();
+    const body = { name: name.value.trim(), age: kid.checked ? age : undefined, unknown: kid.checked && unknown.checked, color };
+    const path = main ? "/api/main-profile" : "/api/profiles" + (p ? "/" + encodeURIComponent(p.id) : "");
+    if (await send("POST", path, body)) d.close();
   }, "main");
-  const ready = () => { save.disabled = !name.value.trim(); };
+  const ready = () => { save.disabled = !main && !name.value.trim(); };
   name.addEventListener("input", ready);
   name.addEventListener("keydown", e => { if (e.key === "Enter" && !save.disabled) save.click(); });
   ready();
-  const remove = p ? button(t.delete, () => { d.close(); ask(`${t.deleteAsk(p.name)} ${t.deleteText}`, t.delete, () => send("DELETE", "/api/profiles/" + encodeURIComponent(p.id))); }, "quiet danger") : null;
+  const remove = p && !main ? button(t.delete, () => { d.close(); ask(`${t.deleteAsk(p.name)} ${t.deleteText}`, t.delete, () => send("DELETE", "/api/profiles/" + encodeURIComponent(p.id))); }, "quiet danger") : null;
   const d = el("dialog", { class: "profile-dialog", onclose: () => d.remove() },
     el("h2", { class: "section" }, p ? t.edit : t.add),
     name,
+    el("div", { class: "row profile-color-row" }, el("p", { class: "name" }, t.color), swatches),
     line(t.kid, t.kidSub, kid),
     kidOnly,
     el("div", { class: "head" }, remove, el("span", { class: "grow" }), button(T.cancel, () => d.close(), "quiet"), save));
@@ -204,17 +255,16 @@ function profileDialog(p) {
   name.focus();
 }
 
-// phoneProfile : dans la liste des téléphones, le profil de chacun (seulement s'il y a des profils) : comme sur le
-// téléphone, ou toujours le même (« ce téléphone, c'est le profil de Léa »).
+// phoneProfile : le profil d'un téléphone relié (seulement s'il y a des profils), dans la liste des téléphones et dans la
+// carte des profils. Un autre choisi ici : le téléphone passe sur ce profil (tout de suite s'il est ouvert, sinon à sa
+// prochaine ouverture) ; ce qu'il regarde va dans ce profil, et il en reçoit le « Reprendre » et les « vu ».
 function phoneProfile(d) {
   const list = profileList();
   if (!list.length) return null;
-  const ph = S.profiles.phones[d.id] || {}, t = T.profiles;
-  const chosen = list.find(p => p.id === ph.chosen) || null;
-  const options = [["", t.phoneAuto(profileName(chosen))], ["=", t.main], ...list.map(p => ["=" + p.id, p.name])];
-  const value = ph.pinned ? "=" + (ph.profile || "") : "";
-  const pick = picker(t.phone, options, value, v => send("POST", "/api/devices/" + encodeURIComponent(d.id) + "/profile",
-    v ? { pinned: true, profile: v.slice(1) } : { pinned: false }), "end");
+  const t = T.profiles, n = phoneNow(d);
+  const options = [["", profileName(profileMain())], ...list.map(p => [p.id, p.name])];
+  const pick = picker(t.phone, options, profileById(n.id) ? n.id : "", v => send("POST", "/api/devices/" + encodeURIComponent(d.id) + "/profile", { profile: v }), "end");
   pick.title = t.phoneText;
+  if (n.pending) pick.title = `${t.pending} · ${t.phoneText}`;
   return el("div", { class: "phone-profile" }, el("span", { class: "small soft" }, t.title), pick);
 }

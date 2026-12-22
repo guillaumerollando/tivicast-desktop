@@ -18,7 +18,10 @@
  "profiles.unknownText": "Vlastní videa, soubory, které aplikace nerozpozná",
  "profiles.switch": "Změnit profil",
  "profiles.phone": "Profil tohoto telefonu",
- "profiles.phoneText": "Co sleduje, jde do tohoto profilu, a dostává jeho „Pokračovat“ a zhlédnuté.",
- "profiles.phoneAuto": "Jako v telefonu ({0})",
- "profiles.now": "Profil: {0}"
+ "profiles.phoneText": "Telefon se přepne na tento profil: co sleduje, jde tam, a dostane jeho „Pokračovat“ a zhlédnuté.",
+ "profiles.now": "Profil: {0}",
+ "profiles.thisPc": "Tento počítač",
+ "profiles.pending": "čeká na telefon",
+ "profiles.color": "Barva",
+ "profiles.phonesText": "Každý telefon je profil: vyberte ho tady a telefon se přepne, jakmile se otevře."
 }
