@@ -3,41 +3,33 @@ package main
 import (
 	"bytes"
 	"crypto/rand"
-	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
 	"path"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/control"
 )
 
-// Le navigateur : dans la fenêtre de Tivicast elle-même. Choisir un site sur l'accueil du navigateur (frontend/browser.js)
-// emmène la fenêtre sur ce site ; une barre ajoutée à chaque page (browser.js de ce dossier) garde le logo, le retour à
-// Tivicast, l'adresse, les favoris, et repère les vidéos pour les lire sur la télé.
+// Le navigateur, comme sur le téléphone : un écran de l'appli (frontend/browser.js), avec sa barre (accueil ou retour,
+// adresse, favori, suivant, recharger), le site dessous et le bouton des vidéos repérées pour les lire sur la télé.
+// Sous Linux, le site s'affiche dans une deuxième vue web posée sur la zone de contenu (web_linux.go) ; sous Windows et
+// macOS, en attendant cette vue, la fenêtre va sur le site avec une barre ajoutée (browser_legacy.go).
 //
-// Sécurité. Le site s'affiche dans la même vue que l'appli : rien ne doit lui permettre de parler au programme.
-//   - La page de l'appli est servie sous une adresse secrète, tirée au hasard à chaque lancement (/k/<clé>/), et
-//     tout ce qui agit (/api/, /window/, et les appels au « runtime » de Wails) n'est servi que sous cette adresse
-//     (voir guard). Un site ne connaît pas la clé : elle n'est écrite que dans l'adresse de la page de l'appli, qu'il
-//     ne peut pas lire (autre origine), et jamais envoyée ailleurs (aucun lien de l'appli ne mène à un site : c'est le
-//     code Go qui y emmène la fenêtre).
-//   - Sans la clé, seuls les fichiers de la page (dessins, styles, scripts, tous publics) répondent ; la page de l'appli
-//     refuse d'être mise dans le cadre d'un site, et une réponse de /api/ ne peut jamais s'ouvrir comme une page.
-//   - Les seuls messages d'un site sont ceux de la barre (« tivicast:… »), traités ici comme venant d'un inconnu :
-//     proposer une vidéo à lire, une page à mettre en favori, revenir à l'appli. Le programme qui partage revérifie
-//     l'adresse de toute vidéo.
-
-//go:embed browser.js
-var pageScript string
+// Sécurité. La page de l'appli est servie sous une adresse secrète, tirée au hasard à chaque lancement (/k/<clé>/), et
+// tout ce qui agit (/api/, /window/, et les appels au « runtime » de Wails) n'est servi que sous cette adresse (voir
+// guard). Un site ne connaît pas la clé : elle n'est écrite que dans l'adresse de la page de l'appli, qu'il ne peut pas
+// lire (autre origine), et jamais envoyée ailleurs. Il ne peut donc rien demander au programme, même en visant
+// l'adresse de l'appli depuis sa propre vue. Sans la clé, seuls les fichiers de la page (dessins, styles, scripts,
+// tous publics) répondent ; la page de l'appli refuse d'être mise dans le cadre d'un site, et une réponse de /api/ ne
+// peut jamais s'ouvrir comme une page. Ce que le repérage des vidéos transmet est traité comme venant d'un inconnu :
+// le programme qui partage revérifie l'adresse de toute vidéo.
 
 type browser struct {
 	dir  string
@@ -107,69 +99,29 @@ func public(method, p string) bool {
 	return true
 }
 
-// attach branche le navigateur sur la fenêtre de l'appli : la barre est ajoutée à chaque page d'un site.
-func (b *browser) attach(w *application.WebviewWindow) {
-	b.win = w
-	b.watchFailures(w)
-	inject := func(*application.WindowEvent) { go b.inject() }
-	// Page en échec (adresse introuvable, pas de réseau…) : WebKit montre sa page d'erreur un peu après la fin du
-	// chargement ; la barre y est remise, pour pouvoir revenir.
-	finished := func(*application.WindowEvent) {
-		go func() {
-			for _, d := range []time.Duration{0, 300 * time.Millisecond, time.Second} {
-				time.Sleep(d)
-				b.inject()
-			}
-		}()
+// play lit une vidéo de la page ; rend la phrase à montrer et si la lecture est partie.
+func (b *browser) play(v control.WebVideo) (string, bool) {
+	var out struct {
+		TV     string `json:"tv"`
+		Player string `json:"player"`
+		Error  struct {
+			Code string `json:"code"`
+		} `json:"error"`
 	}
-	switch runtime.GOOS {
-	case "linux":
-		// Dès que la nouvelle page commence, sans attendre qu'elle ait tout chargé ; et à la fin, au cas où.
-		w.OnWindowEvent(events.Linux.WindowLoadCommitted, inject)
-		w.OnWindowEvent(events.Linux.WindowLoadFinished, finished)
-	case "darwin":
-		w.OnWindowEvent(events.Mac.WebViewDidCommitNavigation, inject)
-		w.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, finished)
-	case "windows":
-		w.OnWindowEvent(events.Windows.WebViewNavigationCompleted, finished)
-	}
-}
-
-// failKind : le genre d'échec d'une page, comme sur le téléphone ; vide si ce n'en est pas un (chargement remplacé
-// par un autre, téléchargement…).
-func failKind(domain string, code int32, message string) string {
-	switch {
-	case domain == "WebKitNetworkError" && code == 302, domain == "WebKitPolicyError", domain == "WebKitPluginError",
-		domain == "WebKitDownloadError", domain == "WebKitMediaError":
-		return ""
-	case domain == "g-resolver-error-quark":
-		if strings.Contains(message, "Temporary failure") {
-			return "offline"
+	t := b.phrases()
+	if err := b.post("/api/browser/play", v, &out); err != nil {
+		if s := t["errors."+out.Error.Code]; s != "" {
+			return s, false
 		}
-		return "notfound"
-	case domain == "g-io-error-quark" && code == 24: // G_IO_ERROR_TIMED_OUT
-		return "timeout"
-	case domain == "g-io-error-quark" && (code == 25 || code == 28): // G_IO_ERROR_HOST_NOT_FOUND, NETWORK_UNREACHABLE
-		return "offline"
-	case domain == "g-tls-error-quark":
-		return "ssl"
+		return t["browser.failed"], false
 	}
-	return "other"
-}
-
-// failed : la page n'a pas pu s'ouvrir ; retour à l'accueil du navigateur, qui le dit et propose de réessayer.
-func (b *browser) failed(address, kind string) {
-	if u, err := url.Parse(address); err != nil || (u.Scheme != "http" && u.Scheme != "https") {
-		return
+	switch {
+	case out.TV != "":
+		return strings.ReplaceAll(t["browser.onTV"], "{0}", out.TV), true
+	case out.Player != "":
+		return strings.ReplaceAll(t["browser.onPC"], "{0}", out.Player), true
 	}
-	b.win.SetURL(b.app("browser") + "?" + url.Values{"err": {kind}, "u": {address}}.Encode())
-}
-
-// inject ajoute la barre à la page en cours. Dans la page de l'appli, le script s'arrête tout de suite.
-func (b *browser) inject() {
-	texts, _ := json.Marshal(b.phrases())
-	goos, _ := json.Marshal(runtime.GOOS)
-	b.win.ExecJS(strings.Replace(pageScript, `/*TEXTES*/{}, ""`, string(texts)+", "+string(goos), 1))
+	return t["browser.failed"], false
 }
 
 func (b *browser) phrases() map[string]string {
@@ -184,95 +136,6 @@ func (b *browser) phrases() map[string]string {
 		}
 	}
 	return b.texts
-}
-
-// open emmène la fenêtre sur un site (demandé par la page de l'appli, sous sa clé).
-func (b *browser) open(address string) bool {
-	u, err := url.Parse(address)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || len(address) > 8<<10 {
-		return false
-	}
-	b.win.SetURL(u.String())
-	return true
-}
-
-// message traite ce que la barre envoie. Le site peut écrire les mêmes messages : rien ici ne lui donne plus que ce
-// qu'un clic dans la barre ferait.
-func (b *browser) message(win application.Window, msg string, _ *application.OriginInfo) {
-	body, ok := strings.CutPrefix(msg, "tivicast:")
-	if win != application.Window(b.win) || !ok || len(body) > 32<<10 {
-		return
-	}
-	var q struct {
-		Do, URL, Page, Title, Image, Icon, Cookie, UA, What string
-		HLS, Here, On                                       bool
-	}
-	if json.Unmarshal([]byte(body), &q) != nil {
-		return
-	}
-	switch q.Do {
-	case "home": // retour à l'appli, sur l'accueil du navigateur
-		go b.win.SetURL(b.app("browser"))
-	case "hello":
-		go b.hello(q.Page)
-	case "window": // boutons réduire / agrandir / fermer de la barre
-		go func() {
-			if f := windowDo(win, q.What); q.What != "close" {
-				call(win, "frame", f)
-			}
-		}()
-	case "fav":
-		go b.post("/api/browser/favorites", map[string]any{"URL": q.Page, "Title": q.Title, "Icon": q.Icon, "Image": q.Image, "Remove": !q.On}, nil)
-	case "play":
-		b.mu.Lock()
-		spam := time.Since(b.last) < 2*time.Second // un site qui enverrait sans arrêt
-		if !spam {
-			b.last = time.Now()
-		}
-		b.mu.Unlock()
-		if !spam {
-			go b.play(win, control.WebVideo{URL: q.URL, Page: q.Page, Title: q.Title, Image: q.Image, HLS: q.HLS, Here: q.Here,
-				Headers: headers(q.URL, q.Page, q.UA, q.Cookie)})
-		}
-	}
-}
-
-// hello dit à la barre s'il y a une télé choisie et si la page est dans les favoris.
-func (b *browser) hello(page string) {
-	var info struct {
-		TV bool `json:"tv"`
-	}
-	var favs []control.Favorite
-	_ = b.get("/api/browser", &info)
-	_ = b.get("/api/browser/favorites", &favs)
-	fav := false
-	for _, f := range favs {
-		fav = fav || f.URL == strings.SplitN(page, "#", 2)[0]
-	}
-	call(b.win, "state", map[string]bool{"tv": info.TV, "fav": fav})
-}
-
-func (b *browser) play(win application.Window, v control.WebVideo) {
-	var out struct {
-		TV     string `json:"tv"`
-		Player string `json:"player"`
-		Error  struct {
-			Code string `json:"code"`
-		} `json:"error"`
-	}
-	t := b.phrases()
-	text := t["browser.failed"]
-	if err := b.post("/api/browser/play", v, &out); err == nil {
-		switch {
-		case out.TV != "":
-			text = strings.ReplaceAll(t["browser.onTV"], "{0}", out.TV)
-		case out.Player != "":
-			text = strings.ReplaceAll(t["browser.onPC"], "{0}", out.Player)
-		}
-	} else if s := t["errors."+out.Error.Code]; s != "" {
-		text = s
-	}
-	call(win, "answer", text)
 }
 
 // headers : ce que le site attend pour servir la vidéo, comme s'il était lu par cette page.
@@ -295,12 +158,6 @@ func site(host string) string {
 		p = p[len(p)-2:]
 	}
 	return strings.Join(p, ".")
-}
-
-// call appelle une fonction de la barre ; les valeurs passent en JSON, jamais collées dans le code.
-func call(win application.Window, fn string, v any) {
-	b, _ := json.Marshal(v)
-	win.ExecJS("window.__tivicast&&window.__tivicast." + fn + "(" + string(b) + ")")
 }
 
 func (b *browser) get(path string, out any) error {

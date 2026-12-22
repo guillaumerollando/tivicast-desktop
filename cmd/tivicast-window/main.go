@@ -39,8 +39,9 @@ func main() {
 		Name:   "Tivicast",
 		Icon:   assets.Icon,
 		Assets: application.AssetOptions{Handler: handler(dir, func() application.Window { return win }, nav), Middleware: nav.guard, DisableLogging: true},
-		// Seule la barre du navigateur envoie des messages ; guard ne sert ce qui agit qu'à la page de l'appli (browser.go).
-		RawMessageHandler: nav.message,
+		// guard ne sert ce qui agit qu'à la page de l'appli (browser.go). Messages : ceux de la barre du navigateur, là où
+		// la fenêtre va encore sur le site (Windows, macOS : browser_legacy.go).
+		RawMessageHandler: nav.rawMessage(),
 		Linux:             application.LinuxOptions{ApplicationID: system.AppID, ProgramName: system.AppID},
 		Mac:               application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		SingleInstance: &application.SingleInstanceOptions{
@@ -108,15 +109,6 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"path": p})
 	})
-	// Le navigateur : la fenêtre va sur le site {"url": "…"} (browser.go).
-	mux.HandleFunc("POST /window/browser", func(w http.ResponseWriter, r *http.Request) {
-		var q struct{ URL string }
-		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&q)
-		if !nav.open(q.URL) {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-	})
+	nav.webRoutes(mux) // le navigateur (web_linux.go, browser_legacy.go)
 	return mux
 }

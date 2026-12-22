@@ -39,10 +39,13 @@ func loadGtkMore() {
 	gtkMore.ok = true
 }
 
+// smoothScroll : TIVICAST_SMOOTH_SCROLL=1 garde l'animation de la molette de WebKitGTK (pour comparer) ; la vue des
+// sites suit la même règle (web_linux.go).
+func smoothScroll() bool { return os.Getenv("TIVICAST_SMOOTH_SCROLL") == "1" }
+
 // settle pose le titre de la fenêtre et coupe l'animation de la molette, à chaque page qui commence.
-// TIVICAST_SMOOTH_SCROLL=1 garde l'animation de WebKitGTK (pour comparer).
 func settle(w *application.WebviewWindow, title string) {
-	smooth := os.Getenv("TIVICAST_SMOOTH_SCROLL") == "1"
+	smooth := smoothScroll()
 	w.OnWindowEvent(events.Linux.WindowLoadCommitted, func(*application.WindowEvent) {
 		application.InvokeAsync(func() {
 			gtkMore.once.Do(loadGtkMore)

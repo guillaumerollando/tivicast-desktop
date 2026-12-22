@@ -1,17 +1,16 @@
 package main
 
 import (
+	"strings"
 	"sync"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
-	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// Page de site qui ne s'ouvre pas (Linux) : au lieu de la page d'erreur de WebKit, sans barre ni moyen de revenir
-// (un écran presque noir), la fenêtre revient à l'accueil du navigateur, qui dit ce qui se passe et propose de
-// réessayer, comme le téléphone.
+// Outils GTK communs (vue WebKit de la fenêtre, chaînes de GLib) et genre d'échec d'une page de site : au lieu de la page
+// d'erreur de WebKit (un écran presque noir), l'écran du navigateur dit ce qui se passe et propose de réessayer, comme
+// le téléphone (web_linux.go).
 
 var failLib struct {
 	once                    sync.Once
@@ -61,43 +60,24 @@ func goString(p unsafe.Pointer) string {
 	return string(unsafe.Slice((*byte)(p), failLib.strlen(p)))
 }
 
-// watchFailures branche, une fois la vue créée, les signaux d'échec de chargement de WebKit.
-func (b *browser) watchFailures(w *application.WebviewWindow) {
-	var once sync.Once
-	w.OnWindowEvent(events.Linux.WindowLoadStarted, func(*application.WindowEvent) {
-		once.Do(func() {
-			application.InvokeAsync(func() {
-				failLib.once.Do(loadFailLib)
-				p := w.NativeWindow()
-				if !failLib.ok || p == nil {
-					return
-				}
-				v := webViewIn(uintptr(p), failLib.viewType())
-				if v == 0 {
-					return
-				}
-				// load-failed (vue, étape, adresse, erreur, données) : vrai = géré ici, WebKit ne montre rien.
-				failed := purego.NewCallback(func(_ uintptr, _ int32, uri, gerr unsafe.Pointer, _ uintptr) uintptr {
-					if gerr == nil {
-						return 0
-					}
-					domain := failLib.quark(*(*uint32)(gerr))
-					code := *(*int32)(unsafe.Add(gerr, 4))
-					kind := failKind(domain, code, goString(*(*unsafe.Pointer)(unsafe.Add(gerr, 8))))
-					if kind == "" {
-						return 0
-					}
-					go b.failed(goString(uri), kind)
-					return 1
-				})
-				// load-failed-with-tls-errors (vue, adresse, certificat, erreurs, données)
-				tls := purego.NewCallback(func(_ uintptr, uri unsafe.Pointer, _ uintptr, _ uint32, _ uintptr) uintptr {
-					go b.failed(goString(uri), "ssl")
-					return 1
-				})
-				failLib.connect(v, "load-failed", failed, 0, 0, 0)
-				failLib.connect(v, "load-failed-with-tls-errors", tls, 0, 0, 0)
-			})
-		})
-	})
+// failKind : le genre d'échec d'une page, comme sur le téléphone ; vide si ce n'en est pas un (chargement remplacé
+// par un autre, téléchargement…).
+func failKind(domain string, code int32, message string) string {
+	switch {
+	case domain == "WebKitNetworkError" && code == 302, domain == "WebKitPolicyError", domain == "WebKitPluginError",
+		domain == "WebKitDownloadError", domain == "WebKitMediaError":
+		return ""
+	case domain == "g-resolver-error-quark":
+		if strings.Contains(message, "Temporary failure") {
+			return "offline"
+		}
+		return "notfound"
+	case domain == "g-io-error-quark" && code == 24: // G_IO_ERROR_TIMED_OUT
+		return "timeout"
+	case domain == "g-io-error-quark" && (code == 25 || code == 28): // G_IO_ERROR_HOST_NOT_FOUND, NETWORK_UNREACHABLE
+		return "offline"
+	case domain == "g-tls-error-quark":
+		return "ssl"
+	}
+	return "other"
 }

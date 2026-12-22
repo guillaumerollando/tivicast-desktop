@@ -1,0 +1,287 @@
+// Repérage des vidéos de la vue des sites (web_linux.go), dans un monde isolé : le site ne voit ni ce script ni le
+// gestionnaire de messages « tivicast », seul lien vers le programme. Mêmes règles que le téléphone (et que bar.js) :
+// vidéos de la page, de ses balises, des réponses que hook.js signale, des lecteurs dans des cadres (le script tourne
+// aussi dans chaque cadre et passe ce qu'il trouve à la page principale), le tout sans les pubs ni les morceaux de flux.
+(function () {
+  "use strict";
+  if (!/^https?:$/.test(location.protocol)) return;
+  var TOP = window === window.top;
+  var found = [], drm = false, arteAsked = "", lastInput = 0, tried = 0, started = Date.now();
+  // Le seul envoi vers le programme (page principale) ; un cadre passe par elle.
+  function send(o) { try { window.webkit.messageHandlers.tivicast.postMessage(JSON.stringify(o)); } catch (e) {} }
+  function up(o) { if (TOP) take(o); else try { window.top.postMessage({ tivicastFrame: o }, "*"); } catch (e) {} }
+
+  // ---------------------------------------------------------------- ce qui n'est pas une vidéo à envoyer
+  var MEDIA = { m3u8: 1, mpd: 1, mp4: 1, m4v: 1, webm: 1, mov: 1, mkv: 1 };
+  // Morceaux d'un flux découpé, en-têtes de pistes, anciennes versions archivées : pas une vidéo à part entière.
+  var PART = /(^|\/)(init|chunk|segment|seg|frag|fragment)[-_.]?\d*([-_.]\d+)*[-_.][^\/]*$|_init\.(mp4|m4a|webm)$|-fragmented\.mp4$|\/\d{14}(!|%21)|(^|\/)auto-?play-(sample|test)\./i;
+  // Régies de publicité (la liste courte de l'appli du téléphone) et adresses typiques des pubs.
+  var ADS = ("doubleclick.net googlesyndication.com googleadservices.com adservice.google.com imasdk.googleapis.com " +
+    "adnxs.com adsrvr.org amazon-adsystem.com popads.net popcash.net propellerads.com adsterra.com exoclick.com juicyads.com " +
+    "trafficjunky.net hilltopads.net adcash.com clickadu.com onclickads.net a-ads.com mgid.com taboola.com outbrain.com " +
+    "criteo.com pubmatic.com rubiconproject.com openx.net smartadserver.com s0.2mdn.net fwmrm.net freewheel.tv spotxchange.com " +
+    "spotx.tv springserve.com teads.tv aniview.com vidoomy.com connatix.com primis.tech sekindo.com adform.net " +
+    "adsafeprotected.com moatads.com doubleverify.com innovid.com tremorhub.com lkqd.net unrulymedia.com smartclip.net " +
+    "stickyadstv.com serving-sys.com flashtalking.com jwpltx.com exdynsrv.com realsrv.com magsrv.com tsyndicate.com").split(" ");
+  var AD_PATH = /\/pagead\/|\/pubads|\/adview|\/ads\/vast|\/vast\.xml|\/vmap|\/ad_break|\/get_midroll|\/adserver/i;
+  function isAd(u) {
+    var h = u.hostname.toLowerCase();
+    for (var i = 0; i < ADS.length; i++) if (h === ADS[i] || h.slice(-ADS[i].length - 1) === "." + ADS[i]) return true;
+    return AD_PATH.test(u.pathname + "?" + u.search);
+  }
+  function site(h) { return h.toLowerCase().replace(/^www\./, "").split(".").slice(-2).join("."); }
+  function dirOf(s) { return s.split("?")[0].replace(/[^\/]*$/, ""); }
+
+  // candidate : une adresse vue dans ce cadre ; vérifiée par la page principale.
+  function candidate(raw, dur, hls) {
+    var u;
+    try { u = new URL(raw, location.href); } catch (e) { return; }
+    if (!/^https?:$/.test(u.protocol)) return;
+    up({ url: u.href, dur: dur === Infinity ? -1 : dur > 0 ? dur : 0, hls: !!hls });
+  }
+
+  // ---------------------------------------------------------------- page principale : la liste
+  function add(raw, dur, hls) {
+    var u;
+    try { u = new URL(raw); } catch (e) { return; }
+    if (!/^https?:$/.test(u.protocol) || isAd(u) || PART.test(u.pathname)) return;
+    u.hash = "";
+    var s = u.href, ext = (u.pathname.match(/\.([a-z0-9]+)$/i) || [])[1];
+    ext = ext ? ext.toLowerCase() : "";
+    if (!hls && !MEDIA[ext]) return;
+    hls = hls || ext === "m3u8" || ext === "mpd";
+    if (s === location.href.split("#")[0]) return;
+    for (var i = 0; i < found.length; i++) if (found[i].url === s) {
+      if (dur && !found[i].dur) { found[i].dur = dur; changed(); }
+      return;
+    }
+    // Variante ou piste d'une liste déjà trouvée (même dossier) : la première, la liste maîtresse, suffit.
+    if (hls && found.some(function (f) { return f.hls && dirOf(f.url) === dirOf(s); })) return;
+    if (found.length >= 15) return;
+    var f = { url: s, hls: hls, dur: dur || 0, host: u.hostname.replace(/^www\./, ""), q: 0, h: 0 };
+    found.push(f);
+    if (hls && ext !== "mpd") qualities(f);
+    changed();
+  }
+  // Les qualités d'une liste HLS maîtresse (« Auto · 4 qualités · 1080p »), comme la liste du téléphone.
+  function qualities(f) {
+    fetch(f.url, { credentials: "include" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      if (t.length > 2e6) return;
+      var n = 0, h = 0, re = /#EXT-X-STREAM-INF:([^\n]*)/g, m;
+      while ((m = re.exec(t))) {
+        n++;
+        var r = /RESOLUTION=\d+x(\d+)/.exec(m[1]);
+        if (r && +r[1] > h) h = +r[1];
+      }
+      if (n > 1 || h) { f.q = n > 1 ? n : 0; f.h = h; changed(); }
+    }).catch(function () {});
+  }
+  // La plus longue d'abord (le film avant les pubs de 15 s) ; direct, puis durée inconnue : les listes HLS d'abord.
+  function rank(f) { return f.dur < 0 ? 1e9 : f.dur || (f.hls ? 1 : 0.5); }
+
+  var TECH = /^(index|master|playlist|manifest|stream|video|chunklist|main|live|prog_index|media|play|get)$/i;
+  function label(f) {
+    var name = "";
+    try { name = decodeURIComponent(new URL(f.url).pathname.split("/").pop()); } catch (e) {}
+    var base = name.replace(/\.[^.]*$/, "");
+    var technical = !name || name.indexOf(".") < 0 || TECH.test(base) || (name.match(/\d/g) || []).length >= 5 ||
+      /[a-z0-9]{20,}/i.test(base) || (base.indexOf("_") >= 0 && base.indexOf(" ") < 0);
+    return ((technical && document.title.trim()) || name || f.url).slice(0, 80);
+  }
+
+  var timer = 0;
+  function changed() {
+    if (timer) return;
+    timer = setTimeout(function () {
+      timer = 0;
+      found.sort(function (a, b) { return rank(b) - rank(a); });
+      var cookie = "";
+      // Les cookies de la page seulement pour une vidéo de son propre site (le programme revérifie).
+      try { if (found.some(function (f) { return site(f.host) === site(location.hostname); })) cookie = document.cookie; } catch (e) {}
+      send({ do: "found", cookie: cookie, ua: navigator.userAgent, found: found.map(function (f) {
+        return { url: f.url, hls: f.hls, dur: f.dur, label: label(f), host: f.host, q: f.q, h: f.h };
+      }) });
+    }, 250);
+  }
+
+  // Ce qu'un cadre ou le monde du site signale à la page principale.
+  function take(o) {
+    if (!o || typeof o !== "object") return;
+    if (typeof o.url === "string" && o.url.length < 8192) add(o.url, typeof o.dur === "number" ? o.dur : 0, !!o.hls);
+    if (o.drm && !drm) { drm = true; send({ do: "drm" }); }
+    // Vidéo lancée par l'utilisateur : seulement s'il vient vraiment d'agir sur la page (un site ne peut pas le simuler).
+    if (o.played && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) send({ do: "played" });
+    if (o.broken) send({ do: "broken" });
+  }
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (!d || typeof d !== "object") return;
+    if (d.tivicastHook && e.source === window) {
+      var h = d.tivicastHook;
+      if (h.drm) up({ drm: true });
+      else if (typeof h.url === "string") candidate(h.url, 0, h.hls);
+    } else if (TOP && d.tivicastFrame) take(d.tivicastFrame);
+    else if (!TOP && d.tivicastDo && e.source === window.top) act(d.tivicastDo);
+  });
+
+  // ---------------------------------------------------------------- ce que la page montre
+  try {
+    new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { candidate(e.name); }); })
+      .observe({ type: "resource", buffered: true });
+  } catch (e) {}
+  // Page reprise telle quelle par Retour (cache de l'historique) : l'appli l'a oubliée en la quittant, on lui redit tout.
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    setTimeout(function () {
+      try { performance.getEntriesByType("resource").forEach(function (r) { candidate(r.name); }); } catch (x) {}
+      info = ""; changed(); scan();
+    }, 600);
+  });
+  // Arte : si son lecteur n'a encore rien demandé (il ne demande rien quand ce PC ne sait pas lire la vidéo), on demande
+  // à son API, comme lui, la configuration de la vidéo de la page (« …/videos/123456-000-A/… ») ou du direct.
+  var VIDEO_IN_JSON = /^https?:\/\/[^\s"]+\.(m3u8|mp4)(\?[^\s"]*)?$/i;
+  function fromJson(o, depth) {
+    if (depth > 12 || o === null || o === undefined) return;
+    if (typeof o === "string") { if (o.length < 4096 && VIDEO_IN_JSON.test(o)) candidate(o); return; }
+    if (typeof o !== "object") return;
+    if (Array.isArray(o)) { for (var i = 0; i < o.length && i < 200; i++) fromJson(o[i], depth + 1); return; }
+    var n = 0;
+    for (var k in o) { if (n++ > 400) return; try { fromJson(o[k], depth + 1); } catch (e) {} }
+  }
+  function arte() {
+    if (!/(^|\.)arte\.tv$/i.test(location.hostname) || found.length) return;
+    var m = location.pathname.match(/^\/([a-z]{2})\/(?:videos\/(\d{6}-\d{3}-[A-Z])\/|(live|direct)\/?$)/), id = m && (m[2] || "LIVE");
+    if (!id || arteAsked === location.pathname) return;
+    arteAsked = location.pathname;
+    fetch("https://api.arte.tv/api/player/v2/config/" + m[1] + "/" + id, { credentials: "omit" })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) fromJson(j, 0); }).catch(function () {});
+  }
+
+  // Logo du site (le plus grand déclaré) et image de la page, pour sa tuile dans les favoris.
+  function siteIcon() {
+    var best = "", size = -1;
+    document.querySelectorAll('link[rel~="icon"], link[rel~="apple-touch-icon"], link[rel="shortcut icon"]').forEach(function (l) {
+      var n = parseInt((l.getAttribute("sizes") || "").split("x")[0], 10) || (/apple/.test(l.rel) ? 180 : 16);
+      if (l.href && /^https?:/.test(l.href) && !/\.svg(\?|$)/i.test(l.href) && n > size) { size = n; best = l.href; }
+    });
+    return best;
+  }
+  function pageImage() {
+    var img = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
+    try { return img && img.content ? new URL(img.content, location.href).href : ""; } catch (e) { return ""; }
+  }
+
+  var info = "";
+  function scan() {
+    if (!document.documentElement) return;
+    document.querySelectorAll("video, video source").forEach(function (v) {
+      var s = v.currentSrc || v.src;
+      if (s && s.indexOf("http") === 0) candidate(s, v.duration);
+    });
+    document.querySelectorAll('meta[property^="og:video"], meta[property="twitter:player:stream"], meta[name="twitter:player:stream"]')
+      .forEach(function (m) { if (m.content) candidate(m.content); });
+    if (!TOP) return;
+    if (Date.now() - started > 3000) arte();
+    var i = JSON.stringify([siteIcon(), pageImage()]);
+    if (i !== info) { info = i; send({ do: "page", icon: siteIcon(), image: pageImage() }); }
+  }
+  ["play", "loadedmetadata", "durationchange"].forEach(function (n) {
+    document.addEventListener(n, function (e) {
+      var v = e.target;
+      if (!v || v.tagName !== "VIDEO") return;
+      candidate(v.currentSrc || v.src, v.duration);
+      if (n === "play" && Date.now() - lastInput < 3000 && !v.muted) up({ played: true });
+    }, true);
+  });
+
+  // ---------------------------------------------------------------- vidéo lancée qui ne se lit pas
+  // Seulement après un clic de l'utilisateur, jamais à l'arrivée sur un site : la vidéo signale une erreur de
+  // décodage, ou (lecteur qui renonce de lui-même, faute de décodeur H.264) rien ne se lit 5 s après le clic.
+  var h264 = null;
+  function canH264() {
+    if (h264 === null) {
+      try {
+        h264 = !!(window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"')) ||
+          document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') !== "";
+      } catch (e) { h264 = true; }
+    }
+    return h264;
+  }
+  function playing() {
+    return Array.prototype.some.call(document.querySelectorAll("video"), function (v) { return !v.paused && v.readyState > 2; });
+  }
+  // Le clic tombe sur une vidéo visible (ou le lecteur posé dessus) : refuser les cookies n'est pas lancer une vidéo.
+  function onVideo(e) {
+    return Array.prototype.some.call(document.querySelectorAll("video"), function (v) {
+      var r = v.getBoundingClientRect();
+      return r.width > 100 && r.height > 60 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom &&
+        !Array.prototype.some.call(document.elementsFromPoint(e.clientX, e.clientY), function (x) {
+          return x !== v && !x.contains(v) && !v.parentNode.contains(x) && getComputedStyle(x).position === "fixed"; // bandeau posé dessus
+        });
+    });
+  }
+  ["pointerdown", "keydown"].forEach(function (n) {
+    window.addEventListener(n, function (e) {
+      if (!e.isTrusted) return;
+      lastInput = Date.now();
+      if (n === "pointerdown" && !canH264() && onVideo(e) && Date.now() - tried > 8000) {
+        tried = Date.now();
+        setTimeout(function () { if (!playing()) up({ broken: true }); }, 5000);
+      }
+    }, true);
+  });
+  document.addEventListener("error", function (e) {
+    var v = e.target;
+    if (!v || (v.tagName !== "VIDEO" && v.tagName !== "SOURCE") || Date.now() - lastInput > 15000) return;
+    var err = (v.tagName === "VIDEO" ? v : v.parentNode).error;
+    if (err && (err.code === 3 || err.code === 4)) up({ broken: true });
+  }, true);
+
+  // ---------------------------------------------------------------- raccourcis d'un navigateur, pour la barre de l'appli
+  if (TOP) window.addEventListener("keydown", function (e) {
+    if (!e.isTrusted) return;
+    var k = e.key, c = e.ctrlKey || e.metaKey, what = "";
+    if (c && (k === "l" || k === "L")) what = "address";
+    else if (k === "F5" || (c && (k === "r" || k === "R"))) what = "reload";
+    else if (e.altKey && k === "ArrowLeft") what = "back";
+    else if (e.altKey && k === "ArrowRight") what = "forward";
+    else if (k === "Escape") what = "escape";
+    if (!what) return;
+    if (what !== "escape") e.preventDefault();
+    send({ do: "key", what: what });
+  }, true);
+
+  // ---------------------------------------------------------------- page restée vide (comme le téléphone)
+  if (TOP) window.addEventListener("load", function () {
+    setTimeout(function () {
+      var b = document.body;
+      if (!b) return;
+      var n = (b.innerText || "").trim().length + document.querySelectorAll("img,video,iframe,canvas,svg,embed,object").length;
+      if (n) return;
+      var a = document.querySelectorAll("*");
+      for (var i = 0; i < a.length; i++) if (a[i].shadowRoot) return;
+      send({ do: "blank" });
+    }, 4000);
+  });
+
+  // ---------------------------------------------------------------- ordres du programme
+  function act(what) {
+    document.querySelectorAll(what === "pause" ? "video, audio" : "video").forEach(function (m) {
+      try {
+        if (what === "pause") m.pause();
+        else { m.muted = true; var p = m.play(); if (p && p.catch) p.catch(function () {}); }
+      } catch (e) {}
+    });
+    for (var i = 0; i < window.frames.length; i++) try { window.frames[i].postMessage({ tivicastDo: what }, "*"); } catch (e) {}
+  }
+  if (TOP) window.__tivicast = {
+    // Une autre page dans le même document (site « une seule page ») : on repart de zéro.
+    reset: function () { found = []; arteAsked = ""; drm = false; info = ""; started = Date.now(); changed(); },
+    pause: function () { act("pause"); },
+    nudge: function () { act("nudge"); },
+  };
+
+  scan();
+  document.addEventListener("DOMContentLoaded", scan);
+  setInterval(scan, 2000);
+})();

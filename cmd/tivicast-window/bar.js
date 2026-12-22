@@ -1,4 +1,4 @@
-// Ajouté par Tivicast à chaque page de sa fenêtre (cadre principal). Sur un site : la barre d'adresse et le repérage
+// Windows et macOS (browser_legacy.go) : ajouté par Tivicast à chaque page de sa fenêtre (cadre principal). Sur un site : la barre d'adresse et le repérage
 // des vidéos ; dans la page de l'appli, rien. La page est celle d'un site quelconque : ce script ne sait rien de
 // l'utilisateur et ne peut que proposer une vidéo au code Go de la fenêtre, qui vérifie tout. « T » : les phrases,
 // « OS » : le système, remplis par la fenêtre.
@@ -150,7 +150,6 @@
     });
     if (best !== player) { player = best; render(); }
     if (Date.now() - started > 3000) arte();
-    decoders();
     if (!host.isConnected) document.documentElement.appendChild(host); // retirée par la page
     shift();
   }
@@ -227,8 +226,6 @@
     "[data-edge=ne],[data-edge=nw],[data-edge=se],[data-edge=sw]{width:12px;height:12px}" +
     "[data-edge=ne],[data-edge=nw]{top:0}[data-edge=se],[data-edge=sw]{bottom:0}[data-edge=ne],[data-edge=se]{right:0}[data-edge=nw],[data-edge=sw]{left:0}" +
     "[data-edge=ne],[data-edge=sw]{cursor:nesw-resize}[data-edge=nw],[data-edge=se]{cursor:nwse-resize}" +
-    ".note{position:absolute;left:0;right:0;top:" + H + "px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:#2b2f37;border-bottom:1px solid #3a3e46;color:#ece7e1}" +
-    ".note span{flex:1;user-select:text;-webkit-user-select:text;cursor:text}.note code{font:13px ui-monospace,monospace;background:#0f1115;border-radius:6px;padding:2px 6px;color:#ffb86b}" +
     "[hidden]{display:none!important}" +
     "</style>" +
     '<div class="tv os-' + OS + '"><div class="bar">' +
@@ -249,13 +246,12 @@
       '<button data-do="maximise">' + icon("max", 16) + '</button><button class="x" data-do="close">' + icon("close", 16) + '</button></div>' : "") +
     "</div>" +
     '<div class="list" hidden></div><div class="toast" hidden></div>' +
-    '<div class="note" hidden><span></span><button class="ic" data-do="note">' + icon("close", 16) + '</button></div>' +
     (FRAMED ? ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(function (e) { return '<div class="edge" data-edge="' + e + '"></div>'; }).join("") : "") +
     "</div>";
   function $(q) { return root.querySelector(q); }
   var input = $("input"), list = $(".list"), toast = $(".toast");
   [["back", "browser.back"], ["forward", "browser.forward"], ["reload", "browser.reload"], ["minimise", "browser.minimise"],
-    ["maximise", "browser.maximise"], ["close", "browser.close"], ["home", "browser.home"], ["note", "browser.close"]].forEach(function (b) {
+    ["maximise", "browser.maximise"], ["close", "browser.close"], ["home", "browser.home"]].forEach(function (b) {
     root.querySelectorAll('[data-do="' + b[0] + '"]').forEach(function (el) { el.title = el.ariaLabel = T[b[1]] || ""; });
   });
   input.placeholder = T["browser.hint"] || T["browser.address"] || "";
@@ -322,35 +318,6 @@
     try { return img && img.content ? new URL(img.content, location.href).href : ""; } catch (e) { return ""; }
   }
 
-  // Lecture dans la page impossible faute de décodeur (Linux : modules GStreamer absents) : on le dit, avec quoi
-  // installer ; la télé, elle, lit la vidéo sans que ce PC ait à la décoder.
-  var noteClosed = false, h264 = null, broken = false;
-  function decoders() {
-    if (OS !== "linux" || noteClosed) return;
-    if (h264 === null) {
-      try {
-        h264 = !!(window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"')) ||
-          document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') !== "";
-      } catch (e) { h264 = true; }
-    }
-    var show = !h264 && (broken || found.length > 0);
-    var note = $(".note");
-    if (!show || !note.hidden) return;
-    var parts = (T["browser.noDecoder"] || "").split("{0}"), span = note.querySelector("span");
-    span.textContent = parts[0];
-    var code = document.createElement("code");
-    code.textContent = "sudo apt install gstreamer1.0-libav gstreamer1.0-plugins-bad";
-    span.append(code, parts.slice(1).join(""));
-    note.hidden = false;
-  }
-  document.addEventListener("error", function (e) {
-    var v = e.target;
-    if (v && (v.tagName === "VIDEO" || v.tagName === "SOURCE")) {
-      var err = (v.tagName === "VIDEO" ? v : v.parentNode).error;
-      if (!err || err.code === 3 || err.code === 4) { broken = true; decoders(); }
-    }
-  }, true);
-
   function play(f, here) {
     if (busy) return;
     busy = true;
@@ -385,7 +352,6 @@
       case "reload": location.reload(); break;
       case "fav": state.fav = !state.fav; render(); send({ do: "fav", on: state.fav, page: location.href, title: document.title.trim(), icon: siteIcon(), image: pageImage() }); break;
       case "home": send({ do: "home" }); break;
-      case "note": noteClosed = true; $(".note").hidden = true; break;
       case "player": location.href = player; break;
       case "list": list.hidden = !list.hidden; if (!list.hidden) fill(); break;
       case "tv": play(found[0], !state.tv); break;
