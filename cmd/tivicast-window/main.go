@@ -111,6 +111,7 @@ func handler(dir string, win func() application.Window, nav *browser) http.Handl
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"path": p})
 	})
-	nav.webRoutes(mux) // le navigateur (web_linux.go, browser_legacy.go)
+	nav.webRoutes(mux)           // le navigateur (web_linux.go, browser_legacy.go)
+	webPrefsRoutes(mux, nav.dir) // ses réglages, menu « ⋮ » (webprefs.go)
 	return mux
 }

@@ -290,6 +290,8 @@ dialog.fix[open] { display: grid; gap: 16px; }
 /* Le clic droit (menu.js). */
 .ctx-menu { min-width: 220px; z-index: 45; }
 .ctx-menu button { justify-content: flex-start; }
+.ctx-menu [role=menuitemcheckbox] { justify-content: space-between; }
+.ctx-menu [aria-checked=true] .tick { visibility: visible; }
 .ctx-sep { flex: none; height: 1px; margin: 4px 8px; background: var(--line); }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 

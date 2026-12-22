@@ -6,7 +6,7 @@
 
 const CTX = { close: null, press: null, pressed: 0 };
 
-// ctxMenu ouvre les actions [texte, action] au point x, y de la fenêtre. Une action fausse est sautée ; « - » sépare.
+// ctxMenu ouvre les actions [texte, action] (ou [texte, action, coché]) au point x, y de la fenêtre. Une action fausse est sautée ; « - » sépare.
 function ctxMenu(actions, x, y, from) {
   closeCtx();
   if (picker.close) picker.close();
@@ -18,9 +18,11 @@ function ctxMenu(actions, x, y, from) {
   const items = [];
   for (const a of list) {
     if (a === "-") { box.append(el("div", { class: "ctx-sep", role: "separator" })); continue; }
-    const [text, act] = a;
-    const b = el("button", { type: "button", tabIndex: -1, onclick: () => { close(true); act(); } }, el("span", {}, text));
-    b.setAttribute("role", "menuitem");
+    const [text, act, on] = a; // on (vrai ou faux) : un réglage qu'on coche, la coche au bout
+    const b = el("button", { type: "button", tabIndex: -1, onclick: () => { close(true); act(); } }, el("span", {}, text),
+      on === undefined ? "" : icon("M9.500 16.200 5.300 12l-1.400 1.400 5.600 5.600 12-12-1.400-1.400z", "icon tick"));
+    b.setAttribute("role", on === undefined ? "menuitem" : "menuitemcheckbox");
+    if (on !== undefined) b.setAttribute("aria-checked", on ? "true" : "false");
     items.push(b);
     box.append(b);
   }
@@ -104,7 +106,7 @@ function playActions(play) {
   const tv = typeof chosenTV === "function" ? chosenTV() : null;
   if (tv) return [[T.menu.playOn(tv.name), () => play(false)], [T.nowPlaying.onPc, () => play(true)]];
   const out = [[T.nowPlaying.onPc, () => play(true)]];
-  for (const t of (S.tvs || []).slice(0, 4)) out.push([T.menu.playOn(t.name), async () => { if (await send("POST", "/api/tv", { id: t.id })) play(false); }]);
+  for (const t of (S.tvs || []).filter(t => t.online).slice(0, 4)) out.push([T.menu.playOn(t.name), async () => { if (await send("POST", "/api/tv", { id: t.id })) play(false); }]);
   return out;
 }
 

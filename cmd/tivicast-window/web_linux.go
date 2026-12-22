@@ -258,6 +258,7 @@ func (b *browser) buildSite(w *application.WebviewWindow) {
 	wk.overlayAdd(s.overlay, s.view)
 	s.connect(ucm)
 	wk.grabFocus(app)
+	webSiteReady(s) // réglages du navigateur, fenêtres de pub (webprefs_linux.go)
 	sites = s
 }
 
@@ -363,8 +364,9 @@ func (s *siteView) decide(decision, kind uintptr) uintptr {
 		if !webAddress(to) {
 			return 1
 		}
-		// Lien « nouvel onglet » cliqué : il s'ouvre ici. Fenêtre ouverte par un script (pub) : bloquée, signalée.
-		if wk.actionType(a) == 0 && wk.actionGesture(a) != 0 { // WEBKIT_NAVIGATION_TYPE_LINK_CLICKED
+		// Lien « nouvel onglet » cliqué : il s'ouvre ici. Fenêtre ouverte par un script (pub) : bloquée, signalée, sauf si
+		// le blocage est coupé dans le menu « ⋮ » du navigateur (webprefs.go).
+		if wk.actionType(a) == 0 && wk.actionGesture(a) != 0 || !webPrefsNow().Popups { // WEBKIT_NAVIGATION_TYPE_LINK_CLICKED
 			wk.loadURI(s.view, to)
 			return 1
 		}

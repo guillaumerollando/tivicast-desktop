@@ -246,7 +246,9 @@ function drawWebBar() {
     bar.nav = el("div", { class: "web-nav" });
     bar.star = el("div", { class: "web-nav" });
     bar.progress = el("div", { class: "web-progress" });
-    bar.append(el("h1", { class: "web-title" }, t.title), bar.nav, bar.form, bar.star, bar.progress);
+    bar.more = webIconButton(MORE, t.menu, () => webMenu(bar.more));
+    bar.more.setAttribute("aria-haspopup", "menu");
+    bar.append(el("h1", { class: "web-title" }, t.title), bar.nav, bar.form, bar.star, el("div", { class: "web-nav" }, bar.more), bar.progress);
   }
   if (!W.editing) { bar.input.value = open ? webHost(st.problem ? st.problem.url : st.url) : ""; bar.clear.hidden = true; }
   // Accueil du navigateur quand une page est ouverte (comme le téléphone) ; Retour aussi, faute de geste « retour » sur
@@ -260,6 +262,25 @@ function drawWebBar() {
   bar.star.replaceChildren(open && !st.problem ? webIconButton(fav ? WEB_ICONS.star : WEB_ICONS.starOff, fav ? t.favRemove : t.favAdd, () => toggleFavorite(!fav), fav ? "on" : "") : "");
   bar.progress.hidden = !open || !st.loading || st.progress >= 1;
   bar.progress.style.setProperty("--p", Math.max(.05, st.progress || 0));
+}
+
+// webMenu : le menu « ⋮ » de la barre, les réglages du navigateur (cmd/tivicast-window/webprefs.go) : bloquer les
+// fenêtres de pub, effacer les cookies des sites ; et, une page ouverte, copier son adresse ou l'ouvrir dans le
+// navigateur du PC.
+async function webMenu(from) {
+  const t = T.browser, st = W.st, open = st.open && !!st.url && !st.problem;
+  const p = await fetch("/window/web/prefs").then(r => r.ok ? r.json() : null).catch(() => null);
+  const r = from.getBoundingClientRect(), rtl = document.documentElement.dir === "rtl";
+  ctxMenu([
+    p ? [t.blockPopups, () => webPost("prefs", { Popups: !p.popups }), !!p.popups] : null,
+    p && p.clear ? [t.clearCookies, () => ask(t.clearAsk, t.clear, async () => {
+      const ok = await fetch("/window/web/clear", { method: "POST" }).then(x => x.ok).catch(() => false);
+      toast(ok ? t.cleared : T.error);
+    })] : null,
+    "-",
+    open ? [t.copyAddress, async () => toast(await copy(st.url) ? t.copied : T.error)] : null,
+    open ? [t.openOutside, () => webPost("outside", { URL: st.url })] : null,
+  ], rtl ? r.right : r.left, r.bottom + 6, from);
 }
 
 function isFavorite(url) {

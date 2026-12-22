@@ -6,6 +6,13 @@
 [data-view=browser] #title, [data-view=browser] #links { display: none; }
 [data-view=browser] header { gap: 16px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
 #webbar button, #webbar input { --wails-draggable: no-drag; }
+/* Fenêtre étroite : la barre garde l'adresse, le favori et « ⋮ » ; c'est le nom de la télé qui se raccourcit. */
+[data-view=browser] #webbar { min-width: max-content; }
+[data-view=browser] header .buttons { min-width: 0; flex-shrink: 1; }
+[data-view=browser] header .buttons > :not(#tv) { flex-shrink: 0; }
+[data-view=browser] #tv { min-width: 0; overflow: hidden; }
+[data-view=browser] #tv > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-view=browser] #tv > span:first-of-type { flex-shrink: 0; }
 .web-title { flex: none; margin-inline-end: 14px; font: 800 22px/1.2 "Inter Display"; letter-spacing: -.02em; white-space: nowrap; }
 .web-nav { flex: none; display: flex; align-items: center; gap: 2px; }
 .web-ic { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: none; color: var(--soft); }
