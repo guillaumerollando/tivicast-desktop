@@ -408,3 +408,67 @@ input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::
    chaque image du défilement, plus cher que ce qu'il évite (mesuré : 24 → 34 images par seconde sans lui) ; les cases
    sont de toute façon ajoutées au fil du défilement (fill). */
 .grid .art img { transition: none; }
+
+/* Chaînes (channels.js) : « Chaîne masquée · Annuler », « En ce moment », grille des programmes, chaînes masquées,
+   « Zapper » sous l'écran « En cours ». */
+#snack { position: fixed; left: 50%; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 600; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s; }
+#snack.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#snack button { color: #8a4b00; }
+#snack button:hover { background: rgb(0 0 0 / .08); color: #6a3800; }
+.casting #snack { bottom: 104px; }
+.chip .icon { width: 1.1em; height: 1.1em; margin-inline-end: 6px; vertical-align: -.18em; }
+.prog { display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.prog span { display: block; height: 100%; background: var(--amber); }
+.now-wait { position: relative; height: 4px; max-width: 360px; margin: 40px auto; border-radius: 2px; overflow: hidden; background: var(--line); }
+.now-wait span { position: absolute; inset-block: 0; width: 35%; border-radius: 2px; background: var(--amber); animation: now-slide 1.4s ease-in-out infinite; }
+@keyframes now-slide { from { inset-inline-start: -35%; } to { inset-inline-start: 100%; } }
+.now-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 4px 20px; }
+.now-row { display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 8px; border-radius: 14px; cursor: pointer; }
+.now-row:hover, .now-row:focus-visible { background: var(--card); }
+.now-art, .sched-art, .hidden-art { flex: none; width: 150px; }
+.now-art .art, .sched-art .art, .hidden-art .art { aspect-ratio: 16 / 10; }
+.now-row:hover .art::after { box-shadow: inset 0 0 0 3px var(--amber); }
+.now-text { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.now-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-guide { flex: none; }
+dialog.sched { width: min(620px, 92vw); max-width: none; height: min(760px, 88vh); padding: 0; display: flex; flex-direction: column; }
+dialog.sched:not([open]) { display: none; }
+.sched-head { display: flex; align-items: center; gap: 16px; padding: 20px 20px 12px 24px; }
+.sched-head > div { flex: 1; min-width: 0; }
+.sched-head h2 { font: 800 20px/1.3 "Inter Display"; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-head p { margin: 2px 0 0; }
+.sched-art { width: 96px; }
+.sched-art .blank { font-size: 11px; padding: 4px; }
+.sched-list { flex: 1; overflow-y: auto; padding: 0 12px 20px; position: relative; }
+.sched-list > .soft { padding: 12px; margin: 0; }
+.sched-day { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 12px 6px; background: var(--high); color: var(--amber); font-size: 14px; }
+.sched-row { display: flex; gap: 12px; padding: 9px 12px; border-radius: 10px; }
+.sched-row p { margin: 0; }
+.sched-row.on-air { background: var(--card); padding-block: 12px; }
+.sched-row.past { opacity: .45; }
+.sched-time { flex: none; width: 60px; padding-top: 2px; color: var(--soft); font-weight: 600; font-size: 14px; }
+.sched-row.on-air .sched-time, .sched-now { color: var(--amber); }
+.sched-now { font-size: 11px; font-weight: 700; letter-spacing: .04em; margin-bottom: 4px !important; }
+.sched-row > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.sched-row.on-air .sched-title { font-size: 17px; font-weight: 600; }
+dialog.hidden-dialog { width: min(520px, 92vw); max-width: none; }
+.hidden-list { display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; margin: 14px -6px 18px; padding: 4px 6px; }
+.hidden-row { display: flex; align-items: center; gap: 12px; }
+.hidden-row p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hidden-art { width: 64px; }
+.hidden-art .blank { font-size: 10px; padding: 2px; }
+.zap { display: grid; gap: 12px; margin-top: 26px; min-width: 0; }
+.zap:empty { display: none; }
+.zap-now[hidden] { display: none; }
+.zap-now-btn { display: grid; gap: 5px; width: 100%; max-width: 520px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / .25); text-align: start; font-weight: 400; }
+.zap-now-btn:hover { background: rgb(0 0 0 / .4); }
+.zap-now-label { display: flex; align-items: center; justify-content: space-between; color: var(--amber); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.zap-now-label .icon { width: 15px; height: 15px; color: var(--soft); }
+.zap-now-title { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zap-now-next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zap-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.zap-step { display: inline-flex; align-items: center; gap: 6px; padding-inline: 12px 16px; }
+.zap-step .icon { width: 20px; height: 20px; }
+.zap-strip { margin: 0 -4px; padding: 4px; }
+@media (prefers-reduced-motion: reduce) { .now-wait span { animation: none; inset-inline-start: 0; width: 100%; opacity: .5; } }

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/rollandostudio/tivicast-desktop/internal/channels"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
 )
 
@@ -168,5 +169,38 @@ func TestFavorisDuTelephone(t *testing.T) {
 	}
 	if r := OpenSync(dir, s.log); len(r.Orders()) != len(s.Orders()) {
 		t.Fatal("synchro non relue")
+	}
+}
+
+// Chaînes : mise en favori, retirée, masquée, oubliée, renommée sur le PC, et les ordres qui partent au téléphone.
+func TestChainesDuPC(t *testing.T) {
+	s, dir, n := newSync(t)
+	id := channelID(tf1)
+	_ = Save(dir, Prefs{Hidden: []string{"c:" + id}})
+	c := channels.Channel{Name: "TF1", URL: tf1, Logo: "http://tv.test/tf1.png", Headers: map[string]string{"Referer": "http://tv.test/"}}
+	if err := s.ChannelFav(id, c, true); err != nil {
+		t.Fatal(err)
+	}
+	if p := Load(dir); len(p.Hidden) != 0 {
+		t.Error("favori remis mais encore caché", p.Hidden)
+	}
+	o := s.Orders()
+	if len(o) != 1 || o[0].Kind != "channel" || o[0].Key != "c:"+tf1 || o[0].Logo == "" || o[0].Headers["Referer"] == "" || *n != 1 {
+		t.Fatalf("%+v", o)
+	}
+	_ = s.ChannelFav(id, c, false) // le retrait remplace l'ajout
+	if o := s.Orders(); len(o) != 1 || o[0].Kind != "remove" || !slices.Contains(Load(dir).Hidden, "c:"+id) {
+		t.Errorf("%+v", o)
+	}
+	s.ChannelOrder("hide", tf1, "")
+	s.ChannelOrder("unhide", tf1, "")
+	s.ChannelOrder("forget", tf1, "")
+	s.ChannelOrder("rename", tf1, "Une")
+	kinds := []string{}
+	for _, o := range s.Orders() {
+		kinds = append(kinds, o.Kind)
+	}
+	if !slices.Equal(kinds, []string{"remove", "unhide", "forget", "rename"}) || *n != 6 {
+		t.Error(kinds, *n)
 	}
 }

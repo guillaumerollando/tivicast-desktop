@@ -108,5 +108,18 @@ function playActions(play) {
   return out;
 }
 
+// channelMenu : les actions d'une chaîne, comme sur le téléphone (appui long d'une chaîne) : où la lire, favori,
+// renommer et retirer des récentes (une chaîne regardée), la grille des programmes, la masquer. where : « recent » dans
+// « Regardées récemment », « home » dans la rangée « Chaînes » de l'accueil, « fav » parmi les favorites.
+function channelMenu(c, where) {
+  const t = T.ch, fav = isFavChannel(c), seen = where === "recent" || where === "home";
+  return [...playActions(here => watchChannel(c, here)), "-",
+    [fav ? t.favRemove : t.favAdd, () => setChannelFav(c, !fav)],
+    seen || fav ? [t.rename, () => renameChannel(c, where)] : null,
+    seen ? [where === "home" ? t.removeChannel : t.forget, () => forgetChannel(c)] : null,
+    [t.schedule, () => scheduleDialog(c)],
+    where === "home" ? null : [t.hide, () => hideChannel(c)]];
+}
+
 // markSeen : marquer vu ou non vu (une vidéo, une série entière, un dossier).
 const markSeen = (ids, done) => ids.length && send("POST", "/api/seen", { ids, done });

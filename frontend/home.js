@@ -117,8 +117,9 @@ function favoriteTile(list, i) {
   let tile, menu;
   if (kind === "channel") {
     // La chaîne telle quelle : son logo sur son fond, comme dans « Chaînes ».
-    tile = channelCard({ ...x, name: st.name || x.name });
-    menu = [...playActions(here => watchChannel(x, here)), "-", [t.rename, () => renameDialog(st.name || x.name, name => setStyle(key, { name }))], ...moves, [t.remove, () => hideFavorite(key)]];
+    tile = channelCard({ ...x, name: st.name || channelName(x) });
+    menu = [...playActions(here => watchChannel(x, here)), "-", [t.rename, () => renameDialog(st.name || channelName(x), name => setStyle(key, { name }))], ...moves,
+      [t.remove, () => setChannelFav(x, false)]];
   } else if (kind === "site") {
     const host = hostOf(x.url), name = shortTitle(x.title, host);
     tile = homeTile(name, siteBrush(siteColor(host)), siteLogo(host, 26), () => openBrowser(x.url));

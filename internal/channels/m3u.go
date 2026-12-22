@@ -103,6 +103,18 @@ func Parse(text string) []Channel {
 			if l := a["tvg-logo"]; strings.HasPrefix(strings.ToLower(l), "http") {
 				c.Logo = l
 			}
+			if id, _, _ := strings.Cut(a["tvg-id"], "@"); strings.TrimSpace(id) != "" {
+				c.TvgID = strings.TrimSpace(id)
+			}
+			cc := a["tvg-country"]
+			if cc != "" {
+				cc, _, _ = strings.Cut(strings.ReplaceAll(cc, ",", ";"), ";")
+			} else if id, _, _ := strings.Cut(a["tvg-id"], "@"); strings.Contains(id, ".") {
+				cc = id[strings.LastIndex(id, ".")+1:]
+			}
+			if cc = strings.ToLower(strings.TrimSpace(cc)); len(cc) == 2 {
+				c.Country = cc
+			}
 			if g, _, _ := strings.Cut(a["group-title"], ";"); strings.TrimSpace(g) != "" && !strings.EqualFold(strings.TrimSpace(g), "undefined") {
 				c.Group = strings.TrimSpace(g)
 			}
@@ -126,4 +138,30 @@ func Parse(text string) []Channel {
 		}
 	}
 	return out
+}
+
+// GuideURLs : les guides des programmes que déclare la tête d'une liste (« x-tvg-url », « url-tvg »), comme
+// Iptv.guideUrls du téléphone.
+func GuideURLs(text string) []string {
+	for _, l := range strings.Split(text, "\n") {
+		if l = strings.TrimSpace(l); !strings.HasPrefix(l, "#EXTM3U") {
+			continue
+		}
+		a := map[string]string{}
+		for _, m := range attr.FindAllStringSubmatch(l, -1) {
+			a[strings.ToLower(m[1])] = m[2]
+		}
+		v := a["x-tvg-url"]
+		if v == "" {
+			v = a["url-tvg"]
+		}
+		out := []string{}
+		for _, u := range strings.Split(v, ",") {
+			if u = strings.TrimSpace(u); strings.HasPrefix(u, "http") {
+				out = append(out, u)
+			}
+		}
+		return out
+	}
+	return nil
 }

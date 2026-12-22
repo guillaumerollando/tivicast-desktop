@@ -68,3 +68,89 @@ func TestChaines(t *testing.T) {
 		t.Error("liste encore sur le disque")
 	}
 }
+
+// Choix faits sur ce PC : repris tout de suite, puis laissés au téléphone dès qu'il les a repris.
+func TestChoix(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "chaines")
+	a := config.Device{ID: "tel-a"}
+	devs := []config.Device{a}
+	s := Open(dir, devs)
+	one, two := Channel{Name: "Une", URL: "https://x.test/1.m3u8", TvgID: "Une.fr", Country: "FR", Label: "  "}, Channel{Name: "Deux", URL: "https://x.test/2.m3u8"}
+	put := func(l List) {
+		t.Helper()
+		if err := s.Put(a.ID, l, devs); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(List{Hash: "1", Channels: []Channel{one, two}, Hidden: []Channel{{Name: "Trois", URL: "https://x.test/3.m3u8"}},
+		Guides: []Guide{{URL: "https://guide.test/g.xml"}, {URL: "file:///etc/passwd"}}})
+	find := func(u string) Channel {
+		for _, c := range s.All() {
+			if c.URL == u {
+				return c
+			}
+		}
+		t.Fatalf("%s absente", u)
+		return Channel{}
+	}
+	if c := find(one.URL); c.TvgID != "Une.fr" || c.Country != "fr" || c.Label != "" {
+		t.Errorf("%+v", c)
+	}
+	if !find("https://x.test/3.m3u8").Hidden || len(s.Guides()) != 1 {
+		t.Error("masquée du téléphone ou guides", s.Guides())
+	}
+	id1, id3 := one.ID(), Channel{URL: "https://x.test/3.m3u8"}.ID()
+	s.SetFav(id1, true, devs)
+	s.SetHidden(two.ID(), true, devs)
+	s.SetHidden(id3, false, devs) // réaffichée ici, encore masquée sur le téléphone
+	s.Rename(id1, "La une", devs)
+	if c := find(one.URL); !c.Fav || c.Label != "La une" || !find(two.URL).Hidden || find("https://x.test/3.m3u8").Hidden {
+		t.Fatalf("%+v", s.All())
+	}
+	if s.All()[0].URL != one.URL {
+		t.Error("favorite pas en tête")
+	}
+	// Relu au lancement suivant.
+	s = Open(dir, devs)
+	if !find(one.URL).Fav || !find(two.URL).Hidden {
+		t.Fatal("choix perdus")
+	}
+	// Le téléphone a repris les choix : ils lui reviennent. Puis il retire le favori et réaffiche la chaîne.
+	one.Fav, one.Label = true, "La une"
+	put(List{Hash: "2", Channels: []Channel{one}, Hidden: []Channel{two}})
+	if len(s.mine.Fav)+len(s.mine.Hidden)+len(s.mine.Labels)+len(s.mine.Shown) != 0 {
+		t.Errorf("%+v", s.mine)
+	}
+	one.Fav = false
+	put(List{Hash: "3", Channels: []Channel{one, two}})
+	if find(one.URL).Fav || find(two.URL).Hidden {
+		t.Error("le téléphone n'a pas le dernier mot")
+	}
+	// Retirée des récentes : la date du téléphone d'avant est oubliée, une nouvelle lecture la remet.
+	one.Seen = 1000
+	put(List{Hash: "4", Channels: []Channel{one, two}})
+	s.Forget(id1, devs)
+	if find(one.URL).Seen != 0 {
+		t.Error("encore récente")
+	}
+	s.Watched(id1, devs)
+	if find(one.URL).Seen == 0 {
+		t.Error("lecture oubliée")
+	}
+	if _, ok := s.Rename(id1, "a\nb", devs); ok {
+		t.Error("nom sur deux lignes accepté")
+	}
+}
+
+func TestGuidesDeLaListe(t *testing.T) {
+	l := "#EXTM3U x-tvg-url=\"https://g.test/a.xml.gz, https://g.test/b.xml\"\n" +
+		"#EXTINF:-1 tvg-id=\"Arte.fr@SD\" tvg-logo=\"https://l.test/a.png\",Arte\nhttps://s.test/arte.m3u8\n" +
+		"#EXTINF:-1 tvg-id=\"Bbc.uk\" tvg-country=\"GB;FR\",BBC\nhttps://s.test/bbc.m3u8\n"
+	c := Parse(l)
+	if len(c) != 2 || c[0].TvgID != "Arte.fr" || c[0].Country != "fr" || c[1].Country != "gb" {
+		t.Errorf("%+v", c)
+	}
+	if g := GuideURLs(l); len(g) != 2 || g[1] != "https://g.test/b.xml" {
+		t.Error(g)
+	}
+}

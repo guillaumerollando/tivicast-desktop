@@ -281,7 +281,7 @@ func (s *Server) handler() http.Handler {
 		http.ServeFile(w, r, file)
 	})
 	s.titleRoutes(mux, do)
-	s.channelRoutes(mux)
+	s.channelRoutes(mux, do)
 	s.watchRoutes(mux, do)
 	s.castRoutes(do)
 	s.browserRoutes(mux, do)

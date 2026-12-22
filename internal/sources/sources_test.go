@@ -28,7 +28,7 @@ func store(t *testing.T) (*Store, *sync.Mutex, *[]channels.Channel, *online.List
 	var got []channels.Channel
 	var lib online.List
 	done := make(chan bool, 100)
-	s.Channels = func(c []channels.Channel) { mu.Lock(); got = c; mu.Unlock() }
+	s.Channels = func(c []channels.Channel, _ []channels.Guide) { mu.Lock(); got = c; mu.Unlock() }
 	s.Library = func(l online.List) { mu.Lock(); lib = l; mu.Unlock(); done <- true }
 	s.OnChange, s.OnOrders = func() {}, func() {}
 	return s, &mu, &got, &lib
@@ -229,3 +229,17 @@ func waitFor(t *testing.T, ok func() bool) {
 }
 
 func ctxSleep() { time.Sleep(10 * time.Millisecond) }
+
+func TestGuidesDesListes(t *testing.T) {
+	if g := XtreamGuide("http://srv.test:8080/get.php?username=u&password=p&type=m3u_plus"); g != "http://srv.test:8080/xmltv.php?username=u&password=p" {
+		t.Error(g)
+	}
+	if XtreamGuide("http://srv.test/liste.m3u") != "" {
+		t.Error("pas un abonnement")
+	}
+	head := "#EXTM3U url-tvg=\"https://g.test/1_FR1.xml,https://g.test/2_DE1.xml,https://g.test/3_IT1.xml,https://g.test/4_ES1.xml\"\n"
+	g := Guides(List{Guide: "https://mien.test/g.xml", URL: "http://srv.test/get.php?username=u&password=p"}, head)
+	if len(g) != 6 || g[0].URL != "https://mien.test/g.xml" || g[0].ByCountry || !g[2].ByCountry {
+		t.Errorf("%+v", g)
+	}
+}

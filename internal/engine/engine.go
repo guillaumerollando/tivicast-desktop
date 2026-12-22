@@ -26,6 +26,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/catalog"
 	"github.com/rollandostudio/tivicast-desktop/internal/channels"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
+	"github.com/rollandostudio/tivicast-desktop/internal/epg"
 	"github.com/rollandostudio/tivicast-desktop/internal/events"
 	"github.com/rollandostudio/tivicast-desktop/internal/history"
 	"github.com/rollandostudio/tivicast-desktop/internal/home"
@@ -68,8 +69,9 @@ type Engine struct {
 	Pairing *pairing.Pairing
 	Media   *media.Server
 	API     *api.Server
-	// Channels : les chaînes de télé envoyées par les téléphones.
+	// Channels : les chaînes de télé envoyées par les téléphones. Guide : leur programme (guides XMLTV des listes).
 	Channels *channels.Store
+	Guide    *epg.Store
 	// Online : films d'abonnement, disques réseau et films libres. History : où l'on en est de chaque vidéo.
 	Online  *online.Store
 	History *history.Store
@@ -122,6 +124,17 @@ func Start(o Options) (*Engine, error) {
 	e.Catalog = catalog.Open(o.Dir, o.Log)
 	e.Catalog.OnChange = e.Touch
 	e.Channels = channels.Open(filepath.Join(o.Dir, "chaines"), cfg.Get().Devices)
+	e.Guide = epg.Open(filepath.Join(o.Dir, "guides"), o.Log)
+	e.Guide.Guides = func() []epg.Guide {
+		var out []epg.Guide
+		for _, g := range e.Channels.Guides() {
+			out = append(out, epg.Guide{URL: g.URL, ByCountry: g.ByCountry})
+		}
+		return out
+	}
+	if os.Getenv("TIVICAST_SANS_GUIDE_GRATUIT") != "" { // essais : aucun guide demandé à Internet de lui-même
+		e.Guide.Fallback = nil
+	}
 	e.Online = online.Open(filepath.Join(o.Dir, "sources"), cfg.Get().Devices, o.Log)
 	e.Online.OnChange = e.Touch
 	e.Online.Free = func() bool { return e.Config.Get().FreeFilms }
@@ -130,8 +143,8 @@ func Start(o Options) (*Engine, error) {
 	e.Profiles.OnChange = e.Touch
 	e.Sources = sources.Open(o.Dir, o.Log)
 	e.Sources.OnChange = e.Touch
-	e.Sources.Channels = func(l []channels.Channel) {
-		if err := e.Channels.Put(channels.Local, channels.List{Channels: l}, e.Config.Get().Devices); err != nil {
+	e.Sources.Channels = func(l []channels.Channel, g []channels.Guide) {
+		if err := e.Channels.Put(channels.Local, channels.List{Channels: l, Guides: g}, e.Config.Get().Devices); err != nil {
 			o.Log.Warn("chaînes de ce PC non gardées", "err", err)
 		}
 		e.Touch()

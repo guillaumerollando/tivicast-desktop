@@ -72,6 +72,16 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
   les ouvrir : pour une adresse, ce serait le navigateur. Une chaîne venue d'un site ouvre sa page.
   VLC installé par « snap » (Ubuntu) : AppArmor lui refuse ses propres connexions. La chaîne passe alors par `internal/relay`, dans
   une fenêtre VLC à part (`:demux=avformat`). Avant d'ouvrir un lecteur, on vérifie que la chaîne répond.
+- **Choix sur les chaînes** (favori, masquée, réaffichée, retirée des récentes, renommée) : faits sur le PC, ils valent
+  aussitôt (`chaines/choix.json`, `channels.Mine`) et partent au téléphone en ordres de `/v1/home` (`channel`, `remove`,
+  `hide`, `unhide`, `forget`, `rename`). Chaque choix d'ici s'efface dès que la liste du téléphone l'a repris : c'est alors
+  le téléphone qui le garde, et ce qu'on y change ensuite revient au PC. Le téléphone donne ses chaînes masquées
+  (`hidden`) pour qu'on puisse les réafficher ici.
+- **Programme des chaînes** (`internal/epg`) : comme `Epg.kt` du téléphone. Les guides XMLTV viennent des listes (celui
+  choisi, celui d'un abonnement, ceux écrits en tête ; ceux du téléphone dans `guides` de `PUT /v1/channels`), plus le
+  guide gratuit du pays en dernier recours. Lu en flux, résumé d'hier soir à demain dans `guides/*.v4.tsv`, relu
+  toutes les 12 h ; heures recalées quand une source se trompe d'une heure (titres « 20h00 »). Chaîne reconnue par son
+  `tvg-id`, sinon par son nom. `TIVICAST_SANS_GUIDE_GRATUIT` : les essais ne demandent rien à Internet.
 - **100.64.0.0/10 est refusé** (Tailscale, opérateurs) : l'accès hors de chez soi est écarté par les specs.
 
 - **Clés communes de l'historique** : `pc:<identifiant>` pour un fichier de ce PC, `smb:<appareil>/<chemin>` pour un partage,

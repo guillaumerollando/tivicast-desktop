@@ -4,6 +4,7 @@ package channels
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -14,11 +15,13 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,6 +43,10 @@ type Channel struct {
 	Fav     bool              `json:"fav,omitempty"`
 	Seen    int64             `json:"seen,omitempty"` // regardée pour la dernière fois (millisecondes), sur un téléphone ou ici
 	Headers map[string]string `json:"headers,omitempty"`
+	TvgID   string            `json:"tvg,omitempty"`     // son identifiant dans le guide des programmes (tvg-id)
+	Country string            `json:"country,omitempty"` // son pays (« fr »), pour choisir le guide
+	Label   string            `json:"label,omitempty"`   // le nom donné à la chaîne regardée (« Renommer »)
+	Hidden  bool              `json:"-"`                 // masquée, ici ou sur un téléphone
 }
 
 // ID ne dépend que de l'adresse. La fenêtre ne connaît que lui, jamais l'adresse.
@@ -52,6 +59,25 @@ func (c Channel) ID() string {
 type List struct {
 	Hash     string    `json:"hash"`
 	Channels []Channel `json:"channels"`
+	Hidden   []Channel `json:"hidden,omitempty"` // masquées sur le téléphone (« Masquer cette chaîne »)
+	Guides   []Guide   `json:"guides,omitempty"` // guides des programmes de ses listes
+}
+
+// Guide : l'adresse d'un guide des programmes (XMLTV), et s'il fait partie d'une collection découpée par pays.
+type Guide struct {
+	URL       string `json:"url"`
+	ByCountry bool   `json:"byCountry,omitempty"`
+}
+
+// Mine : ce qui a été choisi sur ce PC. Une chaîne mise en favori, masquée, réaffichée ou renommée ici l'est aussitôt ;
+// le choix part au téléphone (home.Sync), et s'efface d'ici dès que le téléphone l'a repris : c'est alors lui qui le
+// garde, et un changement fait ensuite sur lui revient ici.
+type Mine struct {
+	Fav    map[string]Channel `json:"fav,omitempty"`    // mises en favori ici, par adresse
+	Hidden map[string]Channel `json:"hidden,omitempty"` // masquées ici
+	Shown  map[string]int64   `json:"shown,omitempty"`  // réaffichées ici, encore masquées sur le téléphone
+	Forgot map[string]int64   `json:"forgot,omitempty"` // retirées des récentes ici : regardées avant cette heure, oubliées
+	Labels map[string]string  `json:"labels,omitempty"` // renommées ici
 }
 
 const (
@@ -71,7 +97,8 @@ type Store struct {
 	rev    int64
 	merged []Channel
 	byID   map[string]Channel
-	seen   map[string]int64     // chaînes regardées sur ce PC, par adresse
+	seen   map[string]int64 // chaînes regardées sur ce PC, par adresse
+	mine   Mine
 	missed map[string]time.Time // logos introuvables, à ne pas redemander tout de suite
 	slots  chan struct{}
 	shrink sync.Mutex
@@ -101,13 +128,153 @@ func Open(dir string, devices []config.Device) *Store {
 	if b, err := os.ReadFile(filepath.Join(s.dir, seenFile)); err == nil {
 		_ = json.Unmarshal(b, &s.seen)
 	}
+	if b, err := os.ReadFile(filepath.Join(s.dir, mineFile)); err == nil {
+		_ = json.Unmarshal(b, &s.mine)
+	}
 	s.merge(devices)
 	s.prune()
 	return s
 }
 
-// seenFile garde les chaînes regardées sur ce PC.
-const seenFile = "vues.json"
+// seenFile garde les chaînes regardées sur ce PC ; mineFile, ce qui a été choisi ici (Mine).
+const (
+	seenFile = "vues.json"
+	mineFile = "choix.json"
+)
+
+func (s *Store) saveMine() {
+	if b, err := json.Marshal(s.mine); err == nil && os.MkdirAll(s.dir, 0o700) == nil {
+		_ = config.WriteFile(filepath.Join(s.dir, mineFile), b)
+	}
+}
+
+func (s *Store) saveSeen() {
+	if b, err := json.Marshal(s.seen); err == nil && os.MkdirAll(s.dir, 0o700) == nil {
+		_ = config.WriteFile(filepath.Join(s.dir, seenFile), b)
+	}
+}
+
+// SetFav met une chaîne en favori ici, ou l'en retire. Rend la chaîne (faux : inconnue).
+func (s *Store) SetFav(id string, on bool, devices []config.Device) (Channel, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.byID[id]
+	if !ok {
+		return c, false
+	}
+	if on {
+		if s.mine.Fav == nil {
+			s.mine.Fav = map[string]Channel{}
+		}
+		x := c
+		x.Fav, x.Seen, x.Hidden, x.Label = false, 0, false, ""
+		s.mine.Fav[c.URL] = x
+	} else {
+		delete(s.mine.Fav, c.URL)
+	}
+	s.saveMine()
+	s.merge(devices)
+	return c, true
+}
+
+// SetHidden masque une chaîne ici, ou la réaffiche. Rend la chaîne, et si un téléphone la masque encore.
+func (s *Store) SetHidden(id string, on bool, devices []config.Device) (Channel, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.byID[id]
+	if !ok {
+		return c, false
+	}
+	if on {
+		if s.mine.Hidden == nil {
+			s.mine.Hidden = map[string]Channel{}
+		}
+		x := c
+		x.Fav, x.Seen, x.Hidden = false, 0, false
+		s.mine.Hidden[c.URL] = x
+		delete(s.mine.Shown, c.URL)
+	} else {
+		delete(s.mine.Hidden, c.URL)
+		if s.phoneHidden(c.URL) {
+			if s.mine.Shown == nil {
+				s.mine.Shown = map[string]int64{}
+			}
+			s.mine.Shown[c.URL] = time.Now().UnixMilli()
+		}
+	}
+	s.saveMine()
+	s.merge(devices)
+	return c, true
+}
+
+// Forget retire une chaîne des récentes (« Retirer des récentes »).
+func (s *Store) Forget(id string, devices []config.Device) (Channel, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.byID[id]
+	if !ok {
+		return c, false
+	}
+	if s.mine.Forgot == nil {
+		s.mine.Forgot = map[string]int64{}
+	}
+	s.mine.Forgot[c.URL] = max(time.Now().UnixMilli(), c.Seen)
+	if _, was := s.seen[c.URL]; was {
+		delete(s.seen, c.URL)
+		s.saveSeen()
+	}
+	s.saveMine()
+	s.merge(devices)
+	return c, true
+}
+
+// Rename donne un nom à une chaîne regardée (vide : celui de sa liste).
+func (s *Store) Rename(id, name string, devices []config.Device) (Channel, bool) {
+	name = strings.TrimSpace(name)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.byID[id]
+	if !ok || len(name) > 300 || !line(name) {
+		return c, false
+	}
+	if s.mine.Labels == nil {
+		s.mine.Labels = map[string]string{}
+	}
+	s.mine.Labels[c.URL] = name
+	s.saveMine()
+	s.merge(devices)
+	return c, true
+}
+
+// phoneHidden : un téléphone masque-t-il cette chaîne ? À appeler avec le verrou.
+func (s *Store) phoneHidden(u string) bool {
+	for _, l := range s.lists {
+		for _, h := range l.Hidden {
+			if h.URL == u {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Guides : les guides des programmes de toutes les listes, sans doublon.
+func (s *Store) Guides() []Guide {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []Guide{}
+	seen := map[string]bool{}
+	devices := slices.Sorted(maps.Keys(s.lists))
+	for _, d := range devices {
+		for _, g := range s.lists[d].Guides {
+			if !seen[g.URL] {
+				seen[g.URL] = true
+				out = append(out, g)
+			}
+		}
+	}
+	return out
+}
 
 // Watched note qu'une chaîne vient d'être regardée ici.
 func (s *Store) Watched(id string, devices []config.Device) {
@@ -121,8 +288,10 @@ func (s *Store) Watched(id string, devices []config.Device) {
 		s.seen = map[string]int64{}
 	}
 	s.seen[c.URL] = time.Now().UnixMilli()
-	if b, err := json.Marshal(s.seen); err == nil && os.MkdirAll(s.dir, 0o700) == nil {
-		_ = config.WriteFile(filepath.Join(s.dir, seenFile), b)
+	s.saveSeen()
+	if _, ok := s.mine.Forgot[c.URL]; ok { // regardée de nouveau ici : de retour dans les récentes
+		delete(s.mine.Forgot, c.URL)
+		s.saveMine()
 	}
 	s.merge(devices)
 }
@@ -148,6 +317,21 @@ func (s *Store) Put(device string, l List, devices []config.Device) error {
 		}
 	}
 	l.Channels = ok
+	hidden := make([]Channel, 0, len(l.Hidden))
+	for _, c := range l.Hidden {
+		if c, valid := clean(c); valid && len(hidden) < maxChannels {
+			c.Fav = false
+			hidden = append(hidden, c)
+		}
+	}
+	l.Hidden = hidden
+	guides := []Guide{}
+	for _, g := range l.Guides {
+		if web(g.URL) && len(guides) < 200 {
+			guides = append(guides, g)
+		}
+	}
+	l.Guides = guides
 	if device == Local && len(ok) == 0 { // aucune liste sur ce PC : rien à garder
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -168,10 +352,58 @@ func (s *Store) Put(device string, l List, devices []config.Device) error {
 	if err := config.WriteFile(s.file(device), b); err != nil {
 		return err
 	}
+	if device != Local && s.settle(device, l) {
+		s.saveMine()
+	}
 	s.lists[device] = l
 	s.merge(devices)
 	s.prune()
 	return nil
+}
+
+// settle efface les choix d'ici que la liste d'un téléphone a repris (Mine). À appeler avec le verrou.
+func (s *Store) settle(device string, l List) bool {
+	changed := false
+	hidden := map[string]bool{}
+	for _, c := range l.Hidden {
+		hidden[c.URL] = true
+		if _, ok := s.mine.Hidden[c.URL]; ok {
+			delete(s.mine.Hidden, c.URL)
+			changed = true
+		}
+	}
+	for u := range s.mine.Shown {
+		if !hidden[u] && !s.phoneHiddenBut(u, device) {
+			delete(s.mine.Shown, u)
+			changed = true
+		}
+	}
+	for _, c := range l.Channels {
+		if _, ok := s.mine.Fav[c.URL]; ok && c.Fav {
+			delete(s.mine.Fav, c.URL)
+			changed = true
+		}
+		if n, ok := s.mine.Labels[c.URL]; ok && c.Label == n {
+			delete(s.mine.Labels, c.URL)
+			changed = true
+		}
+	}
+	return changed
+}
+
+// phoneHiddenBut : un autre téléphone que device masque-t-il encore cette chaîne ?
+func (s *Store) phoneHiddenBut(u, device string) bool {
+	for d, x := range s.lists {
+		if d == device {
+			continue
+		}
+		for _, h := range x.Hidden {
+			if h.URL == u {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Remove efface tout ce qu'un téléphone avait envoyé.
@@ -182,10 +414,23 @@ func (s *Store) Remove(devices []config.Device) {
 	s.prune()
 }
 
-// merge réunit les listes des téléphones reliés : une chaîne n'y est qu'une fois, les favorites d'abord.
+// merge réunit les listes des téléphones reliés : une chaîne n'y est qu'une fois, les favorites d'abord. Les chaînes
+// masquées y restent, marquées (Hidden) : la fenêtre les écarte de la mosaïque et les propose à « Réafficher ».
 func (s *Store) merge(devices []config.Device) {
 	lists := map[string]List{}
 	at, all := map[string]int{}, []Channel{}
+	add := func(c Channel) {
+		if i, seen := at[c.URL]; seen {
+			all[i].Fav = all[i].Fav || c.Fav
+			all[i].Seen = max(all[i].Seen, c.Seen)
+			all[i].TvgID, all[i].Country = cmp.Or(all[i].TvgID, c.TvgID), cmp.Or(all[i].Country, c.Country)
+			all[i].Label = cmp.Or(all[i].Label, c.Label)
+			return
+		}
+		at[c.URL] = len(all)
+		all = append(all, c)
+	}
+	phoneHidden := map[string]bool{}
 	for _, d := range withLocal(devices) {
 		l, ok := s.lists[d.ID]
 		if !ok {
@@ -193,17 +438,39 @@ func (s *Store) merge(devices []config.Device) {
 		}
 		lists[d.ID] = l
 		for _, c := range l.Channels {
-			if i, seen := at[c.URL]; seen {
-				all[i].Fav = all[i].Fav || c.Fav
-				all[i].Seen = max(all[i].Seen, c.Seen)
-				continue
+			add(c)
+		}
+		for _, c := range l.Hidden {
+			phoneHidden[c.URL] = true
+		}
+	}
+	// Les favorites et les masquées d'ici d'abord retrouvées dans les listes ; sinon gardées telles qu'elles étaient.
+	for _, m := range []map[string]Channel{s.mine.Fav, s.mine.Hidden} {
+		for _, u := range slices.Sorted(maps.Keys(m)) {
+			if _, ok := at[u]; !ok {
+				add(m[u])
 			}
-			at[c.URL] = len(all)
-			all = append(all, c)
+		}
+	}
+	for _, d := range withLocal(devices) {
+		for _, c := range lists[d.ID].Hidden {
+			add(c)
 		}
 	}
 	for i := range all {
-		all[i].Seen = max(all[i].Seen, s.seen[all[i].URL])
+		c := &all[i]
+		c.Seen = max(c.Seen, s.seen[c.URL])
+		if c.Seen <= s.mine.Forgot[c.URL] {
+			c.Seen = 0
+		}
+		_, fav := s.mine.Fav[c.URL]
+		c.Fav = c.Fav || fav
+		if n, ok := s.mine.Labels[c.URL]; ok {
+			c.Label = n
+		}
+		_, mine := s.mine.Hidden[c.URL]
+		_, shown := s.mine.Shown[c.URL]
+		c.Hidden = mine || phoneHidden[c.URL] && !shown
 	}
 	s.lists, s.byID = lists, map[string]Channel{}
 	s.merged = make([]Channel, 0, len(all))
@@ -227,7 +494,7 @@ func (s *Store) prune() {
 	files, _ := os.ReadDir(s.dir)
 	for _, f := range files {
 		id, isList := strings.CutSuffix(f.Name(), ".json")
-		if _, here := s.lists[id]; !f.IsDir() && !(isList && here) && f.Name() != seenFile {
+		if _, here := s.lists[id]; !f.IsDir() && !(isList && here) && f.Name() != seenFile && f.Name() != mineFile {
 			_ = os.Remove(filepath.Join(s.dir, f.Name()))
 		}
 	}
@@ -290,6 +557,15 @@ func clean(c Channel) (Channel, bool) {
 	}
 	if len(c.Group) > 200 {
 		c.Group = ""
+	}
+	if len(c.TvgID) > 200 || !line(c.TvgID) {
+		c.TvgID = ""
+	}
+	if c.Country = strings.ToLower(c.Country); len(c.Country) != 2 || !line(c.Country) {
+		c.Country = ""
+	}
+	if c.Label = strings.TrimSpace(c.Label); len(c.Label) > 300 || !line(c.Label) {
+		c.Label = ""
 	}
 	h := map[string]string{}
 	for k, v := range c.Headers {

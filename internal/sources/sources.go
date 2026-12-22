@@ -119,8 +119,9 @@ type data struct {
 type Store struct {
 	// OnChange : quelque chose à montrer a changé. OnOrders : un ordre de plus pour les téléphones.
 	OnChange, OnOrders func()
-	// Channels et Library reçoivent ce que les sources d'ici donnent (chaînes ; abonnements et vidéos des disques).
-	Channels func([]channels.Channel)
+	// Channels et Library reçoivent ce que les sources d'ici donnent (chaînes et guides des programmes ; abonnements et
+	// vidéos des disques).
+	Channels func([]channels.Channel, []channels.Guide)
 	Library  func(online.List)
 
 	dir    string
@@ -142,7 +143,7 @@ const (
 
 // Open lit les sources gardées dans dir.
 func Open(dir string, log *slog.Logger) *Store {
-	s := &Store{OnChange: func() {}, OnOrders: func() {}, Channels: func([]channels.Channel) {}, Library: func(online.List) {},
+	s := &Store{OnChange: func() {}, OnOrders: func() {}, Channels: func([]channels.Channel, []channels.Guide) {}, Library: func(online.List) {},
 		dir: dir, log: log, client: &http.Client{Timeout: 2 * time.Minute}, videos: map[string][]nas.Video{}, busy: map[string]bool{}, rev: 1}
 	if b, err := os.ReadFile(filepath.Join(dir, fileName)); err == nil {
 		_ = json.Unmarshal(b, &s.d)
@@ -529,6 +530,7 @@ func (s *Store) changed(orders bool) {
 // give envoie aux chaînes et aux films ce que les sources d'ici contiennent. À appeler avec le verrou.
 func (s *Store) give() {
 	var all []channels.Channel
+	var guides []channels.Guide
 	lib := online.List{Hash: strconv.FormatInt(s.rev, 36)}
 	for _, l := range s.d.Lists {
 		b, err := os.ReadFile(s.text(l.ID))
@@ -537,6 +539,7 @@ func (s *Store) give() {
 		}
 		if c, err := parse(b, l.URL); err == nil {
 			all = append(all, c...)
+			guides = append(guides, Guides(l, string(b[:min(len(b), 64<<10)]))...)
 		}
 		if a, ok := Account(l.URL); ok {
 			lib.Accounts = append(lib.Accounts, a)
@@ -558,9 +561,50 @@ func (s *Store) give() {
 	}
 	ch, li := s.Channels, s.Library
 	go func() {
-		ch(all)
+		ch(all, guides)
 		li(lib)
 	}()
+}
+
+// Guides : les guides des programmes d'une liste, comme IptvStore.guideUrls du téléphone : celui indiqué par
+// l'utilisateur, celui d'un abonnement « Xtream », ceux écrits en tête de la liste. Une liste qui en déclare beaucoup
+// (Free-TV : un par pays) : seulement celui du pays de la chaîne.
+func Guides(l List, head string) []channels.Guide {
+	var out []channels.Guide
+	if Web(l.Guide) {
+		out = append(out, channels.Guide{URL: l.Guide})
+	}
+	if g := XtreamGuide(l.URL); g != "" {
+		out = append(out, channels.Guide{URL: g})
+	}
+	declared := channels.GuideURLs(head)
+	for _, u := range declared {
+		if Web(u) {
+			out = append(out, channels.Guide{URL: u, ByCountry: len(declared) > 3})
+		}
+	}
+	return out
+}
+
+// XtreamGuide : le guide d'un abonnement « Xtream », toujours à « …/xmltv.php?username=…&password=… ».
+func XtreamGuide(address string) string {
+	u, err := url.Parse(address)
+	if err != nil || !strings.HasSuffix(u.Path, "/get.php") {
+		return ""
+	}
+	q := map[string]string{}
+	for _, kv := range strings.Split(u.RawQuery, "&") {
+		k, v, _ := strings.Cut(kv, "=")
+		if _, ok := q[k]; !ok {
+			q[k] = v
+		}
+	}
+	user, ok1 := q["username"]
+	pass, ok2 := q["password"]
+	if !ok1 || !ok2 {
+		return ""
+	}
+	return address[:strings.Index(address, "get.php")] + "xmltv.php?username=" + user + "&password=" + pass
 }
 
 // Account : l'abonnement « Xtream » d'une adresse « …/get.php?username=…&password=… ».

@@ -71,13 +71,20 @@ type Phone struct {
 
 // Order : un changement fait sur le PC, à refaire sur le téléphone. Clés du téléphone.
 type Order struct {
-	At    int64    `json:"at"`
-	Kind  string   `json:"kind"` // order (Keys), style (Key, Style), remove (Key ; URL pour un site), site (Key, URL, Name : ajouté ou renommé)
-	Key   string   `json:"key,omitempty"`
-	Keys  []string `json:"keys,omitempty"`
-	Style *Style   `json:"style,omitempty"`
-	URL   string   `json:"url,omitempty"`
-	Name  string   `json:"name,omitempty"`
+	At int64 `json:"at"`
+	// order (Keys), style (Key, Style), remove (Key ; URL pour un site), site (Key, URL, Name : ajouté ou renommé) ;
+	// chaînes, par leur adresse URL : channel (mise en favori : Key, Name, Logo, Headers, Page), hide et unhide
+	// (masquée, réaffichée), forget (retirée des récentes), rename (chaîne regardée renommée : Name, vide pour celui
+	// d'origine).
+	Kind    string            `json:"kind"`
+	Key     string            `json:"key,omitempty"`
+	Keys    []string          `json:"keys,omitempty"`
+	Style   *Style            `json:"style,omitempty"`
+	URL     string            `json:"url,omitempty"`
+	Name    string            `json:"name,omitempty"`
+	Logo    string            `json:"logo,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
+	Page    string            `json:"page,omitempty"`
 }
 
 type syncData struct {
@@ -287,6 +294,44 @@ func (s *Sync) Window(next Prefs) error {
 		s.OnOrders()
 	}
 	return nil
+}
+
+// ChannelFav met en favori ici la chaîne id (adresse, nom, logo… dans c), ou l'en retire, et le note pour les téléphones.
+func (s *Sync) ChannelFav(id string, c channels.Channel, on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, pk := "c:"+id, "c:"+c.URL
+	mu.Lock()
+	p := load(s.dir)
+	p.Hidden = slices.DeleteFunc(p.Hidden, func(x string) bool { return x == k })
+	if on {
+		s.order(pk, Order{Kind: "channel", Key: pk, URL: c.URL, Name: c.Name, Logo: c.Logo, Headers: c.Headers, Page: c.Page})
+	} else {
+		p.Hidden = append(p.Hidden, k)
+		p.Order = slices.DeleteFunc(p.Order, func(x string) bool { return x == k })
+		s.order(pk, Order{Kind: "remove", Key: pk})
+	}
+	err := save(s.dir, p)
+	mu.Unlock()
+	if err != nil {
+		return err
+	}
+	s.save()
+	s.OnOrders()
+	return nil
+}
+
+// ChannelOrder note pour les téléphones un choix fait ici sur une chaîne : hide, unhide, forget ou rename (name).
+func (s *Sync) ChannelOrder(kind, address, name string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	topic := kind + "|" + address
+	if kind == "unhide" {
+		topic = "hide|" + address
+	}
+	s.order(topic, Order{Kind: kind, URL: address, Name: name})
+	s.save()
+	s.OnOrders()
 }
 
 // EditSites change les favoris du navigateur, et note pour les téléphones les sites ajoutés, renommés ou retirés.

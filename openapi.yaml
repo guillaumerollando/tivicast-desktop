@@ -360,7 +360,19 @@ components:
               group: { type: string }
               page: { type: string, description: "Chaîne d'un site : sa page, ouverte dans le navigateur du PC." }
               fav: { type: boolean }
+              seen: { type: integer, format: int64, description: "Regardée pour la dernière fois sur le téléphone (millisecondes)." }
               headers: { type: object, additionalProperties: { type: string }, description: "`User-Agent` et `Referer` seulement." }
+              tvg: { type: string, description: "Son identifiant dans le guide des programmes (`tvg-id`, sans « @… »)." }
+              country: { type: string, description: "Son pays, deux lettres (`tvg-country`), pour choisir le guide." }
+              label: { type: string, description: "Le nom donné à la chaîne regardée (« Renommer »)." }
+        hidden:
+          type: array
+          description: "Chaînes masquées sur le téléphone (mêmes champs) : le PC les écarte aussi et peut les réafficher."
+          items: { type: object, required: [name, url], properties: { name: { type: string }, url: { type: string }, logo: { type: string } } }
+        guides:
+          type: array
+          description: "Guides des programmes (XMLTV) de ses listes. `byCountry` : collection découpée par pays, seul celui du pays de la chaîne sert."
+          items: { type: object, required: [url], properties: { url: { type: string }, byCountry: { type: boolean } } }
     Library:
       type: object
       required: [hash]
@@ -459,12 +471,22 @@ components:
             required: [at, kind]
             properties:
               at: { type: integer, format: int64 }
-              kind: { type: string, enum: [order, style, remove, site], description: "order : `keys` ; style : `key`, `style` (vide : celui d'origine) ; remove : `key` (et `url` d'un site) ; site : ajouté ou renommé (`key`, `url`, `name`)." }
+              kind:
+                type: string
+                enum: [order, style, remove, site, channel, hide, unhide, forget, rename]
+                description: |
+                  order : `keys` ; style : `key`, `style` (vide : celui d'origine) ; remove : `key` (et `url` d'un site) ;
+                  site : ajouté ou renommé (`key`, `url`, `name`). Chaînes, par leur adresse `url` : channel (mise en
+                  favori : `key`, `name`, `logo`, `headers`, `page`), hide et unhide (masquée, réaffichée), forget
+                  (retirée des récentes), rename (chaîne regardée renommée : `name`, vide pour celui d'origine).
               key: { type: string }
               keys: { type: array, items: { type: string } }
               style: { $ref: "#/components/schemas/FavStyle" }
               url: { type: string }
               name: { type: string }
+              logo: { type: string }
+              headers: { type: object, additionalProperties: { type: string } }
+              page: { type: string }
     SourceOrders:
       type: object
       required: [items]
