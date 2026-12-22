@@ -206,7 +206,7 @@ func PlayStream(id, address string, headers map[string]string, relay Relay, p Pl
 		}
 		address = local
 		if snapVLC(l.exec) {
-			extra = snapArgs
+			extra = snapArgs(onDemand(local))
 		}
 	} else {
 		extra = streamArgs(l.Name+" "+l.exec, address, headers)[1:]

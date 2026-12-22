@@ -1,6 +1,9 @@
 package system
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 )
@@ -43,5 +46,36 @@ func TestRelaisNecessaire(t *testing.T) {
 		if needsRelay(c.player, c.address, c.headers) != c.want {
 			t.Error(c)
 		}
+	}
+}
+
+func TestVideoALaDemande(t *testing.T) {
+	far := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		switch q.URL.Path {
+		case "/film.m3u8":
+			io.WriteString(w, "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,URI=\"a.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv/haut.m3u8\n")
+		case "/v/haut.m3u8":
+			io.WriteString(w, "#EXTM3U\n#EXTINF:6,\na.mp4\n#EXT-X-ENDLIST\n")
+		case "/direct.m3u8":
+			io.WriteString(w, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv/direct.m3u8\n")
+		case "/v/direct.m3u8":
+			io.WriteString(w, "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:9\n#EXTINF:6,\na.ts\n")
+		case "/flux.ts":
+			io.WriteString(w, "G@")
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer far.Close()
+	for path, want := range map[string]bool{"/film.m3u8": true, "/direct.m3u8": false, "/flux.ts": false, "/absent": false} {
+		if got := onDemand(far.URL + path); got != want {
+			t.Error(path, got)
+		}
+	}
+	if a := snapArgs(true); a[0] != ":adaptive-use-access" || !slices.Contains(a, "--no-one-instance") {
+		t.Error(a)
+	}
+	if a := snapArgs(false); a[0] != ":demux=avformat" {
+		t.Error(a)
 	}
 }

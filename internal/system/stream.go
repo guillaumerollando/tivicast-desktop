@@ -1,8 +1,15 @@
 package system
 
 import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // streamArgs : comment donner à ce lecteur l'adresse d'une chaîne, et ce que son serveur attend (certaines chaînes refusent un
@@ -31,11 +38,74 @@ func streamArgs(player, address string, headers map[string]string) []string {
 // best : seulement la meilleure qualité.
 type Relay func(address string, headers map[string]string, best bool) (string, error)
 
-// snapVLC : VLC installé par « snap ». Ses propres connexions sont refusées par le système ; celles du lecteur FFmpeg qu'il
-// contient passent. Il faut une fenêtre à lui : un VLC déjà ouvert ignorerait ce réglage.
+// snapVLC : VLC installé par « snap ». Ses nouvelles connexions HTTP sont refusées par le système, même vers ce PC (le relais) ;
+// celles du lecteur FFmpeg qu'il contient passent, et aussi celles de son ancien module HTTP. Il faut une fenêtre à lui : un
+// VLC déjà ouvert ignorerait ces réglages.
 func snapVLC(player string) bool { return strings.Contains(strings.ToLower(player), "/snap/bin/vlc") }
 
-var snapArgs = append([]string{":demux=avformat"}, ownWindow...)
+// snapArgs : comment ce VLC lit la chaîne.
+//   - Vidéo à la demande (Arte…) : son propre lecteur HLS, qui passe alors par l'ancien module HTTP. Avec le lecteur FFmpeg,
+//     un saut dans la vidéo repartait au mauvais endroit des morceaux (image brouillée, lecture figée, puis VLC bloqué).
+//   - Direct : le lecteur FFmpeg, comme avant ; une chaîne en direct ne se parcourt pas.
+func snapArgs(onDemand bool) []string {
+	demux := ":demux=avformat"
+	if onDemand {
+		demux = ":adaptive-use-access"
+	}
+	return append([]string{demux}, ownWindow...)
+}
+
+// onDemand : la liste HLS servie à cette adresse est une vidéo à la demande, qui a une fin (#EXT-X-ENDLIST). Pour une liste
+// de qualités, c'est la première qualité qui le dit. Dans le doute (pas de réponse, pas une liste), non : on lit comme une
+// chaîne en direct.
+func onDemand(address string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	for range 2 {
+		b, at, err := fetchList(ctx, address)
+		if err != nil || !bytes.HasPrefix(bytes.TrimPrefix(b, []byte("\ufeff")), []byte("#EXTM3U")) {
+			return false
+		}
+		next := ""
+		for l := range strings.Lines(string(b)) {
+			l = strings.TrimSpace(l)
+			switch {
+			case l == "#EXT-X-ENDLIST", l == "#EXT-X-PLAYLIST-TYPE:VOD":
+				return true
+			case strings.HasPrefix(l, "#EXT-X-STREAM-INF"):
+				next = "?"
+			case next == "?" && l != "" && !strings.HasPrefix(l, "#"):
+				next = l
+			}
+		}
+		if next == "" || next == "?" {
+			return false
+		}
+		u, err := at.Parse(next)
+		if err != nil {
+			return false
+		}
+		address = u.String()
+	}
+	return false
+}
+
+func fetchList(ctx context.Context, address string) ([]byte, *url.URL, error) {
+	q, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	res, err := http.DefaultClient.Do(q)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, nil, fmt.Errorf("liste : %s", res.Status)
+	}
+	b, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	return b, res.Request.URL, err
+}
 
 // ownWindow : un VLC rien que pour cette vidéo. Sinon elle part vers n'importe quel VLC déjà lancé, même caché ou bloqué, et
 // rien ne s'ouvre à l'écran.
