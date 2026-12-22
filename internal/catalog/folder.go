@@ -40,8 +40,9 @@ type folder struct {
 	once  sync.Once
 
 	// Réservés à la goroutine du dossier.
-	w    watch.Watcher
-	dirs map[string]bool // sous-dossiers déjà lus et surveillés
+	w      watch.Watcher
+	dirs   map[string]bool // sous-dossiers déjà lus et surveillés
+	unseen int             // sous-dossiers que le système n'a pas pu surveiller (limite atteinte), dits une fois
 }
 
 func newFolder(c *Catalog, id, name, root string) *folder {
@@ -294,8 +295,12 @@ func (f *folder) walk(rel string, depth int, r *result) {
 	}
 	// Surveiller avant de lire : rien ne peut se glisser entre les deux.
 	if f.w != nil {
+		// Une seule ligne dans le journal : la limite du système (fs.inotify.max_user_watches) atteinte, ce serait
+		// sinon une ligne par sous-dossier. Ils sont relus à l'ouverture de l'appli.
 		if err := f.w.Add(f.abs(rel)); err != nil {
-			f.c.log.Warn("sous-dossier non surveillé", "dossier", f.id, "err", err)
+			if f.unseen++; f.unseen == 1 {
+				f.c.log.Warn("sous-dossier non surveillé", "dossier", f.id, "err", err)
+			}
 		}
 	}
 	list, err := os.ReadDir(f.abs(rel))
