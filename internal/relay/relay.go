@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -52,10 +53,10 @@ type session struct {
 	best    bool
 	client  *http.Client
 	headers map[string]string
+	entry   string // le nom de l'adresse locale (voir entry)
 }
 
-// Open rend l'adresse locale d'une chaîne. Elle finit par « .m3u8 » : sans ce nom, certains lecteurs ne reconnaissent pas la
-// liste. Elle ne montre pas l'adresse d'origine, qui peut contenir un mot de passe.
+// Open rend l'adresse locale d'une chaîne, ou d'un fichier vidéo (voir entry). Elle ne montre pas l'adresse d'origine, qui peut contenir un mot de passe.
 func (r *Relay) Open(address string, headers map[string]string, best bool) (string, error) {
 	u, err := url.Parse(address)
 	if err != nil {
@@ -106,12 +107,26 @@ func (r *Relay) add(base string, u *url.URL, headers map[string]string, best boo
 	t.ResponseHeaderTimeout = 20 * time.Second
 	// Une connexion HTTP/2 coupée sans prévenir (box, Wi-Fi) resterait utilisée pour toutes les requêtes suivantes.
 	t.HTTP2 = &http.HTTP2Config{SendPingTimeout: 5 * time.Second, PingTimeout: 5 * time.Second}
-	r.open[key] = session{base, u, best, &http.Client{Transport: t, Jar: jar}, headers}
+	name := entry(u)
+	r.open[key] = session{base, u, best, &http.Client{Transport: t, Jar: jar}, headers, name}
 	if r.order = append(r.order, key); len(r.order) > kept {
 		delete(r.open, r.order[0])
 		r.order = r.order[1:]
 	}
-	return "/" + key + first
+	return "/" + key + name
+}
+
+// entry : le nom sous lequel le lecteur reçoit l'adresse d'origine. Une liste HLS, ou dans le doute : « chaine.m3u8 », sans
+// quoi certains lecteurs ne reconnaissent pas la liste. Un fichier vidéo (MP4 des films libres d'Internet Archive, film d'un
+// abonnement…) garde son extension : sous un nom en « .m3u8 », VLC le prend pour une liste M3U et refuse de l'ouvrir
+// (« Votre média d'entrée ne peut être ouvert », retour du 22/12 : aucun film libre ne se lisait dans le VLC de snap).
+func entry(u *url.URL) string {
+	switch ext := strings.ToLower(path.Ext(u.Path)); ext {
+	case ".mp4", ".m4v", ".mkv", ".webm", ".mov", ".avi", ".ts", ".m2ts", ".mpg", ".mpeg", ".ogv", ".flv", ".wmv", ".3gp",
+		".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac":
+		return "/video" + ext
+	}
+	return first
 }
 
 // local garde la forme de l'adresse d'origine : une adresse relative dans une liste retombe juste toute seule.
@@ -183,7 +198,7 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 	}
 	switch {
 	case !ok:
-	case "/"+p[2] == first:
+	case "/"+p[2] == s.entry:
 		target = s.address.String()
 	case len(p) == 5 && (p[2] == "http" || p[2] == "https"):
 		if host, err := url.PathUnescape(p[3]); err == nil {

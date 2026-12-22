@@ -1,6 +1,7 @@
 package system
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -103,7 +104,12 @@ func fetchList(ctx context.Context, address string) ([]byte, *url.URL, error) {
 	if res.StatusCode != http.StatusOK {
 		return nil, nil, fmt.Errorf("liste : %s", res.Status)
 	}
-	b, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	// Pas une liste (un fichier vidéo) : rien de plus n'est lu, au lieu de télécharger 8 Mo de film pour rien.
+	body := bufio.NewReader(res.Body)
+	if head, _ := body.Peek(10); !bytes.HasPrefix(bytes.TrimPrefix(head, []byte("\ufeff")), []byte("#EXTM3U")) {
+		return head, res.Request.URL, nil
+	}
+	b, err := io.ReadAll(io.LimitReader(body, 8<<20))
 	return b, res.Request.URL, err
 }
 

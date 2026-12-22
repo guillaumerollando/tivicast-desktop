@@ -206,7 +206,7 @@ func PlayStream(id, address string, headers map[string]string, relay Relay, p Pl
 		}
 		address = local
 		if snapVLC(l.exec) {
-			extra = snapArgs(onDemand(local))
+			extra = snapArgs(strings.HasSuffix(local, ".m3u8") && onDemand(local)) // un fichier vidéo n'est pas une liste
 		}
 	} else {
 		extra = streamArgs(l.Name+" "+l.exec, address, headers)[1:]

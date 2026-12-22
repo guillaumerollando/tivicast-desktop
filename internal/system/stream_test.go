@@ -1,6 +1,7 @@
 package system
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -77,5 +78,19 @@ func TestVideoALaDemande(t *testing.T) {
 	}
 	if a := snapArgs(false); a[0] != ":demux=avformat" {
 		t.Error(a)
+	}
+}
+
+// Un fichier vidéo (film libre en MP4) n'est pas une liste : seuls ses premiers octets sont lus, pas 8 Mo de film.
+func TestPasUneListe(t *testing.T) {
+	film := append([]byte("\x00\x00\x00\x20ftypisom"), make([]byte, 9<<20)...)
+	far := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(film) }))
+	defer far.Close()
+	b, _, err := fetchList(context.Background(), far.URL+"/video.mp4")
+	if err != nil || len(b) > 10 {
+		t.Fatal(err, len(b))
+	}
+	if onDemand(far.URL + "/video.mp4") {
+		t.Fatal("un MP4 n'est pas une vidéo HLS")
 	}
 }
