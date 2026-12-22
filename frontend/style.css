@@ -30,7 +30,6 @@ html, body { height: 100%; margin: 0; }
 body { overflow: hidden; display: flex; background: var(--bg); color: var(--text); cursor: default; user-select: none; }
 #page { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--glow) no-repeat; }
 /* Accueil avec le film du jour : sa grande affiche suffit, le vert la gâcherait. Sans film du jour, le halo revient. */
-[data-view=home] #page:has(.star) { --glow: none; }
 h1, h2, p { margin: 0; }
 h1 { font: 800 24px/1.2 "Inter Display"; letter-spacing: -.02em; }
 h1 span { color: var(--amber); }
@@ -42,7 +41,6 @@ h2 { font: 800 20px/1.3 "Inter Display"; letter-spacing: -.01em; }
 
 /* Menu de gauche : des icônes ; le nom apparaît au survol, à côté. */
 #rail { flex: none; width: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 92px 0 20px; background: var(--glow-rail) no-repeat, var(--bg); z-index: 7; }
-body[data-view=home]:has(#page .star) #rail { background: var(--bg); } /* pas de vert à côté du film du jour */
 .rail-item { position: relative; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 14px; background: none; color: var(--soft); transition: background .15s, color .15s; }
 .rail-item .icon { width: 24px; height: 24px; }
 .rail-item:hover { background: var(--high); color: var(--text); }
