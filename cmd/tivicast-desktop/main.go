@@ -73,10 +73,11 @@ func run(dir string, background bool) error {
 		return err
 	}
 	defer e.Close()
-	if system.Autostart() {
-		_ = system.SetAutostart(true) // le programme a pu changer de place depuis
-	}
 	if def, err := config.DefaultDir(); err == nil && def == dir {
+		// Seulement pour le vrai dossier : un moteur d'essai (--data ailleurs) ne remplace pas le lancement automatique.
+		if system.Autostart() {
+			_ = system.SetAutostart(true) // le programme a pu changer de place depuis
+		}
 		if err := system.MenuEntry(assets.Icon, dir); err != nil {
 			log.Warn("programme absent de la liste des applications", "err", err)
 		}
