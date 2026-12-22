@@ -4,15 +4,29 @@
 .tv .caret { width: 18px; height: 18px; margin-inline: -4px -6px; opacity: .7; transition: transform .15s; }
 .tv[aria-expanded=true] .caret { transform: rotate(180deg); }
 
-/* ---------------------------------------------------------------- icône de diffusion */
-.beacon { flex: none; width: 16px; height: 16px; color: var(--soft); }
-.beacon .wave { opacity: .45; }
-.beacon.on { color: var(--amber); }
-.beacon.on .wave { animation: wave 1.8s ease-in-out infinite; }
-.beacon.on .wave:nth-of-type(2) { animation-delay: .2s; }
-.beacon.on .wave:nth-of-type(3) { animation-delay: .4s; }
-.beacon.on .wave:nth-of-type(4) { animation-delay: .6s; }
-@keyframes wave { 0%, 60%, 100% { opacity: 1; } 30% { opacity: .25; } }
+/* ---------------------------------------------------------------- petites lumières de la lecture, comme le téléphone */
+/* Les barres d'égaliseur (EqualizerBars) : quatre barres ambrées qui montent et descendent chacune à son rythme pendant que
+   la télé joue, immobiles sinon. Seulement transform : rien n'est redessiné, la carte graphique déplace les barres. */
+.bars { flex: none; display: inline-flex; align-items: flex-end; gap: 2px; width: 18px; height: 14px; }
+.bars i { flex: 1; height: 100%; border-radius: 1.5px; background: var(--amber); transform-origin: 50% 100%; transform: scaleY(var(--h)); }
+.bars i:nth-child(1) { --h: .5; }
+.bars i:nth-child(2) { --h: .8; }
+.bars i:nth-child(3) { --h: .35; }
+.bars i:nth-child(4) { --h: .65; }
+.bars.on i { animation: bar .52s cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+.bars.on i:nth-child(2) { animation-duration: .68s; animation-delay: .09s; }
+.bars.on i:nth-child(3) { animation-duration: .45s; animation-delay: .18s; }
+.bars.on i:nth-child(4) { animation-duration: .61s; animation-delay: .27s; }
+@keyframes bar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+
+/* Le halo (CastHalo) : derrière l'image du grand lecteur, une lueur à sa couleur (à défaut l'ambre) qui s'élargit et se
+   resserre lentement pendant que la télé joue. Le dégradé est peint une fois ; seuls son échelle et son opacité bougent. */
+.art .halo { position: absolute; z-index: -1; left: 50%; top: 50%; width: 175%; aspect-ratio: 1; margin: -87.5% 0 0 -87.5%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(var(--halo, 255 184 107) / .6), rgb(var(--halo, 255 184 107) / .24) 50%, rgb(var(--halo, 255 184 107) / 0) 100%);
+  opacity: 0; transform: scale(.82); transition: opacity .6s; will-change: transform, opacity; }
+.art:not(.logo) .halo { width: 230%; margin: -115% 0 0 -115%; } /* une affiche est haute : le halo dépasse aussi en haut et en bas */
+.art.on .halo { opacity: 1; animation: breathe 1.8s cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+@keyframes breathe { from { transform: scale(.82); opacity: .55; } to { transform: scale(1.08); opacity: 1; } }
 
 /* ---------------------------------------------------------------- barre du bas */
 .cast-what { justify-self: start; display: flex; align-items: center; gap: 14px; min-width: 0; max-width: 100%; margin-inline-start: -8px; padding: 6px 16px 6px 6px; border-radius: 12px; background: none; color: inherit; font-weight: 400; text-align: start; transition: background .15s; }
@@ -68,7 +82,7 @@
 
 .playing-side { display: grid; gap: 14px; min-width: 0; white-space: normal; } /* la bande « .playing » de style.css ne coupe pas les lignes */
 .playing-status { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; color: var(--soft); }
-.playing-status .beacon { width: 20px; height: 20px; }
+.playing-status .bars { width: 22px; height: 17px; }
 .playing-status.failed { color: var(--error); }
 .playing-live { padding: 2px 10px; border-radius: 99px; background: rgb(125 211 200 / .14); color: var(--teal); font-size: 13px; }
 .playing-title { margin: 0; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
@@ -157,7 +171,8 @@ button.outline:hover { background: color-mix(in srgb, var(--amber) 10%, transpar
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .playing, .beacon.on .wave, .playing-wait span, .playing-skip .skip { animation: none; }
+  .playing, .bars.on i, .art.on .halo, .playing-wait span, .playing-skip .skip { animation: none; }
+  .art.on .halo { opacity: .82; transform: scale(.976); } /* immobile, comme le téléphone sans animations */
   .playing-wait span { inset-inline-start: 0; width: 100%; opacity: .5; }
   .tool.round, .tool.round:hover:not(:disabled), .tool.round:active:not(:disabled) { transform: none; }
 }

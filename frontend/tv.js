@@ -129,16 +129,17 @@ const PAUSE = "M6 5h4v14H6zm8 0h4v14h-4z", STOP = "M6 6h12v12H6z",
   BACK10 = "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z", FORWARD10 = "M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z",
   SOUND = "M3 9v6h4l5 5V4L7 9zm13.500 3A4.500 4.500 0 0 0 14 8v8a4.500 4.500 0 0 0 2.500-4zM14 3.200v2.100a7 7 0 0 1 0 13.400v2.100a9 9 0 0 0 0-17.600z",
   UP = "M7.400 15.400 12 10.800l4.600 4.600L18 14l-6-6-6 6z", DOWN = "M7.400 8.600 12 13.200l4.600-4.600L18 10l-6 6-6-6z",
-  WARN = "M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z",
-  FRAME = "M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z",
-  WAVES = ["M1 18v3h3a3 3 0 0 0-3-3z", "M1 14v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7z", "M1 10v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"];
+  WARN = "M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z";
 
 function castPosition() {
   const c = S.cast, p = c.pos + (c.state === "playing" ? (Date.now() - c.at) / 1000 : 0);
   return c.dur ? Math.min(p, c.dur) : p;
 }
 const order = (what, value) => send("POST", "/api/cast/" + what, { value });
-const poster = c => "/api/cast/poster?" + encodeURIComponent(c.key);
+// L'adresse de l'image change avec la lecture (since) et avec l'image (poster : son empreinte, state.go) : une chaîne lancée
+// du téléphone a toujours la même clé, et la même adresse aurait gardé l'image d'avant (gardée une semaine).
+const posterTag = c => (c.since || 0) + "." + (c.poster || "");
+const poster = c => "/api/cast/poster?" + encodeURIComponent(c.key) + "&v=" + encodeURIComponent(posterTag(c));
 // Une vidéo de ce PC (clé « pc:<id> ») peut se rouvrir ici ; une chaîne ou un abonnement, non.
 const pcVideo = c => c.key && c.key.startsWith("pc:") ? c.key.slice(3) : "";
 // phase : ce que l'écran montre — l'attente, l'échec, ou les commandes. Une vidéo renvoyée (sous-titres changés) garde ses
@@ -168,15 +169,11 @@ function slider(label, max, change, moved) {
   return s;
 }
 
-// beacon : l'icône de diffusion ; ses ondes s'allument l'une après l'autre quand la télé joue (classe « on »).
-function beacon() {
-  const s = icon(FRAME, "icon beacon");
-  for (const d of WAVES) {
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", d);
-    p.setAttribute("class", "wave");
-    s.append(p);
-  }
+// castBars : les petites barres d'égaliseur du téléphone (EqualizerBars) devant « En lecture · <télé> » : elles dansent
+// quand la télé joue (classe « on »), immobiles sinon. Animées en CSS seulement (playing.css).
+function castBars() {
+  const s = el("span", { class: "bars" }, el("i"), el("i"), el("i"), el("i"));
+  s.setAttribute("aria-hidden", "true");
   return s;
 }
 
@@ -234,12 +231,12 @@ function drawBar() {
     closePlaying();
     return box.replaceChildren();
   }
-  const key = [c.key, c.tv, c.live, c.title, S.lang].join("|");
+  const key = [c.key, c.tv, c.live, c.title, posterTag(c), S.lang].join("|");
   if (!TV.bar || TV.bar.key !== key) TV.bar = buildBar(box, c, key);
   const b = TV.bar;
   b.status.textContent = castStatus(c);
   b.what.classList.toggle("failed", c.state === "failed");
-  b.beacon.classList.toggle("on", c.state === "playing");
+  b.bars.classList.toggle("on", c.state === "playing");
   paint(b, c);
   if (c.state === "failed" && TV.state !== "failed") openPlaying(); // l'écran dit pourquoi et propose de lire ici
   TV.state = c.state;
@@ -250,12 +247,12 @@ function drawBar() {
 
 // La barre : l'image et le titre ouvrent l'écran « En cours », les commandes restent sous la main.
 function buildBar(box, c, key) {
-  const b = { key, ...controls(c, false), status: el("span", { class: "grow" }), beacon: beacon() };
+  const b = { key, ...controls(c, false), status: el("span", { class: "grow" }), bars: castBars() };
   b.what = el("button", { class: "cast-what", type: "button", title: T.nowPlaying.open, onclick: openPlaying },
     castArt(c, ""),
     el("span", { class: "cast-text" },
       el("span", { class: "name", dir: "auto" }, c.title),
-      el("span", { class: "small soft cast-status" }, b.beacon, b.status)));
+      el("span", { class: "small soft cast-status" }, b.bars, b.status)));
   b.what.setAttribute("aria-label", `${T.nowPlaying.open} : ${c.title}`);
   box.replaceChildren(b.what,
     el("div", { class: "cast-play" }, el("div", { class: "cast-tools" }, ...b.buttons, b.stop), b.line), // l'arrêt à côté, comme le grand lecteur
@@ -299,7 +296,7 @@ function closePlaying() {
 function drawPlaying() {
   const s = TV.screen, c = S.cast;
   if (!s || !c) return;
-  const media = [c.key, c.tv, c.live, c.title, S.lang].join("|");
+  const media = [c.key, c.tv, c.live, c.title, posterTag(c), S.lang].join("|");
   if (s.media !== media) {
     s.media = media;
     s.phase = "";
@@ -311,7 +308,8 @@ function drawPlaying() {
   }
   s.status.textContent = castStatus(c);
   s.line.classList.toggle("failed", c.state === "failed");
-  s.beacon.classList.toggle("on", c.state === "playing");
+  s.bars.classList.toggle("on", c.state === "playing");
+  s.art.classList.toggle("on", c.state === "playing");
   if (s.parts) {
     paint(s.parts, c);
     drawOptions(s, c);
@@ -325,8 +323,8 @@ function drawPlaying() {
 function scene(s, c) {
   const src = poster(c);
   s.status = el("span", {});
-  s.beacon = beacon();
-  s.line = el("p", { class: "playing-status" }, s.beacon, s.status, c.live ? el("span", { class: "playing-live" }, T.live) : "");
+  s.bars = castBars();
+  s.line = el("p", { class: "playing-status" }, s.bars, s.status, c.live ? el("span", { class: "playing-live" }, T.live) : "");
   s.body = el("div", { class: "playing-body" });
   s.node.replaceChildren(
     el("div", { class: "playing-bg" }, haze(src, c.live)),
@@ -334,7 +332,7 @@ function scene(s, c) {
       tool(T.nowPlaying.close, DOWN, closePlaying, "playing-close"),
       el("span", { class: "playing-label" }, T.nowPlaying.title)),
     el("div", { class: "playing-main" },
-      castArt(c, "playing-art"),
+      s.art = castArt(c, "playing-art", img => { const rgb = tint(img); if (rgb) s.art.style.setProperty("--halo", rgb.join(" ")); }),
       el("div", { class: "playing-side" },
         s.line,
         el("h2", { class: "playing-title", dir: "auto" }, c.title),
@@ -344,9 +342,13 @@ function scene(s, c) {
 
 // castArt : l'image de ce qui passe. Une chaîne : son logo entier sur un fond assorti, comme ses tuiles (suit, channels.js)
 // et comme le téléphone (ChannelArt) ; une vidéo : son affiche.
-function castArt(c, cls) {
+// seen(img) : l'image est là (le grand lecteur y prend la couleur de son halo).
+function castArt(c, cls, seen) {
   const box = el("span", { class: "art " + cls + (c.live ? " logo" : "") }, el("span", { class: "blank" }, icon(c.live ? CAST : ICONS.movie)));
+  // Le halo du téléphone (CastHalo) : une lueur qui respire derrière l'image pendant la lecture (playing.css).
+  if (seen) box.prepend(el("span", { class: "halo" }));
   const img = picture(poster(c));
+  if (seen) img.addEventListener("load", () => seen(img));
   if (c.live) img.addEventListener("load", () => {
     box.classList.add("has-logo");
     if (typeof suit === "function") suit(box, img);
@@ -410,6 +412,15 @@ function soften(p, w, h, r) {
   };
   pass(h, w, (y, x) => (y * w + x) * 4);
   pass(w, h, (x, y) => (y * w + x) * 4);
+}
+
+// tint : la couleur du halo, celle de l'image portée à sa pleine clarté et un peu blanchie (une lumière, même tirée d'une
+// affiche sombre, et qui se détache de la lueur du fond, de la même couleur) ; null : l'ambre de l'appli, comme le téléphone.
+function tint(img) {
+  let rgb = null;
+  try { rgb = img.naturalWidth ? logoColor(img) : null; } catch { return null; }
+  const k = rgb && 255 / Math.max(...rgb);
+  return rgb && rgb.map(x => Math.round(x * k * .7 + 255 * .3));
 }
 
 // logoColor : la couleur vive qui domine dans un logo (les gris, le noir et le blanc ne comptent pas) ; null s'il n'en a pas.
