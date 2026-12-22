@@ -22,14 +22,24 @@ function openLists() { srcOpen("lists"); }
 function openNetwork() { srcOpen("network"); }
 
 // networkFavorites : les dossiers du réseau mis en favori (sur le téléphone ou ici), pour « Mes favoris » de l'accueil.
-// Seuls les dossiers partagés s'ouvrent depuis ce PC.
+// S'ouvrent depuis ce PC : les dossiers partagés du réseau, et ceux de ce PC même (« local ») mis en favori sur le téléphone.
 function networkFavorites() {
   const list = typeof H !== "undefined" && H.prefs && H.prefs.folders || [];
-  return list.filter(f => f.nas).map(f => ({ id: f.key, name: f.title, nas: f.nas, device: f.device, ref: f.ref }));
+  return list.filter(f => f.nas || f.local).map(f => {
+    const ref = (f.ref || "").split("/").filter(Boolean);
+    return f.local ? { id: f.key, name: f.title, local: true, folder: ref[0], dir: ref.slice(1).join("/") }
+      : { id: f.key, name: f.title, nas: f.nas, device: f.device, ref: f.ref };
+  });
 }
 
-// openNetworkFolder : un favori de l'accueil ouvert directement dans « Réseau ».
+// openNetworkFolder : un favori de l'accueil ouvert directement dans « Réseau », ou dans « Dossiers » pour un dossier de ce PC.
 function openNetworkFolder(f) {
+  if (f.local) {
+    go("folders");
+    L.place = { folder: f.folder, dir: f.dir || "" };
+    arrange();
+    return;
+  }
   srcOpen("network");
   SRC.place = { host: f.nas, name: f.device || f.name, path: (f.ref || "").split("/").filter(Boolean) };
   srcBrowse();

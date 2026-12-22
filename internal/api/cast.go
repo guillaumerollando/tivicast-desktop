@@ -4,6 +4,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/rollandostudio/tivicast-desktop/internal/apierr"
 	"github.com/rollandostudio/tivicast-desktop/internal/config"
@@ -24,6 +25,9 @@ type castReply struct {
 	Volume  int     `json:"volume"`
 	Live    bool    `json:"live"`
 	TV      string  `json:"tv,omitempty"`
+	// Key : la clé commune de la vidéo (« pc:<identifiant> » fichier de ce PC, « smb:<appareil>/<chemin> » partage), pour que
+	// le téléphone puisse la reprendre lui-même ; jamais une adresse (celle d'un abonnement contient un mot de passe).
+	Key string `json:"key,omitempty"`
 }
 
 func (s *Server) castNow() castReply {
@@ -35,11 +39,19 @@ func (s *Server) castNow() castReply {
 		return castReply{Volume: -1}
 	}
 	out := castReply{Playing: true, Title: n.Title, Poster: publicImage(n.Poster), State: n.State, Pos: n.Pos, Dur: n.Dur, At: n.At,
-		Volume: n.Volume, Live: n.Live}
+		Volume: n.Volume, Live: n.Live, Key: sharedKey(n.Key)}
 	if d, ok := s.TV.Find(n.TV); ok {
 		out.TV = d.Name
 	}
 	return out
+}
+
+// sharedKey ne garde que les clés sans secret : fichier de ce PC ou partage réseau (son compte reste sur chaque appareil).
+func sharedKey(key string) string {
+	if strings.HasPrefix(key, "pc:") || strings.HasPrefix(key, "smb:") {
+		return key
+	}
+	return ""
 }
 
 // publicImage ne garde une affiche que si son adresse ne cache rien : ni identifiant, ni paramètre.

@@ -488,6 +488,7 @@ components:
         volume: { type: integer, description: 0 à 100, -1 si inconnu. }
         live: { type: boolean, description: Une chaîne en direct (pas d'avance). }
         tv: { type: string, description: Nom de la télé. }
+        key: { type: string, description: "Clé commune de la vidéo (« pc:<identifiant> », « smb:<appareil>/<chemin> ») pour que le téléphone la reprenne lui-même ; absente pour une adresse (abonnement, site)." }
     History:
       type: object
       required: [entries]

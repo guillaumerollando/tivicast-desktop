@@ -45,14 +45,17 @@ func (s *Server) homeRoutes(mux *http.ServeMux, do func(string, func(*http.Reque
 	mux.HandleFunc("GET /api/home", func(w http.ResponseWriter, _ *http.Request) {
 		type folder struct {
 			home.Folder
-			NAS string `json:"nas,omitempty"`
+			NAS   string `json:"nas,omitempty"`
+			Local bool   `json:"local,omitempty"` // un dossier partagé par ce PC même, mis en favori sur le téléphone
 		}
 		folders := []folder{}
+		me := s.Engine.Config.Get().PCID
 		for _, f := range s.Engine.Home.Folders() {
 			x := folder{Folder: f}
 			if f.Kind == "SHARE" {
 				x.NAS = sources.HostID(nas.Host{Host: f.Host, Port: f.Port})
 			}
+			x.Local = f.Kind == "PC" && f.Host == me
 			folders = append(folders, x)
 		}
 		answer(w, struct {
