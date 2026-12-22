@@ -27,3 +27,5 @@ dialog.rules .mono { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mo
 .rule-what { font-weight: 600; }
 .rule-skip { color: var(--error); }
 .rule-double .titled { min-height: 30px; gap: 2px 10px; }
+/* « Activer » reste visible quand l'aperçu est long. */
+.rule-preview > .head { position: sticky; bottom: -1px; margin: 0 -16px -14px; padding: 10px 16px 14px; border-radius: 0 0 14px 14px; background: #2a2116; }
