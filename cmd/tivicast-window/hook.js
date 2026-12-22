@@ -9,6 +9,31 @@
   var post = window.postMessage.bind(window);
   function tell(o) { try { post({ tivicastHook: o }, "*"); } catch (e) {} }
 
+  // H.265 (HEVC) caché aux sites : le moteur web l'annonce mais ne le lit pas (Arte : film figé, écran vert sur les
+  // cartes NVIDIA). Les sites prennent alors leur version H.264, qui se lit ici et que toutes les télés acceptent.
+  var HEVC = /\b(hvc1|hev1|hevc|dvh1|dvhe)\b|codecs=["']?h265/i;
+  function noHevc(t) { return typeof t === "string" && HEVC.test(t); }
+  try {
+    if (window.MediaSource && MediaSource.isTypeSupported) {
+      var its = MediaSource.isTypeSupported.bind(MediaSource);
+      MediaSource.isTypeSupported = function (t) { return noHevc(t) ? false : its(t); };
+    }
+    if (window.ManagedMediaSource && ManagedMediaSource.isTypeSupported) {
+      var mts = ManagedMediaSource.isTypeSupported.bind(ManagedMediaSource);
+      ManagedMediaSource.isTypeSupported = function (t) { return noHevc(t) ? false : mts(t); };
+    }
+    var cpt = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function (t) { return noHevc(t) ? "" : cpt.call(this, t); };
+    if (navigator.mediaCapabilities && navigator.mediaCapabilities.decodingInfo) {
+      var mc = navigator.mediaCapabilities, di = mc.decodingInfo.bind(mc);
+      mc.decodingInfo = function (c) {
+        var v = c && c.video && c.video.contentType;
+        if (noHevc(v)) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+        return di(c);
+      };
+    }
+  } catch (e) {}
+
   function looksHls(t) { return typeof t === "string" && (t.lastIndexOf("#EXTM3U", 0) === 0 || t.indexOf("<MPD") >= 0); }
   var VIDEO_IN_JSON = /^https?:\/\/[^\s"]+\.(m3u8|mp4)(\?[^\s"]*)?$/i;
   function fromJson(o, depth) {
