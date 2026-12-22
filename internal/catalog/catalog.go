@@ -4,9 +4,9 @@ package catalog
 
 import (
 	"crypto/sha256"
-	"errors"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"os"
 	"path"

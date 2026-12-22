@@ -121,13 +121,13 @@ type Pair struct {
 
 // Move : une vidéo déplacée avec ses fichiers compagnons. Files[0] est la vidéo.
 type Move struct {
-	Video      string `json:"video"`
-	Title      string `json:"title"`
-	FromFolder string `json:"fromFolder"`
-	ToFolder   string `json:"toFolder"`
-	Files      []Pair `json:"files"`
-	Kinds      []string `json:"kinds"` // règles appliquées : seen, rename, series
-	Numbered   bool   `json:"numbered,omitempty"` // la place était prise : « (2) » ajouté
+	Video      string   `json:"video"`
+	Title      string   `json:"title"`
+	FromFolder string   `json:"fromFolder"`
+	ToFolder   string   `json:"toFolder"`
+	Files      []Pair   `json:"files"`
+	Kinds      []string `json:"kinds"`              // règles appliquées : seen, rename, series
+	Numbered   bool     `json:"numbered,omitempty"` // la place était prise : « (2) » ajouté
 }
 
 // Skip : un fichier laissé tel quel, et pourquoi (code traduit par la fenêtre).
@@ -152,7 +152,7 @@ type saved struct {
 	Folders map[string]Rules `json:"folders"`
 	// Pinned : « vidéo|règle » remis en place à la main (Annuler) : cette règle n'y touche plus, sauf si l'utilisateur la
 	// réactive.
-	Pinned map[string]int64 `json:"pinned,omitempty"`
+	Pinned  map[string]int64 `json:"pinned,omitempty"`
 	Actions []Action         `json:"actions"`
 }
 

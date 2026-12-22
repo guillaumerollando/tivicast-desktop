@@ -458,7 +458,7 @@ func TestRenommer(t *testing.T) {
 	b := newBench(t)
 	b.file("films", "Babylon.2022.MULTi.1080p.WEB.x264-GROUPE.mkv", 3000)
 	b.file("films", "Babylon.2022.MULTi.1080p.WEB.x264-GROUPE.srt", 30)
-	b.file("films", "le.voyage.mkv", 2000)                // sans année : pas sûr, laissé tel quel
+	b.file("films", "le.voyage.mkv", 2000)               // sans année : pas sûr, laissé tel quel
 	b.file("films", "Mission.Impossible.1996.mkv", 2500) // titre officiel avec « : »
 	b.share()
 	b.movies[titles.Parse("Babylon.2022.MULTi.1080p.WEB.x264-GROUPE.mkv").Key] = titles.Meta{ID: 615777, Title: "Babylon", Year: 2022}
