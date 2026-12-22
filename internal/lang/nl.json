@@ -778,6 +778,8 @@
  "smooth": "Vloeiende diashow",
  "smoothText": "Experimenteel. Stuurt het album als één livevideo, met een overgang tussen foto’s. Veel tv’s tonen het met vertraging: laat uit als foto’s traag wisselen.",
  "help.subsBody": "Tivicast zoekt de ondertiteling zelf op basis van de videonaam en kiest jouw taal. Op tv’s met Google Cast verschijnt ze meteen. Op andere tv’s bouwt de app ze in MP4-video’s in (instelling ‘Ingebouwde ondertiteling’). Kies voor andere formaten op die tv’s een versie met ingebouwde ondertiteling.",
+ "help.playerTitle": "Afspelen op de computer werkt slecht",
+ "help.playerBody": "Werkt afspelen op de computer slecht met je speler? Dan raden we je VLC aan (gratis en vrij).",
  "style.title": "Personalisatie",
  "style.color": "Kleur",
  "style.oled": "Echt zwart (oled-schermen)",

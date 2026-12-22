@@ -81,13 +81,7 @@ func PlayVideo(id, file, _ string, play Play) (string, error) {
 		args = append(args, ownWindow...)
 	}
 	args = append(args, startArgs(p.ID, play.Start)...)
-	args = append(args, followVLC(p.Name, play)...)
-	c := exec.Command(p.ID, args...)
-	if err := c.Start(); err != nil {
-		return "", err
-	}
-	go func() { _ = c.Wait() }()
-	return p.Name, nil
+	return p.Name, run(p, args, play)
 }
 
 // PlayStream ouvre une chaîne dans un lecteur vidéo et rend son nom.
@@ -102,11 +96,20 @@ func PlayStream(id, address string, headers map[string]string, relay Relay, play
 		}
 		headers = nil
 	}
-	args := append(streamArgs(p.Name, address, headers), startArgs(p.ID, play.Start)...)
-	c := exec.Command(p.ID, append(args, followVLC(p.Name, play)...)...)
-	if err := c.Start(); err != nil {
-		return "", err
+	return p.Name, run(p, append(streamArgs(p.Name, address, headers), startArgs(p.ID, play.Start)...), play)
+}
+
+// run lance le lecteur. VLC dit où il en est (followVLC) ; les autres lecteurs de Windows n'ont pas de moyen commun.
+func run(p Player, args []string, play Play) error {
+	ended := make(chan struct{})
+	if p.Name == "VLC" {
+		args = append(args, followVLC(play, ended)...)
 	}
-	go func() { _ = c.Wait() }()
-	return p.Name, nil
+	c := exec.Command(p.ID, args...)
+	if err := c.Start(); err != nil {
+		close(ended)
+		return err
+	}
+	go func() { _ = c.Wait(); close(ended) }()
+	return nil
 }

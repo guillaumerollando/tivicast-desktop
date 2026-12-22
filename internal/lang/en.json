@@ -778,6 +778,8 @@
  "smooth": "Smooth slideshow",
  "smoothText": "Experimental. Sends the album as one live video, with a fade between photos. Many TVs show it late: leave off if photos change slowly.",
  "help.subsBody": "Tivicast finds subtitles automatically from the video name and picks your language. On Google Cast TVs they appear directly. On other TVs, it builds them into MP4 videos (setting “Built-in subtitles”). For other formats on those TVs, choose a version of the video with built-in subtitles.",
+ "help.playerTitle": "Playback on the computer works poorly",
+ "help.playerBody": "If playback on the computer works poorly with your player, we recommend VLC (free and open source).",
  "style.title": "Personalization",
  "style.color": "Color",
  "style.oled": "True black (OLED screens)",

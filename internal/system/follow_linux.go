@@ -15,16 +15,17 @@ const (
 )
 
 // follow suit un lecteur par la norme des bureaux Linux (MPRIS), celle des touches « lecture » du clavier : où en est la
-// vidéo. S'arrête avec le lecteur.
+// vidéo (mpv, Celluloid, Totem… ; VLC l'est par sa page de commande, voir followVLC). S'arrête avec le lecteur. Une vidéo
+// dont la durée reste inconnue (HLS) est notée quand même : « Reprendre » n'a besoin que de la position.
 func follow(pid int, uri string, p Play, placed bool, ended <-chan struct{}) {
 	c, err := dbus.ConnectSessionBus()
 	if err != nil {
 		return
 	}
 	defer c.Close()
-	name, pos, dur, gone := "", 0.0, 0.0, 0
+	name, pos, dur, gone, fails, first := "", 0.0, 0.0, 0, 0, ""
 	defer func() {
-		if dur > 0 {
+		if pos > 0 {
 			p.Progress(pos, dur)
 		}
 	}()
@@ -55,12 +56,22 @@ func follow(pid int, uri string, p Play, placed bool, ended <-chan struct{}) {
 		get := func(prop string) (dbus.Variant, error) { return o.GetProperty("org.mpris.MediaPlayer2.Player." + prop) }
 		state, err := get("PlaybackStatus")
 		if err != nil {
-			return
+			if fails++; fails > 3 { // fermé, ou il ne répond pas à ce programme
+				return
+			}
+			continue
 		}
+		fails = 0
 		meta, _ := get("Metadata")
 		m, _ := meta.Value().(map[string]dbus.Variant)
-		if u, ok := m["xesam:url"].Value().(string); ok && u != "" && !same(u, uri) {
-			return // une autre vidéo a été ouverte dans ce lecteur
+		// L'adresse qu'il montre n'est pas toujours celle donnée (liste HLS suivie jusqu'à sa qualité, lien redirigé) :
+		// une autre vidéo, c'est une adresse qui change ensuite.
+		if u, ok := m["xesam:url"].Value().(string); ok && u != "" {
+			if first == "" {
+				first = u
+			} else if u != first && !same(u, uri) {
+				return // une autre vidéo a été ouverte dans ce lecteur
+			}
 		}
 		if s, _ := state.Value().(string); s == "Stopped" {
 			continue
@@ -73,7 +84,7 @@ func follow(pid int, uri string, p Play, placed bool, ended <-chan struct{}) {
 			continue
 		}
 		if at := number(v); at > 0 {
-			if !placed && dur > 0 {
+			if !placed {
 				placed = true
 				if p.Start > 1 && at < p.Start {
 					o.Call("org.mpris.MediaPlayer2.Player.Seek", 0, int64((p.Start-at)*1e6))
@@ -82,7 +93,7 @@ func follow(pid int, uri string, p Play, placed bool, ended <-chan struct{}) {
 			}
 			pos = at
 		}
-		if dur > 0 && time.Since(saved) > 15*time.Second {
+		if pos > 0 && time.Since(saved) > 15*time.Second {
 			saved = time.Now()
 			p.Progress(pos, dur)
 		}

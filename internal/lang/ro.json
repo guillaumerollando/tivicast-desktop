@@ -785,6 +785,8 @@
  "smooth": "Prezentare fluidă",
  "smoothText": "Experimental. Trimite albumul ca un singur videoclip live, cu tranziție între fotografii. Multe televizoare îl afișează cu întârziere: las-o dezactivată dacă fotografiile se schimbă greu.",
  "help.subsBody": "Tivicast găsește automat subtitrările după numele videoclipului și alege limba ta. Pe televizoarele Google Cast apar direct. Pe alte televizoare, le integrează în videoclipurile MP4 (setarea „Subtitrări integrate”). Pentru alte formate pe aceste televizoare, alege o versiune a videoclipului cu subtitrări integrate.",
+ "help.playerTitle": "Redarea pe calculator merge prost",
+ "help.playerBody": "Dacă redarea pe calculator merge prost cu playerul tău, îți recomandăm VLC (gratuit și liber).",
  "style.title": "Personalizare",
  "style.color": "Culoare",
  "style.oled": "Negru real (ecrane OLED)",

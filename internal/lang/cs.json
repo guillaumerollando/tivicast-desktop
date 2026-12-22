@@ -796,6 +796,8 @@
  "smooth": "Plynulá prezentace",
  "smoothText": "Experimentální. Pošle album jako jedno živé video s prolínáním mezi fotkami. Mnoho televizí ho zobrazuje se zpožděním: pokud se fotky mění pomalu, nech vypnuté.",
  "help.subsBody": "Tivicast najde titulky automaticky podle názvu videa a vybere tvůj jazyk. Na televizích s Google Cast se zobrazí přímo. Na ostatních televizích je vloží do videí MP4 (nastavení „Vložené titulky“). Pro jiné formáty na těchto televizích vyber verzi videa s vloženými titulky.",
+ "help.playerTitle": "Přehrávání na počítači funguje špatně",
+ "help.playerBody": "Pokud přehrávání na počítači s tvým přehrávačem funguje špatně, doporučujeme VLC (zdarma a svobodný).",
  "style.title": "Přizpůsobení",
  "style.color": "Barva",
  "style.oled": "Opravdová černá (displeje OLED)",

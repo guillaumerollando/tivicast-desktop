@@ -778,6 +778,8 @@
  "smooth": "Akıcı slayt gösterisi",
  "smoothText": "Deneysel. Albümü fotoğraflar arasında geçiş efektiyle tek bir canlı video olarak gönderir. Birçok TV bunu gecikmeli gösterir: fotoğraflar yavaş değişiyorsa kapalı bırakın.",
  "help.subsBody": "Tivicast, videonun adına göre altyazıları otomatik bulur ve dilinizi seçer. Google Cast TV'lerde doğrudan görünürler. Diğer TV'lerde altyazılar MP4 videoların içine eklenir (“Gömülü altyazılar” ayarı). Bu TV'lerde diğer formatlar için videonun altyazısı gömülü bir sürümünü seçin.",
+ "help.playerTitle": "Bilgisayarda oynatma kötü çalışıyor",
+ "help.playerBody": "Bilgisayarda oynatma oynatıcınla kötü çalışıyorsa VLC’yi öneririz (ücretsiz ve özgür).",
  "style.title": "Kişiselleştirme",
  "style.color": "Renk",
  "style.oled": "Gerçek siyah (OLED ekranlar)",

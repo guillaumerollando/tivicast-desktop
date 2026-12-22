@@ -136,11 +136,11 @@ func PlayVideo(id, file, mime string, p Play) (string, error) {
 	if len(args) == 0 {
 		return "", ErrNoPlayer
 	}
-	if strings.Contains(strings.ToLower(l.exec), "vlc") {
+	if isVLC(l.exec) {
 		args = append(args, ownWindow...)
 	}
 	at := startArgs(l.exec, p.Start)
-	return l.Name, start(append(args, at...), filepath.Dir(file), (&url.URL{Scheme: "file", Path: file}).String(), p, at != nil)
+	return l.Name, start(append(args, at...), filepath.Dir(file), (&url.URL{Scheme: "file", Path: file}).String(), p, at != nil, isVLC(l.exec))
 }
 
 // command découpe la ligne « Exec » d'une application (norme XDG) et y met le fichier. Aucun shell n'est utilisé.
@@ -216,25 +216,30 @@ func PlayStream(id, address string, headers map[string]string, relay Relay, p Pl
 		return "", ErrNoPlayer
 	}
 	at := startArgs(l.exec, p.Start)
-	return l.Name, start(append(append(args, extra...), at...), "", address, p, at != nil)
+	return l.Name, start(append(append(args, extra...), at...), "", address, p, at != nil, isVLC(l.exec))
 }
 
 // start lance un lecteur. Il remplace celui que Tivicast avait ouvert avant : pas deux sons à la fois.
-// uri : ce qu'il lit, pour le retrouver ; placed : il commence déjà au bon endroit.
-func start(args []string, dir, uri string, p Play, placed bool) error {
+// uri : ce qu'il lit, pour le retrouver ; placed : il commence déjà au bon endroit. vlc : c'est VLC, suivi par sa page de
+// commande (followVLC) ; les autres lecteurs le sont par MPRIS (follow).
+func start(args []string, dir, uri string, p Play, placed, vlc bool) error {
 	playing.Lock()
 	defer playing.Unlock()
 	if playing.old != nil {
 		stop(playing.old)
 	}
+	ended := make(chan struct{})
+	if vlc {
+		args = append(args, followVLC(p, ended)...)
+	}
 	c := exec.Command(args[0], args[1:]...)
 	c.Dir = dir
 	if err := c.Start(); err != nil {
+		close(ended)
 		return err
 	}
 	playing.old = c.Process
-	ended := make(chan struct{})
-	if p.Progress != nil {
+	if p.Progress != nil && !vlc {
 		go follow(c.Process.Pid, uri, p, placed, ended)
 	}
 	go func() {

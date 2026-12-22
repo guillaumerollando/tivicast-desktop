@@ -781,6 +781,8 @@
  "smooth": "Presentación fluida",
  "smoothText": "Experimental. Envía el álbum como un solo vídeo en directo, con fundido entre fotos. Muchas TV lo muestran con retraso: déjalo desactivado si las fotos cambian lento.",
  "help.subsBody": "Tivicast encuentra los subtítulos solo a partir del nombre del vídeo y elige tu idioma. En las TV con Google Cast se muestran directamente. En las demás, la app los integra en los vídeos MP4 (ajuste «Subtítulos integrados»). Para otros formatos en esas TV, elige una versión del vídeo con subtítulos integrados.",
+ "help.playerTitle": "La reproducción en el ordenador va mal",
+ "help.playerBody": "Si la reproducción en el ordenador va mal con tu reproductor, te recomendamos VLC (gratuito y libre).",
  "style.title": "Personalización",
  "style.color": "Color",
  "style.oled": "Negro puro (pantallas OLED)",

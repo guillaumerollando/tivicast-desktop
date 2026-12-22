@@ -67,10 +67,16 @@ func PlayStream(id, address string, headers map[string]string, relay Relay, play
 	return p.Name, open(p, address, play)
 }
 
+// open lance le lecteur par « open ». VLC dit où il en est (followVLC) ; les autres lecteurs du Mac n'ont pas de moyen
+// commun. « open » rend la main tout de suite : la page de VLC qui ne répond plus dit qu'il est fermé.
 func open(p Player, what string, play Play) error {
 	args := []string{"-a", p.ID, what}
-	if at := startArgs(p.Name, play.Start); at != nil { // les options ne passent qu'à une fenêtre neuve
-		args = append([]string{"-n"}, append(append(args, "--args"), at...)...)
+	opt := startArgs(p.Name, play.Start)
+	if p.Name == "VLC" {
+		opt = append(opt, followVLC(play, nil)...)
+	}
+	if opt != nil { // les options ne passent qu'à une fenêtre neuve
+		args = append([]string{"-n"}, append(append(args, "--args"), opt...)...)
 	}
 	return exec.Command("/usr/bin/open", args...).Run()
 }

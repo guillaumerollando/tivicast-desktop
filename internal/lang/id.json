@@ -771,6 +771,8 @@
  "smooth": "Slideshow halus",
  "smoothText": "Eksperimental. Mengirim album sebagai satu video langsung, dengan transisi memudar antarfoto. Banyak TV menampilkannya terlambat: biarkan nonaktif jika foto berganti lambat.",
  "help.subsBody": "Tivicast menemukan subtitle secara otomatis dari nama video dan memilih bahasa Anda. Di TV Google Cast, subtitle langsung muncul. Di TV lain, subtitle disematkan ke video MP4 (pengaturan “Subtitle tersemat”). Untuk format lain di TV tersebut, pilih versi video yang sudah memiliki subtitle tersemat.",
+ "help.playerTitle": "Pemutaran di komputer kurang lancar",
+ "help.playerBody": "Jika pemutaran di komputer kurang lancar dengan pemutarmu, kami sarankan VLC (gratis dan bebas).",
  "style.title": "Personalisasi",
  "style.color": "Warna",
  "style.oled": "Hitam pekat (layar OLED)",

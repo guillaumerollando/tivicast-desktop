@@ -73,6 +73,9 @@ function fillHelp() {
     el("p", {}, !tv && !c ? h.noTv : cast ? h.tvCast : h.tvDlna),
     more ? helpStatus(more.subs.length > 0, h.subsFound(more.subs.length)) : null,
     el("label", { class: "help-switch" }, el("span", { class: "grow" }, T.embed), embed));
+  // Lecture sur ce PC : VLC conseillé (gratuit et libre, il lit presque tout et dit où il en est pour « Reprendre »).
+  const playerItem = item("player", h.playerTitle, h.playerBody,
+    el("div", { class: "help-actions" }, button(T.getVlc, getVlc, "quiet")));
   // En-tête comme les autres fenêtres (règles de rangement) : le titre, la croix au bout. En bas, la ligne des réglages
   // « Signaler un problème » : le titre et sa phrase, puis les deux boutons.
   const close = el("button", { class: "quiet close", type: "button", title: T.photos.close, onclick: () => d.close() }, icon(CLOSE));
@@ -80,7 +83,7 @@ function fillHelp() {
   d.replaceChildren(
     el("div", { class: "head help-head" }, icon(HELP_ICON), el("h2", { class: "grow" }, h.title), close),
     el("p", { class: "help-label" }, h.section),
-    el("div", { class: "help-list" }, tvItem, formatItem, subsItem),
+    el("div", { class: "help-list" }, tvItem, formatItem, subsItem, playerItem),
     el("div", { class: "help-report" },
       el("div", { class: "grow" }, el("p", { class: "name" }, T.bug), el("p", { class: "small soft" }, T.bugText)),
       button(T.journal, () => send("POST", "/api/open/journal"), "quiet"),
