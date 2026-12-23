@@ -36,6 +36,7 @@ marqué « expérimental » par Wails. En cas de souci, retirer `purego` dans `s
 | `internal/nas` | Lecture d'un fichier sur un partage réseau (SMB), lu d'avance par morceaux de 1 Mo ; recherche des appareils, connexion, parcours des dossiers |
 | `internal/sources` | Listes de chaînes, abonnements et dossiers réseau ajoutés sur ce PC (écrans « Listes TV » et « Réseau »), en commun avec les téléphones |
 | `internal/open` | Sources gratuites mêlées au catalogue : Arte, Plex, ARD, ZDF (listes TMDB du pays, gratuit ou avec pub), PeerTube (films du Blender Studio), Internet Archive ; gardées 24 h dans `sources-ouvertes/catalogues.json` |
+| `internal/watchlist` | « À voir » : les titres mis de côté, une liste par profil (`a-voir.json`), réunie avec celle des téléphones (`POST /v1/watchlist`, le changement le plus récent gagne, retraits gardés un an) ; `/api/watchlist` pour la fenêtre |
 | `internal/home` | « Mes favoris » de l'accueil (ordre, nom, icône, couleur), favoris du navigateur, et leur synchro avec les téléphones |
 | `internal/mp4sub` | Ajoute une piste de sous-titres (tx3g) à un MP4 sans le recopier, comme `Mp4Subtitler.kt` du téléphone |
 | `internal/tv` | Télés DLNA et Google Cast : recherche, lecture, pause, avance, volume ; un seul `Manager`, tenu par `engine`, partagé par la fenêtre et l'API |

@@ -829,5 +829,10 @@
  "svc.searchFailed": "{0}: ไม่ตอบสนอง ค้นหาได้เฉพาะรายการที่โหลดแล้ว",
  "update.text": "Tivicast {0} พร้อมให้ใช้งานแล้ว",
  "update.get": "ดาวน์โหลด",
- "update.close": "ปิด"
+ "update.close": "ปิด",
+ "watch.title": "ไว้ดูทีหลัง",
+ "watch.gone": "ไม่มีให้ดูแล้ว",
+ "watch.goneBody": "ไม่มีแหล่งใดของคุณมีเรื่องนี้แล้ว ค้นหาเรื่องนี้ หรือลบออกจากรายการ",
+ "watch.search": "ค้นหา",
+ "watch.remove": "ลบ"
 }

@@ -829,5 +829,10 @@
  "svc.searchFailed": "{0}: không phản hồi, chỉ tìm trong các tựa đã tải.",
  "update.text": "Đã có Tivicast {0}",
  "update.get": "Tải xuống",
- "update.close": "Đóng"
+ "update.close": "Đóng",
+ "watch.title": "Để xem sau",
+ "watch.gone": "Không còn khả dụng",
+ "watch.goneBody": "Không nguồn nào của bạn còn tựa này. Hãy tìm kiếm, hoặc xóa khỏi danh sách.",
+ "watch.search": "Tìm kiếm",
+ "watch.remove": "Xóa"
 }

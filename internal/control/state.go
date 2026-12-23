@@ -6,6 +6,7 @@ package control
 import (
 	"fmt"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -71,6 +72,7 @@ type State struct {
 	Online    string        `json:"online"`      // change avec les films d'abonnement et des disques réseau
 	Services  string        `json:"services"`    // change avec les sources ouvertes et leurs catalogues (services.go)
 	History   string        `json:"history"`     // change avec ce qui a été regardé
+	Watchlist string        `json:"watchlist"`   // change avec « À voir » (et le profil choisi)
 	Paused    bool          `json:"pausedShare"`
 	TVs       []tv.Device   `json:"tvs"`
 	Searching bool          `json:"tvSearching"`
@@ -145,6 +147,7 @@ func (s *Server) state() State {
 	st.History, st.Paused, st.TV, st.Cast = e.History.Rev(), c.Paused, s.chosenTV().ID, s.tv.Now()
 	st.TVs, st.Searching = s.tv.List(c.TV.ID)
 	st.Profiles = s.profilesState()
+	st.Watchlist = strconv.FormatInt(e.Watchlist.Rev(), 10) + "|" + e.Profiles.Current()
 	if s.update != nil {
 		st.Update = s.update.Newer()
 	}

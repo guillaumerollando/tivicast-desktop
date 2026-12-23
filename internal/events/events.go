@@ -20,11 +20,12 @@ const (
 	SharingResumed    = "sharing_resumed"
 	DeviceRemoved     = "device_removed"
 	HistoryChanged    = "history_changed"
-	CastChanged       = "cast_changed"     // ce que ce PC passe sur une télé : relire /v1/cast
-	SourcesChanged    = "sources_changed"  // une source ajoutée, changée ou retirée sur le PC : relire /v1/sources
-	HomeChanged       = "home_changed"     // un favori de l'accueil changé sur le PC : relire /v1/home
-	ProfilesChanged   = "profiles_changed" // la liste des profils a changé sur le PC : refaire POST /v1/profiles
-	LookChanged       = "look_changed"     // la personnalisation a changé sur le PC : refaire POST /v1/look
+	CastChanged       = "cast_changed"      // ce que ce PC passe sur une télé : relire /v1/cast
+	SourcesChanged    = "sources_changed"   // une source ajoutée, changée ou retirée sur le PC : relire /v1/sources
+	HomeChanged       = "home_changed"      // un favori de l'accueil changé sur le PC : relire /v1/home
+	ProfilesChanged   = "profiles_changed"  // la liste des profils a changé sur le PC : refaire POST /v1/profiles
+	LookChanged       = "look_changed"      // la personnalisation a changé sur le PC : refaire POST /v1/look
+	WatchlistChanged  = "watchlist_changed" // « À voir » a changé sur le PC : refaire POST /v1/watchlist
 	PCSleeping        = "pc_sleeping"
 	PCStopping        = "pc_stopping"
 )

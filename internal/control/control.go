@@ -331,6 +331,7 @@ func (s *Server) handler() http.Handler {
 	s.websiteRoutes(mux, do)
 	s.photoRoutes(mux, do)
 	s.homeRoutes(mux, do)
+	s.watchlistRoutes(mux, do)
 	s.sourceRoutes(mux, do)
 	s.ambianceRoutes(mux, do)
 	s.profileRoutes(mux, do)

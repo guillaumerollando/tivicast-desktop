@@ -836,5 +836,10 @@
  "svc.searchFailed": "{0}: yanıt yok, orada yalnızca yüklenmiş başlıklar aranıyor.",
  "update.text": "Tivicast {0} kullanıma sunuldu",
  "update.get": "İndir",
- "update.close": "Kapat"
+ "update.close": "Kapat",
+ "watch.title": "İzlenecekler",
+ "watch.gone": "Artık mevcut değil",
+ "watch.goneBody": "Kaynaklarının hiçbirinde artık bu başlık yok. Ara ya da listeden kaldır.",
+ "watch.search": "Ara",
+ "watch.remove": "Kaldır"
 }

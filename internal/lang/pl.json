@@ -864,5 +864,10 @@
  "svc.searchFailed": "{0}: brak odpowiedzi, przeszukiwane są tylko już wczytane tytuły.",
  "update.text": "Tivicast {0} jest już dostępny",
  "update.get": "Pobierz",
- "update.close": "Zamknij"
+ "update.close": "Zamknij",
+ "watch.title": "Do obejrzenia",
+ "watch.gone": "Już niedostępne",
+ "watch.goneBody": "Żadne z twoich źródeł nie ma już tego tytułu. Wyszukaj go albo usuń z listy.",
+ "watch.search": "Szukaj",
+ "watch.remove": "Usuń"
 }

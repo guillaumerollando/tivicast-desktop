@@ -877,5 +877,10 @@
  "svc.searchFailed": "{0}: لا رد، يُبحث هناك فقط في العناوين المحمّلة مسبقًا.",
  "update.text": "الإصدار {0} من Tivicast متاح",
  "update.get": "تنزيل",
- "update.close": "إغلاق"
+ "update.close": "إغلاق",
+ "watch.title": "للمشاهدة",
+ "watch.gone": "لم يعد متاحًا",
+ "watch.goneBody": "لم يعد هذا العنوان في أي من مصادرك. ابحث عنه أو أزله من القائمة.",
+ "watch.search": "بحث",
+ "watch.remove": "إزالة"
 }

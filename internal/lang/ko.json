@@ -829,5 +829,10 @@
  "svc.searchFailed": "{0}: 응답 없음, 이미 불러온 작품만 검색합니다.",
  "update.text": "Tivicast {0} 버전이 나왔습니다",
  "update.get": "다운로드",
- "update.close": "닫기"
+ "update.close": "닫기",
+ "watch.title": "볼 목록",
+ "watch.gone": "더 이상 볼 수 없음",
+ "watch.goneBody": "어떤 소스에도 이 작품이 더 이상 없습니다. 검색하거나 목록에서 삭제하세요.",
+ "watch.search": "검색",
+ "watch.remove": "삭제"
 }

@@ -829,5 +829,10 @@
  "svc.searchFailed": "{0}：沒有回應，只搜尋已載入的作品。",
  "update.text": "Tivicast {0} 已推出",
  "update.get": "下載",
- "update.close": "關閉"
+ "update.close": "關閉",
+ "watch.title": "待看",
+ "watch.gone": "已無法觀看",
+ "watch.goneBody": "你的所有來源都不再提供此作品。搜尋看看，或將其從清單中移除。",
+ "watch.search": "搜尋",
+ "watch.remove": "移除"
 }

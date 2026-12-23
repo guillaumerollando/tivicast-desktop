@@ -829,5 +829,10 @@
  "svc.searchFailed": "{0}: tidak ada jawaban, hanya judul yang sudah dimuat yang dicari.",
  "update.text": "Tivicast {0} sudah tersedia",
  "update.get": "Unduh",
- "update.close": "Tutup"
+ "update.close": "Tutup",
+ "watch.title": "Untuk ditonton",
+ "watch.gone": "Tidak tersedia lagi",
+ "watch.goneBody": "Tidak ada sumbermu yang masih punya judul ini. Cari, atau hapus dari daftar.",
+ "watch.search": "Cari",
+ "watch.remove": "Hapus"
 }

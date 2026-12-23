@@ -838,5 +838,10 @@
  "svc.searchFailed": "{0}: no answer, only titles already loaded are searched there.",
  "update.text": "Tivicast {0} is available",
  "update.get": "Download",
- "update.close": "Close"
+ "update.close": "Close",
+ "watch.title": "To watch",
+ "watch.gone": "No longer available",
+ "watch.goneBody": "None of your sources has this title anymore. Search for it, or remove it from the list.",
+ "watch.search": "Search",
+ "watch.remove": "Remove"
 }

@@ -34,6 +34,7 @@ import (
 	"github.com/rollandostudio/tivicast-desktop/internal/profiles"
 	"github.com/rollandostudio/tivicast-desktop/internal/sources"
 	"github.com/rollandostudio/tivicast-desktop/internal/tv"
+	"github.com/rollandostudio/tivicast-desktop/internal/watchlist"
 )
 
 const (
@@ -63,6 +64,7 @@ type Server struct {
 	Home      *home.Sync
 	Pack      *pack.Store // le pack soutien de chaque téléphone relié
 	Profiles  *profiles.Store
+	Watchlist *watchlist.Store // « À voir », une liste par profil
 	Log       *slog.Logger
 	VideoPort int
 	// OnDevices est appelé quand un appareil se relie, se retire, se connecte ou se déconnecte.
@@ -119,6 +121,7 @@ var Routes = []Route{
 	{Method: "POST", Path: "/v1/poster", handle: (*Server).poster},
 	{Method: "POST", Path: "/v1/profiles", handle: (*Server).profiles},
 	{Method: "POST", Path: "/v1/look", handle: (*Server).look},
+	{Method: "POST", Path: "/v1/watchlist", list: true, handle: (*Server).watchlist},
 	{Method: "GET", Path: "/v1/cast", paused: true, handle: (*Server).cast}, // la pause coupe le partage, pas la télé du PC
 	{Method: "PUT", Path: "/v1/cast", paused: true, handle: (*Server).castAnnounce},
 	{Method: "POST", Path: "/v1/cast/{what}", paused: true, handle: (*Server).castOrder},
@@ -213,7 +216,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request, _ config.Device) e
 	c := s.Config.Get()
 	_, pairing := s.Pairing.Current()
 	return reply(w, r, infoReply{ID: c.PCID, Name: c.Name, OS: runtime.GOOS, API: Version, MinAPI: MinVersion, Pairing: pairing,
-		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "cast_announce", "sources", "home", "profiles", "look", "open", "poster"}})
+		Features: []string{"catalog", "play", "events", "channels", "library", "history", "cast", "cast_announce", "sources", "home", "profiles", "look", "open", "poster", "watchlist"}})
 }
 
 type pairReply struct {

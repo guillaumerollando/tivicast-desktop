@@ -858,5 +858,10 @@
  "svc.searchFailed": "{0}: bez odpovědi, prohledávají se jen již načtené tituly.",
  "update.text": "Tivicast {0} je k dispozici",
  "update.get": "Stáhnout",
- "update.close": "Zavřít"
+ "update.close": "Zavřít",
+ "watch.title": "Ke zhlédnutí",
+ "watch.gone": "Už není k dispozici",
+ "watch.goneBody": "Žádný z tvých zdrojů už tento titul nemá. Vyhledej ho, nebo ho odeber ze seznamu.",
+ "watch.search": "Hledat",
+ "watch.remove": "Odebrat"
 }

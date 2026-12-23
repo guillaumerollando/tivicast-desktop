@@ -838,5 +838,10 @@
  "svc.searchFailed": "{0}: कोई जवाब नहीं, वहाँ केवल पहले से लोड शीर्षक खोजे जाते हैं।",
  "update.text": "Tivicast {0} उपलब्ध है",
  "update.get": "डाउनलोड करें",
- "update.close": "बंद करें"
+ "update.close": "बंद करें",
+ "watch.title": "देखने के लिए",
+ "watch.gone": "अब उपलब्ध नहीं",
+ "watch.goneBody": "आपके किसी भी स्रोत में अब यह शीर्षक नहीं है। इसे खोजें या सूची से हटा दें।",
+ "watch.search": "खोजें",
+ "watch.remove": "हटाएं"
 }

@@ -829,5 +829,10 @@
  "svc.searchFailed": "{0}：応答なし。読み込み済みの作品だけを検索しています。",
  "update.text": "Tivicast {0} が利用できます",
  "update.get": "ダウンロード",
- "update.close": "閉じる"
+ "update.close": "閉じる",
+ "watch.title": "あとで見る",
+ "watch.gone": "視聴できなくなりました",
+ "watch.goneBody": "どのソースにもこの作品はもうありません。検索するか、リストから削除してください。",
+ "watch.search": "検索",
+ "watch.remove": "削除"
 }

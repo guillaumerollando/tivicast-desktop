@@ -16,6 +16,8 @@ const L = {
   // found : la recherche tapée faite directement chez les sources ouvertes (searchOpen) ; more : la page suivante
   // demandée en bas de la grille (askMore).
   found: null, more: { busy: false, from: 0, manual: false },
+  // watch : « À voir » du profil choisi (internal/watchlist), en commun avec les téléphones reliés.
+  watch: [], watchKey: "",
 };
 const BATCH = 60; // cartes ajoutées à la fois : même avec 20 000 vidéos, la fenêtre reste légère
 const ROW = 20;   // au-delà, « Tout voir »
@@ -67,7 +69,7 @@ function describe(it, guess) {
 
 // ---------------------------------------------------------------- lecture
 
-const stale = () => L.seq < S.catalog || !L.epoch || L.titlesKey !== S.titles || L.online !== S.online || L.histKey !== S.history || L.services !== S.services;
+const stale = () => L.seq < S.catalog || !L.epoch || L.titlesKey !== S.titles || L.online !== S.online || L.histKey !== S.history || L.services !== S.services || L.watchKey !== S.watchlist;
 
 async function loadLibrary() {
   if (L.lang !== S.lang) { // autres titres, autres affiches
@@ -107,6 +109,12 @@ async function loadLibrary() {
         L.remoteFolders = p.folders || [];
         L.loading = p.loading;
         L.online = key;
+        changed = true;
+      }
+      if (L.watchKey !== S.watchlist) {
+        const key = S.watchlist;
+        L.watch = (await get("/api/watchlist")).list || [];
+        L.watchKey = key;
         changed = true;
       }
       if (L.services !== S.services) {
@@ -468,9 +476,9 @@ function homeRows() {
   const stars = known.filter(t => t.meta.backdrop && !t.off).sort((a, b) => (a.source !== "mine") - (b.source !== "mine") || (a.key < b.key ? -1 : 1));
   const pick = stars.filter(t => t.source === "mine").length ? stars.filter(t => t.source === "mine") : stars;
   // Rien encore (ni film, ni reprise, ni chaîne, ni favori) : l'accueil du nouveau venu (home.js), comme le téléphone.
-  if (!rows.length && !L.histList.length && !C.all.length && !hasFavorites()) return [newcomer()];
+  if (!rows.length && !L.histList.length && !C.all.length && !hasFavorites() && !L.watch.length) return [newcomer()];
   // Comme le téléphone : Reprendre, Mes favoris (les chaînes favorites y sont), Chaînes, les films, Caster autre chose, À découvrir.
-  return [pick.length ? hero(pick[day % pick.length]) : "", phoneBand(), going(), favoritesRow(), seenChannels(), ...rows, castMoreRow(), startRow()];
+  return [pick.length ? hero(pick[day % pick.length]) : "", phoneBand(), going(), watchRow(), favoritesRow(), seenChannels(), ...rows, castMoreRow(), startRow()];
 }
 
 // going : ce qui est commencé, et l'épisode suivant des séries en cours. Un clic reprend.
@@ -930,6 +938,58 @@ function seenButton(t) {
   return b;
 }
 
+// ---------------------------------------------------------------- « À voir »
+// Le même pour toutes les sources (comme Watchlist.kt du téléphone) : un titre est retenu par son identifiant TMDB quand on
+// le connaît (« movie:27205 »), sinon par la clé de sa tuile. Un titre qu'aucune source ne donne plus reste, marqué.
+
+const watchId = t => t.meta && t.meta.id && (t.type === "movie" || t.type === "show") ? `${t.type}:${t.meta.id}` : "k:" + t.key;
+const watchEntry = t => L.watch.find(e => e.key === t.key || e.id === watchId(t));
+
+// watchButton : « À voir » sur la fiche d'un film ou d'une série, quelle que soit sa source (pas une vidéo de site).
+function watchButton(t) {
+  if (t.web || t.file || t.type === "video") return "";
+  const on = !!watchEntry(t);
+  const b = el("button", { class: "glass mark" + (on ? " on" : ""), type: "button", onclick: () => toggleWatch(t) }, icon(on ? TICK : PLUS), T.watch.title);
+  b.setAttribute("aria-pressed", on);
+  return b;
+}
+
+async function toggleWatch(t) {
+  const there = watchEntry(t), id = t.meta && t.meta.id;
+  // L'affiche en adresse complète : le téléphone la montre telle quelle si le titre n'est plus dans ses sources.
+  const poster = t.meta && t.meta.poster ? "https://image.tmdb.org/t/p/w342/" + t.meta.poster.replace(/^\//, "") : "";
+  const entry = there || { id: watchId(t), title: t.title, year: t.year || 0, poster, series: t.type === "show", type: id ? t.type : "", tmdb: id || 0, key: t.key };
+  if (await send("POST", "/api/watchlist", { entry, on: !there })) { L.watchKey = ""; loadLibrary(); }
+}
+
+// watchRow : la rangée « À voir » de l'accueil ; chaque titre retrouvé dans les sources d'aujourd'hui, par sa clé puis par
+// son identifiant TMDB (une autre source peut le donner).
+function watchRow() {
+  if (!L.watch.length) return "";
+  const all = [...L.movies, ...L.shows].filter(shown), byKey = new Map(all.map(t => [t.key, t])), byId = new Map();
+  for (const t of all) if (!byId.has(watchId(t))) byId.set(watchId(t), t);
+  const cards = L.watch.slice(0, 60).map(e => { const t = byKey.get(e.key) || byId.get(e.id); return t ? card(t, "watch") : goneCard(e); });
+  return shelf("watch", T.watch.title, cards, null);
+}
+
+// goneCard : un titre qu'aucune source ne donne plus : pâli, « Plus disponible » ; un clic propose de le chercher ou de le retirer.
+function goneCard(e) {
+  const box = el("span", { class: "art" }, el("span", { class: "blank" }, icon(e.series ? ICONS.series : ICONS.movie), el("span", {}, e.title)),
+    el("span", { class: "art-foot" }, el("span", { class: "from-badge" }, T.watch.gone)));
+  const node = el("button", { class: "tile off", type: "button", title: e.title, onclick: () => goneDialog(e) }, box);
+  node.setAttribute("aria-label", e.title + ", " + T.watch.gone);
+  return node;
+}
+
+function goneDialog(e) {
+  const d = el("dialog", { onclose: () => d.remove() }, el("h2", { class: "section" }, e.title), el("p", {}, T.watch.goneBody),
+    el("div", { class: "head" }, el("span", { class: "grow" }),
+      button(T.watch.remove, async () => { d.close(); if (await send("POST", "/api/watchlist", { entry: e, on: false })) { L.watchKey = ""; loadLibrary(); } }, "quiet"),
+      button(T.watch.search, () => { d.close(); go("search"); L.query = e.title; searchOpen(); render(true); }, "main")));
+  document.body.append(d);
+  d.showModal();
+}
+
 function openButton(t, it) {
   if (S.tv || !it) return "";
   const b = button(T.openWith, () => openWith(t, it), "glass");
@@ -973,7 +1033,7 @@ function openSheet(t) {
       d && d.overview ? el("p", { class: "plot full select", dir: "auto" }, d.overview) : "",
       t.off ? el("p", { class: "warn" }, T.errors.disque_absent) : "",
       el("div", { class: "actions" }, playButton(t, it), ...onServices(t).slice(1).map(c => button(T.svc.watchOn(sourceName(c)), () => openOn(t, c), "glass")),
-        restartButton(t, it), seenButton(t), openButton(t, it),
+        restartButton(t, it), seenButton(t), watchButton(t), openButton(t, it),
         S.posters && t.source === "mine" ? button(t.meta ? T.wrong : T.identify, () => fixDialog(t), "glass") : ""));
     const cast = (d && d.cast || []).map(p => el("div", { class: "person" },
       el("span", { class: "face" }, el("span", { class: "initial" }, p.name.slice(0, 1)), p.photo ? picture(art("w185", p.photo)) : ""),

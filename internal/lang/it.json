@@ -841,5 +841,10 @@
  "svc.searchFailed": "{0}: nessuna risposta, si cercano solo i titoli già caricati.",
  "update.text": "Tivicast {0} è disponibile",
  "update.get": "Scarica",
- "update.close": "Chiudi"
+ "update.close": "Chiudi",
+ "watch.title": "Da vedere",
+ "watch.gone": "Non più disponibile",
+ "watch.goneBody": "Nessuna delle tue fonti ha più questo titolo. Cercalo o toglilo dalla lista.",
+ "watch.search": "Cerca",
+ "watch.remove": "Rimuovi"
 }

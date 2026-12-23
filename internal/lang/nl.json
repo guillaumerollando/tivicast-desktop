@@ -838,5 +838,10 @@
  "svc.searchFailed": "{0}: geen antwoord, alleen al geladen titels worden daar doorzocht.",
  "update.text": "Tivicast {0} is beschikbaar",
  "update.get": "Downloaden",
- "update.close": "Sluiten"
+ "update.close": "Sluiten",
+ "watch.title": "Kijklijst",
+ "watch.gone": "Niet meer beschikbaar",
+ "watch.goneBody": "Geen van je bronnen heeft deze titel nog. Zoek hem op of haal hem uit de lijst.",
+ "watch.search": "Zoeken",
+ "watch.remove": "Verwijderen"
 }

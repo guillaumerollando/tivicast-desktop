@@ -838,5 +838,10 @@
  "svc.searchFailed": "{0}: inget svar, där söks bara redan inlästa titlar.",
  "update.text": "Tivicast {0} finns nu",
  "update.get": "Ladda ner",
- "update.close": "Stäng"
+ "update.close": "Stäng",
+ "watch.title": "Att se",
+ "watch.gone": "Inte längre tillgänglig",
+ "watch.goneBody": "Ingen av dina källor har den här titeln längre. Sök efter den eller ta bort den från listan.",
+ "watch.search": "Sök",
+ "watch.remove": "Ta bort"
 }

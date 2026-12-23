@@ -260,6 +260,35 @@ paths:
       responses:
         "200": { description: Celle du PC après l'échange., content: { application/json: { schema: { $ref: "#/components/schemas/Look" } } } }
         default: { $ref: "#/components/responses/Erreur" }
+  /v1/watchlist:
+    post:
+      summary: Mettre en commun « À voir » (titres mis de côté pour plus tard)
+      description: |
+        Seulement si `features` contient `watchlist`. Une liste par profil (clé `""` : le profil de départ, sinon
+        l'identifiant du profil), retraits compris (`gone`). Le téléphone donne les siennes ; le PC les réunit avec les
+        siennes (pour chaque titre, le plus grand `at` gagne, à égalité celui du téléphone ; un retrait de plus d'un an est
+        oublié) et rend toutes ses listes réunies, que le téléphone reprend de même. À refaire à la liaison, à chaque
+        changement sur le téléphone et à l'événement `watchlist_changed`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lists]
+              properties:
+                lists: { type: object, additionalProperties: { type: array, items: { $ref: "#/components/schemas/WatchEntry" } } }
+      responses:
+        "200":
+          description: Toutes les listes du PC après l'échange.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lists]
+                properties:
+                  lists: { type: object, additionalProperties: { type: array, items: { $ref: "#/components/schemas/WatchEntry" } } }
+        default: { $ref: "#/components/responses/Erreur" }
   /v1/cast:
     get:
       summary: Ce que ce PC passe sur une télé
@@ -366,7 +395,7 @@ components:
         features:
           type: array
           description: Ce que ce PC sait faire. Prévus plus tard, `thumbs` (V2) et `files` (V3).
-          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, cast_announce, sources, home, profiles, look, open, poster] }
+          items: { type: string, examples: [catalog, play, events, channels, library, history, cast, cast_announce, sources, home, profiles, look, open, poster, watchlist] }
     PairRequest:
       type: object
       required: [name]
@@ -717,6 +746,21 @@ components:
         accent: { type: string, enum: [amber, coral, mint, azure, lavender, rose, flame, turquoise, gold], description: "Look.Accent du téléphone, en minuscules ; une couleur inconnue est ignorée." }
         oled: { type: boolean, description: Noir intégral. }
         at: { type: integer, format: int64, description: "Date du dernier choix (millisecondes depuis 1970), 0 : jamais choisi." }
+    WatchEntry:
+      type: object
+      required: [id, title, series, added, at]
+      properties:
+        id: { type: string, description: "« movie:<tmdb> » ou « show:<tmdb> » quand on connaît le titre TMDB, sinon « k: » et la clé de la tuile." }
+        title: { type: string }
+        year: { type: integer }
+        poster: { type: string, description: "Adresse de l'affiche, gardée telle quelle (la fenêtre du PC ne l'affiche pas)." }
+        series: { type: boolean }
+        type: { type: string, enum: [movie, show] }
+        tmdb: { type: integer }
+        key: { type: string, description: Clé de la tuile sur l'appareil qui l'a ajouté. }
+        added: { type: integer, format: int64, description: "Date de l'ajout (ms) : l'ordre de la rangée." }
+        at: { type: integer, format: int64, description: Dernier changement (ms) ; le plus grand gagne. }
+        gone: { type: boolean, description: Retiré. }
     PlayReply:
       type: object
       required: [url, mime, size, expires, subtitles]
@@ -755,6 +799,7 @@ components:
             - home_changed       # un favori de l'accueil changé sur le PC : relire /v1/home
             - profiles_changed   # la liste des profils a changé sur le PC : refaire POST /v1/profiles
             - look_changed       # la personnalisation a changé sur le PC : refaire POST /v1/look
+            - watchlist_changed  # « À voir » a changé sur le PC : refaire POST /v1/watchlist
             - pc_sleeping
             - pc_stopping
         time: { type: integer, format: int64 }

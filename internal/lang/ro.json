@@ -847,5 +847,10 @@
  "svc.searchFailed": "{0}: niciun răspuns, se caută doar titlurile deja încărcate.",
  "update.text": "Tivicast {0} este disponibil",
  "update.get": "Descarcă",
- "update.close": "Închide"
+ "update.close": "Închide",
+ "watch.title": "De văzut",
+ "watch.gone": "Nu mai este disponibil",
+ "watch.goneBody": "Niciuna dintre sursele tale nu mai are acest titlu. Caută-l sau scoate-l din listă.",
+ "watch.search": "Caută",
+ "watch.remove": "Elimină"
 }
